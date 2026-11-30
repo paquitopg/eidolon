@@ -43,7 +43,7 @@ Principe : **tout ce qui est lent, risqué ou dépendant d'un accès externe se 
 1. Un domaine apparaît dans le flux de certificats → la sentinelle le signale, fiche avec capture et contenu reformulé mis en regard de l'original.
 2. Le module de coordination montre les comptes qui partagent ses liens et leur synchronisation.
 3. Export STIX → import dans OpenCTI.
-4. Chiffre clé : « sur les domaines RRN, X % auraient été repérés, en moyenne N jours avant leur signalement. »
+4. Chiffres clés : « sur les domaines RRN qui imitent un vrai média, X % auraient été repérés » et « N alertes par jour pour un analyste, dont M confirmées par le contenu reformulé ». (Pas de « jours d'avance » : le fichier RRN ne donne pas de date de signalement.)
 
 ## Pitch : conséquences de la composition du jury
 
