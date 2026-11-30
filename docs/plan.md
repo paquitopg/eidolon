@@ -8,7 +8,7 @@ Principe : **tout ce qui est lent, risqué ou dépendant d'un accès externe se 
 - [x] Lire le rapport VIGINUM sur les municipales 2026, en particulier la partie **Vigiscore** (grille d'impact en aval de la détection, pas de recouvrement : voir [rapport-municipales-2026.md](rapport-municipales-2026.md))
 - [ ] Constituer la **liste de référence** des médias (nationaux, presse régionale et locale) et des institutions (`gouv.fr`), ainsi que les sites de **tous** les partis et candidats (cas `macronavecbournazel.fr`) : nom, domaine, logo
 - [ ] Archiver les **flux RSS** de ces médias (corpus D3lta)
-- [ ] Construire le **jeu de test historique** : domaines RRN et Portal Kombat + date d'émission de leur premier certificat (crt.sh, requêtes lentes) + dates de création et de première détection
+- [ ] Construire le **jeu de test historique** de l'étage 1 : domaines RRN (pas Portal Kombat, qui n'imite pas de médias : voir [architecture.md](architecture.md#score)) + date d'émission de leur premier certificat (crt.sh, requêtes lentes) + dates de création et de première détection
 - [ ] Constituer un échantillon de **domaines négatifs** tirés du flux de certificats
 - [ ] Vérifier l'existence et le contenu des **données ouvertes Afnic** sur le `.fr`
 - [ ] Créer les **identifiants d'API Telegram** et tester la collecte sur les 27 chaînes Portal Kombat

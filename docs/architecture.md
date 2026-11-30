@@ -24,7 +24,9 @@ Le **filtrage est séquentiel** pour rester léger : l'indice 1, peu coûteux, f
 ### Score
 
 1. Version 0 : règles pondérées et lisibles (chaque indice contribue de façon explicite).
-2. Version 1 : régression logistique calibrée, entraînée avec les domaines RRN et Portal Kombat comme positifs et des domaines tirés au hasard du flux de certificats comme négatifs. L'objectif reste l'**explicabilité** : on affiche la contribution de chaque indice.
+2. Version 1 : régression logistique calibrée, entraînée avec les domaines RRN comme positifs et des domaines tirés au hasard du flux de certificats comme négatifs. L'objectif reste l'**explicabilité** : on affiche la contribution de chaque indice.
+
+**Portal Kombat ne convient pas comme positifs de l'étage 1.** Ses domaines n'imitent aucun média existant (`pravda-pt.com`, `altay-news.net`) : la ressemblance du nom ne les verrait pas, et le score apprendrait un autre phénomène. Une bonne partie des domaines datés a été créée dès 2013 ou 2018, bien avant la campagne : il n'y a pas d'enregistrement récent à détecter. Enfin, 140 des 371 entrées sont des sous-domaines, que les certificats génériques (*wildcard*) masquent dans les journaux Certificate Transparency. Portal Kombat reste la vérité terrain de l'**étage 2** (chaînes Telegram) et du bonus « narratifs traduits ».
 
 ### Sorties
 
