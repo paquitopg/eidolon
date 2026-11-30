@@ -137,6 +137,8 @@ docs/
   architecture.md              les deux étages, indices, sorties, choix techniques
   architecture-interactive.html  diagramme interactif des briques (publié sur GitHub Pages)
   index.md                     page d'accueil du site GitHub Pages
+  rapport-municipales-2026.md  lecture du rapport VIGINUM : Vigiscore, campagne CopyCop, conséquences
+  jury.md                      composition du jury et conséquences pour le pitch
   conformite-cnil.md           application de la délibération CNIL 2025-108
   plan.md                      préparation en amont / 3 jours sur place / répartition
   pistes-ecartees.md           idées étudiées et raisons de les écarter ou de les reporter

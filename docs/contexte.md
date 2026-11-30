@@ -51,6 +51,6 @@ D'après le rapport public de VIGINUM (juin 2026) et sa couverture presse :
 - dont une campagne de **plus de 100 domaines en `.fr` imitant des sites de presse locale**, remplis d'**articles reformulés par IA générative** ; l'Afnic a suspendu la plupart des domaines après vérification de l'identité des titulaires → **c'est exactement le cas d'usage de l'étage 1** ;
 - poursuite de l'activité de **Storm-1516** (faux reportages usurpant des médias) ;
 - VIGINUM relève l'essor d'une **« économie de l'ingérence »** (prestataires qui vendent des services d'intermédiation, ingérences motivées par le profit) et une **clandestinisation** croissante des opérations ;
-- le rapport mentionne un outil **« Vigiscore »**. **À lire avant de figer le périmètre**, pour ne pas reproduire un outil existant.
+- le rapport mentionne un outil **« Vigiscore »** : une grille d'évaluation de l'impact d'une ingérence **déjà détectée**, et non un outil de détection. Pas de recouvrement avec eidolon, qui se place en amont. Analyse complète et conséquences pour le projet : [rapport-municipales-2026.md](rapport-municipales-2026.md).
 
 Lien : https://www.sgdsn.gouv.fr/viginum/publications/protection-du-debat-public-contre-les-ingerences-numeriques-etrangeres-durant (protégé contre la lecture automatique, à ouvrir dans un navigateur).

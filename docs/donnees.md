@@ -43,7 +43,7 @@ Cahier IP n°7 « Civic tech, données et Demos », dossiers LINC (IA et vote, r
 | **Certificate Transparency** (journaux publics de certificats TLS) | Flux des nouveaux domaines (étage 1) | Historique : [crt.sh](https://crt.sh) ; temps réel : certstream | crt.sh lent → requêtes historiques **à faire avant** le hackathon ; fiabilité du serveur certstream public à tester, prévoir un serveur auto-hébergé |
 | **Données ouvertes Afnic** (.fr) | Nouveaux domaines `.fr` | À vérifier : existence, fréquence, contenu | Pertinent pour les faux médias locaux |
 | **Flux RSS de la presse nationale et régionale** | Corpus de référence pour D3lta (contenu reformulé) | Public | Constituer la liste en amont |
-| **Liste de référence des médias et institutions** | Base de comparaison des noms de domaine | À constituer (médias nationaux, presse régionale, `gouv.fr`) | Travail de préparation clé |
+| **Liste de référence des médias et institutions** | Base de comparaison des noms de domaine | À constituer (médias nationaux, presse régionale, `gouv.fr`, sites de tous les partis et candidats) | Travail de préparation clé |
 | **Telegram** (chaînes publiques) | Étage 2 | Bibliothèque Telethon, identifiants d'API via my.telegram.org | Créer les identifiants en amont |
 | **Bluesky** (Jetstream / firehose) | Étage 2, démo en direct | Ouvert, gratuit, temps réel | Peu de campagnes y sont documentées |
 | X, Facebook | — | API X très chère ; Meta réservé aux chercheurs agréés (DSA art. 40) | **Hors périmètre**, à assumer à l'oral |

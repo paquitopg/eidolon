@@ -5,8 +5,8 @@ Principe : **tout ce qui est lent, risqué ou dépendant d'un accès externe se 
 ## Avant le hackathon
 
 ### Données
-- [ ] Lire le rapport VIGINUM sur les municipales 2026, en particulier la partie **Vigiscore**, pour ajuster le périmètre
-- [ ] Constituer la **liste de référence** des médias (nationaux, presse régionale et locale) et des institutions (`gouv.fr`) : nom, domaine, logo
+- [x] Lire le rapport VIGINUM sur les municipales 2026, en particulier la partie **Vigiscore** (grille d'impact en aval de la détection, pas de recouvrement : voir [rapport-municipales-2026.md](rapport-municipales-2026.md))
+- [ ] Constituer la **liste de référence** des médias (nationaux, presse régionale et locale) et des institutions (`gouv.fr`), ainsi que les sites de **tous** les partis et candidats (cas `macronavecbournazel.fr`) : nom, domaine, logo
 - [ ] Archiver les **flux RSS** de ces médias (corpus D3lta)
 - [ ] Construire le **jeu de test historique** : domaines RRN et Portal Kombat + date d'émission de leur premier certificat (crt.sh, requêtes lentes) + dates de création et de première détection
 - [ ] Constituer un échantillon de **domaines négatifs** tirés du flux de certificats
@@ -44,3 +44,18 @@ Principe : **tout ce qui est lent, risqué ou dépendant d'un accès externe se 
 2. Le module de coordination montre les comptes qui partagent ses liens et leur synchronisation.
 3. Export STIX → import dans OpenCTI.
 4. Chiffre clé : « sur les domaines RRN, X % auraient été repérés, en moyenne N jours avant leur signalement. »
+
+## Pitch : conséquences de la composition du jury
+
+Analyse détaillée : [jury.md](jury.md). Ce qu'il faut préparer :
+
+- [ ] **Évaluation honnête** : résultats RRN découpés par catégorie de domaines, plus le volume d'alertes par jour sur une journée réelle du flux de certificats (VIGINUM, Inria)
+- [ ] **Diapositive « eidolon détecte, Vigiscore évalue l'impact »** (VIGINUM ; voir [rapport-municipales-2026.md](rapport-municipales-2026.md))
+- [ ] **Étage 2 défendable devant un spécialiste des réseaux** : fenêtre de co-partage estimée sur les données, comparaison à un modèle nul (horodatages permutés) (CNIL / CNRS)
+- [ ] **Exemples exacts et sourcés** sur Doppelgänger et Matriochka : un cofondateur de CheckFirst est dans le jury
+- [ ] **Diapositive conformité** et réponses prêtes : pseudonymisation, conservation, réidentification, journal des collectes (CNIL)
+- [ ] **X et Facebook** : présenter l'accès chercheurs du DSA (art. 40), instruit par l'Arcom, comme la voie d'extension (Arcom)
+- [ ] **Diapositive « ce qui est nouveau »** face aux outils de typosquatting existants : ciblage des médias et des candidats, contenu reformulé (D3lta), export DISARM-FR / OpenCTI (Thales, Atos, Sahar)
+- [ ] **Souveraineté concrète** : déploiement sur Onyxia / SSPCloud, licence EUPL, modèles ouverts sur place (DINUM, Élysée)
+- [ ] **Exemple de démo** : `diplomatie.gouv.fm`, typosquat du site du ministère des Affaires étrangères tiré des données RRN (MEAE)
+- [ ] **Réponse prête sur le deepfake audio** : pourquoi la piste a été écartée (pyannoteAI, CNIL)
