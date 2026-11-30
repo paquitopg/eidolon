@@ -34,7 +34,7 @@ flowchart TB
     subgraph SRC1["Sources : domaines et presse"]
         CT["Certificats TLS<br/>Certificate Transparency"]
         AFNIC["Données .fr Afnic<br/>à vérifier"]
-        REF["Liste de référence<br/>médias et institutions"]
+        REF["Liste de référence<br/>médias, institutions, partis"]
         RSS["Flux RSS presse<br/>nationale et locale"]
     end
 
@@ -70,9 +70,13 @@ flowchart TB
         STIX["Export STIX 2.1<br/>techniques DISARM-FR"]
         OCTI[("OpenCTI<br/>doctrine VIGINUM")]
         AN(["Analyste<br/>décide, rien d'automatique"])
+        VGS["Vigiscore<br/>VIGINUM · impact, hors eidolon"]
+        AFU["Afnic<br/>piste · vérifier en priorité"]
         STIX --> OCTI --> AN
+        OCTI -.-> VGS
         FICHE --> AN
         GRAPHE --> AN
+        FICHE -.-> AFU
     end
 
     CT -->|nouveaux domaines| I1
@@ -86,18 +90,18 @@ flowchart TB
 
     classDef viginum stroke:#e8401a,stroke-width:3px
     classDef bonus stroke-dasharray:6 4
-    class I3,J2,STIX,OCTI viginum
-    class AFNIC bonus
+    class I3,J2,STIX,OCTI,VGS viginum
+    class AFNIC,VGS,AFU bonus
 ```
 
-**Légende :** bordure vermillon = brique qui réutilise un outil ou un format de VIGINUM (D3lta, DISARM-FR, doctrine OpenCTI) ; pointillés = source à vérifier.
+**Légende :** bordure vermillon = brique qui réutilise un outil ou un format de VIGINUM (D3lta, DISARM-FR, doctrine OpenCTI) ; pointillés = source à vérifier, ou usage hors eidolon. **Vigiscore** évalue l'impact d'une ingérence après sa détection : eidolon se place en amont ([analyse](docs/rapport-municipales-2026.md)). **Afnic** : piste pour lui indiquer quels `.fr` vérifier en priorité, comme lors de la campagne CopyCop des municipales 2026.
 
 Briques transverses et bonus, hors du schéma :
 
 | Brique | Rôle | Statut |
 |---|---|---|
-| Données VIGINUM (RRN, Portal Kombat, STIX) | Vérité terrain | Disponible, voir `scripts/inventaire_donnees_viginum.py` |
-| Évaluation | Rejeu historique RRN (part détectée, jours d'avance) ; chaînes Portal Kombat retrouvées | À préparer avant le hackathon |
+| Données VIGINUM (RRN, Portal Kombat, STIX) | Vérité terrain : RRN pour l'étage 1, Portal Kombat pour l'étage 2 (ses domaines n'imitent aucun média) | Disponible, voir `scripts/inventaire_donnees_viginum.py` |
+| Évaluation | Rejeu historique RRN, découpé par catégorie de domaines, et volume d'alertes par jour ; chaînes Portal Kombat retrouvées | À préparer avant le hackathon |
 | Journal des collectes | Trace de chaque collecte de l'étage 2 (délibération CNIL 2025-108) | J2 |
 | Assistant d'analyse | Fiche DISARM rédigée par un modèle ouvert à partir des sorties | Bonus |
 | Narratifs RU → FR | Mode traduction de D3lta sur les sites Portal Kombat | Bonus |
@@ -123,7 +127,8 @@ Ce qui devrait parler à un jury institutionnel :
 
 ## Évaluation prévue
 
-- **Test sur des cas réels (RRN) :** sur les 637 domaines publiés par VIGINUM (créés entre 2022 et 2025), combien auraient été repérés, et avec combien de jours d'avance sur leur signalement ?
+- **Test sur des cas réels (RRN) :** sur les 637 domaines publiés par VIGINUM (créés entre 2022 et 2025), combien auraient été repérés, **par catégorie de domaines** (marques réelles sur extension exotique, mutations de slogans, médias inventés) ? Le fichier ne donne pas de date de signalement : le nombre de jours d'avance ne peut pas être calculé.
+- **Volume d'alertes :** combien d'alertes par jour sur une journée réelle du flux de certificats, et combien confirmées par l'indice de contenu reformulé ?
 - **Coordination (Portal Kombat) :** la méthode retrouve-t-elle les chaînes Telegram listées par VIGINUM ?
 - **Démo en direct :** flux de certificats du jour, plus une rediffusion de données historiques (résultat garanti).
 
