@@ -2,6 +2,7 @@
 data/
 *.sqlite
 *.parquet
+pictures/
 
 # Secrets (identifiants Telegram, etc.)
 .env
