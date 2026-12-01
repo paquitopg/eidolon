@@ -33,7 +33,7 @@ Une **sentinelle** qui surveille l'apparition de nouveaux domaines, repère ceux
 flowchart TB
     subgraph SRC1["Sources : domaines et presse"]
         CT["Certificats TLS<br/>Certificate Transparency"]
-        AFNIC["Données .fr Afnic<br/>à vérifier"]
+        AFNIC["Données .fr Afnic<br/>nouveaux .fr, J+1"]
         REF["Liste de référence<br/>médias, institutions, partis"]
         RSS["Flux RSS presse<br/>nationale et locale"]
     end
@@ -80,7 +80,7 @@ flowchart TB
     end
 
     CT -->|nouveaux domaines| I1
-    AFNIC -.-> I1
+    AFNIC --> I1
     REF --> I1
     RSS --> I3
     S1 -->|domaine signalé| COL
@@ -91,7 +91,7 @@ flowchart TB
     classDef viginum stroke:#e8401a,stroke-width:3px
     classDef bonus stroke-dasharray:6 4
     class I3,J2,STIX,OCTI,VGS viginum
-    class AFNIC,VGS,AFU bonus
+    class VGS,AFU bonus
 ```
 
 **Légende :** bordure vermillon = brique qui réutilise un outil ou un format de VIGINUM (D3lta, DISARM-FR, doctrine OpenCTI) ; pointillés = source à vérifier, ou usage hors eidolon. **Vigiscore** évalue l'impact d'une ingérence après sa détection : eidolon se place en amont ([analyse](docs/rapport-municipales-2026.md)). **Afnic** : piste pour lui indiquer quels `.fr` vérifier en priorité, comme lors de la campagne CopyCop des municipales 2026.

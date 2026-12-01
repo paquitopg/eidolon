@@ -1,0 +1,24 @@
+# certstream-server-go v1.10.1 : flux local uniquement (voir scripts/certstream.sh)
+webserver:
+  listen_addr: "127.0.0.1"
+  listen_port: 8090
+  real_ip: false
+  whitelist:
+    - "127.0.0.1/8"
+  full_url: "/full-stream"
+  lite_url: "/"
+  domains_only_url: "/domains-only"
+  cert_path: ""
+  cert_key_path: ""
+  compression_enabled: false
+
+prometheus:
+  enabled: false
+
+general:
+  # Liste de journaux de Google (classiques et statiques/tiled)
+  disable_default_logs: false
+  drop_old_logs: true
+  # Pas de reprise : elle repartirait de l'index 0 de chaque journal (historique complet)
+  recovery:
+    enabled: false

@@ -41,10 +41,58 @@ Cahier IP n°7 « Civic tech, données et Demos », dossiers LINC (IA et vote, r
 | Source | Usage | Accès | Points de vigilance |
 |---|---|---|---|
 | **Certificate Transparency** (journaux publics de certificats TLS) | Flux des nouveaux domaines (étage 1) | Historique : [crt.sh](https://crt.sh) ; temps réel : certstream | crt.sh lent → requêtes historiques **à faire avant** le hackathon ; fiabilité du serveur certstream public à tester, prévoir un serveur auto-hébergé |
-| **Données ouvertes Afnic** (.fr) | Nouveaux domaines `.fr` | À vérifier : existence, fréquence, contenu | Pertinent pour les faux médias locaux |
+| **Données ouvertes Afnic** (.fr) | Nouveaux domaines `.fr` (étage 1), dates de création et de retrait | Liste quotidienne des `.fr` créés + fichier mensuel de tous les `.fr` : voir le détail ci-dessous | Liste quotidienne en ligne 7 jours affichés (~2 mois par URL directe) → **à archiver chaque jour** |
 | **Flux RSS de la presse nationale et régionale** | Corpus de référence pour D3lta (contenu reformulé) | Public | Constituer la liste en amont |
 | **Liste de référence des médias et institutions** | Base de comparaison des noms de domaine | À constituer (médias nationaux, presse régionale, `gouv.fr`, sites de tous les partis et candidats) | Travail de préparation clé |
 | **Telegram** (chaînes publiques) | Étage 2 | Bibliothèque Telethon, identifiants d'API via my.telegram.org | Créer les identifiants en amont |
 | **Bluesky** (Jetstream / firehose) | Étage 2, démo en direct | Ouvert, gratuit, temps réel | Peu de campagnes y sont documentées |
 | X, Facebook | — | API X très chère ; Meta réservé aux chercheurs agréés (DSA art. 40) | **Hors périmètre**, à assumer à l'oral |
 | [EUvsDisinfo](https://euvsdisinfo.eu/disinformation-cases/) | Narratifs de référence (bonus) | Public | — |
+
+### Données ouvertes Afnic (vérifié le 2026-12-01)
+
+Source : [page « Données partagées » de l'Afnic](https://www.afnic.fr/produits-services/services-associes/donnees-partagees/) et jeu [« Open data du .fr »](https://www.data.gouv.fr/datasets/open-data-du-fr-1) sur data.gouv.fr.
+
+**1. Liste quotidienne des noms enregistrés** (`https://www.afnic.fr/wp-media/ftp/domaineTLD_Afnic/AAAAMMJJ_CREA_fr.txt`, aussi `.re`, `.pm`, `.yt`, `.tf`, `.wf`)
+- Contenu : **les noms seuls**, un par ligne (en-tête en `#`, fin `#EOF`). Environ **4 600 `.fr` par jour** (4 616 le 30/11/2026). Ni heure, ni titulaire, ni bureau d'enregistrement.
+- Publiée chaque jour pour la veille, depuis 2012 (Code des postes et des communications électroniques).
+- La page n'affiche que **7 jours**. Par URL directe, le fichier du 01/10/2026 répondait encore, celui du 01/09/2026 non : environ deux mois de profondeur. **Pas d'historique** au-delà : il faut l'archiver nous-mêmes chaque jour.
+
+**2. Fichier mensuel « A - Noms de domaine en .fr »** (licence ouverte, mis à jour chaque mois ; ZIP de 122 Mo, CSV de 719 Mo séparé par `;`)
+- **10,4 millions de lignes** : tous les `.fr`, y compris ceux **retirés depuis 2014** (5,6 M avec une date de retrait).
+- Colonnes : nom de domaine ; bureau d'enregistrement (nom, pays, département, ville) ; sous-domaine (`fr`, `asso.fr`…) ; type, pays et département du titulaire (**presque toujours vides** : 1 034 lignes renseignées) ; IDN ; **date de création** (au jour, `JJ-MM-AAAA`) ; **date de retrait du WHOIS**.
+- Archives : mensuelles pour 2026, annuelles pour 2024 et 2025 (1 Go chacune) ; 2022 de janvier à septembre seulement.
+- Autres fichiers du même envoi (B à I) : indicateurs agrégés par pays, mois, code postal, type de titulaire, département et bureau d'enregistrement, et l'annuaire des bureaux d'enregistrement. Aucun n'est utile à la détection.
+
+**Ce que cela apporte à eidolon**
+- **Étage 1, `.fr`** : la liste quotidienne donne *tous* les nouveaux `.fr`, même ceux qui n'émettent jamais de certificat. Elle comble donc, pour le `.fr`, le plafond de couverture des journaux de certificats, avec un jour de retard.
+- **Vérité terrain** : le fichier mensuel donne la date de création au jour et la date de retrait de chaque `.fr`. On peut y retrouver une campagne comme CopyCop (plus de 100 faux médias locaux en `.fr` créés en février 2025 puis suspendus par l'Afnic : voir [contexte.md](contexte.md)), ou mesurer combien de domaines signalés ont été retirés ensuite.
+- **Indice possible** : le bureau d'enregistrement de chaque `.fr` (à rapprocher de l'indice d'infrastructure).
+- **Limites** : pas d'heure de création, pas de titulaire (données personnelles ; l'accès aux données Whois passe par le service SQUAW, réservé), `.fr` seulement.
+
+## 3. Données collectées (hors Git)
+
+Tout est dans `data/` (ignoré par Git) et copié vers `s3://paquitop/eidolon/` par `scripts/sync_s3.sh`, toutes les 15 minutes. Plan : [plans/2026-12-01-1729-feat-donnees-historiques-etage1-plan.md](plans/2026-12-01-1729-feat-donnees-historiques-etage1-plan.md).
+
+| Jeu | Local | S3 | Volume |
+|---|---|---|---|
+| Certificats des 648 domaines RRN (CSV + bundle STIX), un JSON par domaine | `data/crtsh/` (échecs : `echecs.log`) | `crtsh/` | quelques Mo |
+| Résumé par domaine (premier certificat, premier après création, statut) | `data/rrn_certificats.csv` | racine | — |
+| Listes quotidiennes Afnic des `.fr` créés, depuis le 01/10/2026 (plus ancien : indisponible) | `data/afnic/quotidien/` | `afnic/quotidien/` | ~70 Ko/jour |
+| Dernier fichier mensuel Afnic « A » (tous les `.fr`) | `data/afnic/mensuel/` | `afnic/mensuel/` | 127 Mo |
+| Flux de certificats dédoublonné, un fichier par heure UTC | `data/certstream/AAAA-MM-JJ/HH.jsonl.gz` (les 2 dernières heures seulement) | `certstream/` (déplacé, plus en local) | ~4 Go/jour compressés |
+
+Les fichiers Afnic sont récupérés une fois par jour par la boucle de synchronisation (`scripts/archiver_afnic.py` ; `python3 scripts/archiver_afnic.py 90` pour rattraper après une interruption, dans la limite des ~2 mois conservés par l'Afnic). Le flux brut (44 journaux, ~4 800 certificats/s) ferait ~21 Go/jour : l'enregistreur ne garde que la première apparition de chaque certificat (émetteur + numéro de série). Le serveur public certstream ne renvoie plus de données (testé le 2026-12-01) : on utilise `certstream-server-go` auto-hébergé, qui lit aussi les journaux statiques de Let's Encrypt.
+
+**Relancer après un nouveau service** (chaque processus tourne détaché, journal dans `data/`) :
+
+```bash
+pip install -r requirements.txt
+(setsid nohup scripts/certstream.sh > data/certstream-server.log 2>&1 < /dev/null &)
+(setsid nohup python3 scripts/enregistrer_certstream.py > data/certstream-enregistreur.log 2>&1 < /dev/null &)
+(setsid nohup python3 -u scripts/premiers_certificats.py collecter "data/viginum/202306 - RRN" > data/crtsh_collecte.log 2>&1 < /dev/null &)
+(setsid nohup scripts/sync_s3.sh > data/sync_s3.log 2>&1 < /dev/null &)
+python3 scripts/premiers_certificats.py resumer "data/viginum/202306 - RRN"   # quand la collecte est finie
+```
+
+Les identifiants S3 du service expirent (le 2026-12-07 pour le service actuel) : au-delà, `data/sync_s3.log` affiche `ÉCHEC` et les heures restent en local.

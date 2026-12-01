@@ -20,7 +20,7 @@
 - [ ] Visibilité du dépôt : **public tant qu'il ne contient que la documentation** (pour GitHub Pages), à repasser en privé au début du développement. Sur un compte gratuit, le site GitHub Pages sera alors dépublié
 
 ## À vérifier techniquement
-- [ ] Les données ouvertes de l'Afnic permettent-elles de suivre les nouveaux `.fr` ?
-- [ ] Fiabilité du serveur certstream public
+- [x] Les données ouvertes de l'Afnic permettent-elles de suivre les nouveaux `.fr` ? **Oui** : liste quotidienne des noms créés (à archiver, conservée ~2 mois) et fichier mensuel de tous les `.fr` avec dates de création et de retrait (voir [donnees.md](donnees.md))
+- [x] Fiabilité du serveur certstream public : **hors service** (connexion acceptée, aucune donnée, 2026-12-01) ; on utilise `certstream-server-go` auto-hébergé
 - [ ] Proportion des domaines RRN qui ont émis un certificat TLS (sinon, l'étage 1 ne les verrait pas par ce canal)
 - [ ] Import effectif des objets STIX produits dans OpenCTI (le README RRN indique OpenCTI 5.9.6 pour l'import de ses bundles)
