@@ -10,9 +10,10 @@ Principe : **tout ce qui est lent, risqué ou dépendant d'un accès externe se 
 - [ ] Archiver les **flux RSS** de ces médias (corpus D3lta)
 - [ ] Construire le **jeu de test historique** de l'étage 1 : domaines RRN (pas Portal Kombat, qui n'imite pas de médias : voir [architecture.md](architecture.md#score)) + date d'émission de leur premier certificat (crt.sh, requêtes lentes) + dates de création et de première détection
 - [ ] Constituer un échantillon de **domaines négatifs** tirés du flux de certificats
-- [ ] Vérifier l'existence et le contenu des **données ouvertes Afnic** sur le `.fr`
+- [x] Vérifier l'existence et le contenu des **données ouvertes Afnic** sur le `.fr` : voir [donnees.md](donnees.md)
+- [x] **Archiver chaque jour** la liste Afnic des `.fr` créés (`AAAAMMJJ_CREA_fr.txt`), qui disparaît au bout de ~2 mois : `scripts/archiver_afnic.py`, depuis le 01/10/2026, sur S3
 - [ ] Créer les **identifiants d'API Telegram** et tester la collecte sur les 27 chaînes Portal Kombat
-- [ ] Tester le **flux certstream** (serveur public) et préparer un plan B auto-hébergé
+- [x] Tester le **flux certstream** (serveur public) et préparer un plan B auto-hébergé : le serveur public ne renvoie plus rien, enregistrement en cours depuis un serveur auto-hébergé (voir [donnees.md](donnees.md#3-données-collectées-hors-git))
 
 ### Code
 - [ ] Indice 1 (ressemblance du nom) + **premier chiffre de détection sur RRN**

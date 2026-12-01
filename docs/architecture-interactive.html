@@ -88,7 +88,7 @@ dt{color:var(--mute)}dd{margin:0}
 const REPO='https://github.com/paquitopg/eidolon/blob/main/docs/';
 const N=[
 {id:'ct',x:20,y:50,w:180,t:'Certificats TLS',s:'Certificate Transparency',g:'src1',when:'Avant : tester le flux',desc:"Chaque certificat TLS émis est publié dans des journaux publics. Un faux site en HTTPS y apparaît dès sa mise en ligne, souvent avant toute diffusion.",tools:'crt.sh (historique), certstream (temps réel, serveur de secours à prévoir)',doc:'donnees.md'},
-{id:'afnic',x:20,y:120,w:180,t:'Données .fr Afnic',s:'à vérifier',g:'src1',b:1,when:'Avant : vérifier existence et contenu',desc:"Piste pour suivre les nouveaux domaines en .fr. Cas d'usage réel : plus de 100 faux sites de presse locale en .fr (CopyCop, lancés en février 2025), suspendus par l'Afnic après vérification de l'identité des titulaires.",tools:'Données ouvertes Afnic (à confirmer)',doc:'donnees.md'},
+{id:'afnic',x:20,y:120,w:180,t:'Données .fr Afnic',s:'nouveaux .fr, J+1',g:'src1',when:'Avant : archiver chaque jour (fait)',desc:"Liste quotidienne de tous les .fr créés la veille, même sans certificat TLS, et fichier mensuel de tous les .fr avec dates de création et de retrait. Cas d'usage réel : plus de 100 faux sites de presse locale en .fr (CopyCop, lancés en février 2025), suspendus par l'Afnic après vérification de l'identité des titulaires.",tools:'Données ouvertes Afnic (vérifiées, archivées sur S3)',doc:'donnees.md'},
 {id:'ref',x:20,y:190,w:180,t:'Liste de référence',s:'médias, institutions, partis',g:'src1',when:'Avant : travail clé',desc:"Médias nationaux, presse régionale et locale, domaines gouv.fr, et sites de tous les partis et candidats (cas macronavecbournazel.fr aux municipales 2026) : nom, domaine, logo. Liste documentée et publique, pour rester neutre. Base de comparaison pour la ressemblance du nom et la ressemblance visuelle.",tools:'À constituer à la main',doc:'donnees.md'},
 {id:'rss',x:20,y:260,w:180,t:'Flux RSS presse',s:'nationale et locale',g:'src1',when:'Avant : archiver en continu',desc:"Corpus d'articles légitimes auquel D3lta compare les articles des sites suspects.",tools:'Collecte RSS planifiée',doc:'donnees.md'},
 {id:'tg',x:20,y:440,w:180,t:'Telegram',s:'chaînes publiques',g:'src2',when:'Avant : identifiants d\'API',desc:"Collecte des chaînes publiques. Terrain de test : les 27 chaînes Telegram listées par VIGINUM pour Portal Kombat.",tools:'Telethon, identifiants via my.telegram.org',doc:'donnees.md'},
@@ -118,7 +118,7 @@ const N=[
 {id:'nr',x:1080,y:770,w:190,t:'Narratifs RU → FR',s:'bonus · D3lta traduction',g:'bonus',b:1,v:1,rel:['i3','vd'],when:'Si le temps le permet',desc:"Suivi des contenus traduits du russe vers le français sur les sites Portal Kombat.",tools:'D3lta (mode traduction)',doc:'pistes-ecartees.md'}
 ];
 const E=[
-['ct','i1',[[200,77],[260,88]]],['afnic','i1',[[200,147],[260,100]],1],['ref','i1',[[200,217],[260,112]]],
+['ct','i1',[[200,77],[260,88]]],['afnic','i1',[[200,147],[260,100]]],['ref','i1',[[200,217],[260,112]]],
 ['rss','i3',[[200,287],[228,287],[228,190],[260,190]]],
 ['i1','i3',[[342,120],[342,150]],0,'candidats',352,140],['i1','i2',[[520,120],[520,150]]],['i1','i4',[[698,120],[698,150]]],
 ['i3','s1',[[342,214],[342,250]]],['i2','s1',[[520,214],[520,250]]],['i4','s1',[[698,214],[698,250]]],

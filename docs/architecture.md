@@ -6,7 +6,7 @@ Deux étages : la sentinelle (cœur du projet) et le module de coordination (deu
 
 ### Entrées
 
-- **Nouveaux domaines** : journaux Certificate Transparency (temps réel + historique), éventuellement données ouvertes Afnic pour le `.fr`.
+- **Nouveaux domaines** : journaux Certificate Transparency (temps réel + historique), et, pour le `.fr`, la liste quotidienne Afnic des domaines créés la veille (voir [donnees.md](donnees.md)).
 - **Liste de référence** des médias et institutions français : médias nationaux, presse régionale et locale, domaines `gouv.fr`, sites de tous les partis et candidats, avec leur nom, leur domaine et leur logo.
 - **Corpus de référence** : flux RSS de ces médias, archivés en continu.
 
