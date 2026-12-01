@@ -82,6 +82,8 @@ Tout est dans `data/` (ignoré par Git) et copié vers `s3://paquitop/eidolon/` 
 | Dernier fichier mensuel Afnic « A » (tous les `.fr`) | `data/afnic/mensuel/` | `afnic/mensuel/` | 127 Mo |
 | Flux de certificats dédoublonné, un fichier par heure UTC | `data/certstream/AAAA-MM-JJ/HH.jsonl.gz` (les 2 dernières heures seulement) | `certstream/` (déplacé, plus en local) | ~4 Go/jour compressés |
 
+**Fenêtre enregistrée : 36 heures**, du 2026-12-01 17:39 UTC au 2026-12-03 06:00 UTC (le hackathon ne laisse pas le temps de deux jours). Le résumé crt.sh est construit automatiquement à la fin de la collecte, après un nouvel essai des domaines en échec.
+
 Les fichiers Afnic sont récupérés une fois par jour par la boucle de synchronisation (`scripts/archiver_afnic.py` ; `python3 scripts/archiver_afnic.py 90` pour rattraper après une interruption, dans la limite des ~2 mois conservés par l'Afnic). Le flux brut (44 journaux, ~4 800 certificats/s) ferait ~21 Go/jour : l'enregistreur ne garde que la première apparition de chaque certificat (émetteur + numéro de série). Le serveur public certstream ne renvoie plus de données (testé le 2026-12-01) : on utilise `certstream-server-go` auto-hébergé, qui lit aussi les journaux statiques de Let's Encrypt.
 
 **Relancer après un nouveau service** (chaque processus tourne détaché, journal dans `data/`) :

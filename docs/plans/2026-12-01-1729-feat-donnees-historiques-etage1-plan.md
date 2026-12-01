@@ -96,7 +96,8 @@ flowchart LR
 ### Assumptions
 
 - ~~Le volume du flux se situe entre 0,5 et 3 Go compressés par jour.~~ Mesuré le 2026-12-01 : ~21 Go/jour bruts (44 journaux, ~4 800 certificats/s), ~4 Go/jour après dédoublonnage. Décision (session-settled: user-approved — choisi plutôt que garder seulement Let's Encrypt ou tout garder sur S3) : l'enregistreur garde la première apparition de chaque certificat (émetteur + numéro de série) et `scripts/sync_s3.sh` déplace vers S3 les heures fermées ; le disque du service ne garde que les deux dernières heures.
-- Le service VSCode reste allumé pendant les 48 heures d'enregistrement.
+- Durée d'enregistrement ramenée à **36 heures** (session-settled: user-directed — choisi plutôt que deux jours : le hackathon est trop proche) : du 2026-12-01 17:39 UTC au 2026-12-03 06:00 UTC, arrêt programmé à l'heure ronde pour que la dernière heure soit complète.
+- Le service VSCode reste allumé pendant ces 36 heures.
 
 ---
 
