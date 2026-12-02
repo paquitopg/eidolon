@@ -53,3 +53,26 @@ def domaines_officiels() -> frozenset[str]:
             if isinstance(res, tuple):
                 domaines.add(res[1])
     return frozenset(domaines)
+
+
+def corpus_rss(jusqu_a: str, jours: int = 7, dossier: Path | None = None) -> list[dict]:
+    """Articles de référence (A08) publiés dans les `jours` jours avant `jusqu_a` (ISO 8601 UTC, « …Z »).
+
+    Lit data/rss/AAAA-MM-JJ.jsonl.gz (scripts/archiver_rss.py) : url, titre, chapo, publie_le,
+    domaine, langue. Un jour sans fichier est simplement absent.
+    """
+    import gzip
+    import json
+    from datetime import datetime, timedelta
+
+    dossier = dossier or config.RSS
+    fin = datetime.fromisoformat(jusqu_a)
+    debut = fin - timedelta(days=jours)
+    articles = []
+    for k in range(jours + 1):
+        f = dossier / f"{(fin - timedelta(days=k)).date().isoformat()}.jsonl.gz"
+        if f.exists():
+            with gzip.open(f, "rt", encoding="utf-8") as g:
+                articles += [a for a in map(json.loads, g)
+                             if debut <= datetime.fromisoformat(a["publie_le"]) <= fin]
+    return articles

@@ -12,7 +12,7 @@
 |---|---|---|---|
 | `institutions.csv` | A05 | non technique | une ligne par domaine : gouv.fr, ministères, partis, candidats ; `source` = page où le domaine a été vérifié |
 | `medias_etrangers.csv` | A06 | non technique | médias imités par RRN absents de la CPPAP (Spiegel, Bild…) |
-| `flux_rss.csv` | A08 (**hors MVP**, P1) | non technique | un flux RSS par ligne, pour les médias de référence |
+| `flux_rss.csv` | A08 (**hors MVP**, P1) | non technique | un flux RSS par ligne : `nom`, `domaine`, `url_flux`, `langue`, `source`, `date_verification`, `conditions`, `couche` (nationale, regionale, imitee_rrn). Vérifier que le flux se lit (`python scripts/archiver_rss.py`) ; un éditeur qui refuse notre robot (403) ne va pas dans la liste |
 | `charger.py` | — | technique | lecture des référentiels |
 
 

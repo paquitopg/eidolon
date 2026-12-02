@@ -42,7 +42,7 @@ Cahier IP n°7 « Civic tech, données et Demos », dossiers LINC (IA et vote, r
 |---|---|---|---|
 | **Certificate Transparency** (journaux publics de certificats TLS) | Flux des nouveaux domaines (étage 1) ; principe, usage et limites : [certificats.md](certificats.md) | Historique : [crt.sh](https://crt.sh) ; temps réel : certstream | crt.sh lent → requêtes historiques **à faire avant** le hackathon ; fiabilité du serveur certstream public à tester, prévoir un serveur auto-hébergé |
 | **Données ouvertes Afnic** (.fr) | Nouveaux domaines `.fr` (étage 1), dates de création et de retrait | Liste quotidienne des `.fr` créés + fichier mensuel de tous les `.fr` : voir le détail ci-dessous | Liste quotidienne en ligne 7 jours affichés (~2 mois par URL directe) → **à archiver chaque jour** |
-| **Flux RSS de la presse nationale et régionale** | Corpus de référence pour D3lta (contenu reformulé) | Public | Constituer la liste en amont |
+| **Flux RSS de la presse nationale et régionale** | Corpus de référence de l'indice de contenu reformulé (B04) | 80 flux publics vérifiés le 2026-12-02 : 33 nationaux, 30 régionaux et locaux, 17 médias étrangers imités par RRN ([`reference/flux_rss.csv`](../src/eidolon/reference/flux_rss.csv)) | Plusieurs éditeurs refusent les robots (403 : groupe Rossel du Nord, Sud Ouest, La Nouvelle République, Le Télégramme…) ou n'ont pas de flux trouvé (groupe Centre France, La Provence, Corse-Matin) : non contournés. Titres et chapôs seulement, 7 jours |
 | **Liste de référence des médias et institutions** | Base de comparaison des noms de domaine | Médias de presse : **référentiel CPPAP constitué** (24 538 noms, 2 222 domaines, voir [data/cppap.md](data/cppap.md)). Reste à constituer : `gouv.fr`, sites de tous les partis et candidats | Travail de préparation clé |
 | **Telegram** (chaînes publiques) | Étage 2 | Bibliothèque Telethon, identifiants d'API via my.telegram.org | Créer les identifiants en amont |
 | **Bluesky** (Jetstream / firehose) | Étage 2, démo en direct | Ouvert, gratuit, temps réel | Peu de campagnes y sont documentées |
@@ -80,6 +80,7 @@ Tout est dans `data/` (ignoré par Git) et copié vers `s3://paquitop/eidolon/` 
 | Résumé par domaine (premier certificat, premier après création, statut) | `data/rrn_certificats.csv` | racine | — |
 | Listes quotidiennes Afnic des `.fr` créés, depuis le 01/10/2026 (plus ancien : indisponible) | `data/afnic/quotidien/` | `afnic/quotidien/` | ~70 Ko/jour |
 | Dernier fichier mensuel Afnic « A » (tous les `.fr`) | `data/afnic/mensuel/` | `afnic/mensuel/` | 127 Mo |
+| Corpus RSS (A08) : URL, titre, chapô, date, domaine, langue ; un fichier par jour de publication, 7 jours glissants | `data/rss/AAAA-MM-JJ.jsonl.gz` | **`s3://paquitop/eidolon-prive/rss/`** (préfixe privé : textes de presse à ne pas republier) | ~2 Mo/jour |
 | Flux de certificats dédoublonné, un fichier par heure UTC | `data/certstream/AAAA-MM-JJ/HH.jsonl.gz` (les 2 dernières heures seulement) | `certstream/` (déplacé, plus en local) | ~4 Go/jour compressés |
 
 **Fenêtre enregistrée : 36 heures**, du 2026-12-01 17:39 UTC au 2026-12-03 06:00 UTC (le hackathon ne laisse pas le temps de deux jours). Le résumé crt.sh est construit automatiquement à la fin de la collecte, après un nouvel essai des domaines en échec.
