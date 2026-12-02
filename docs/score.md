@@ -63,4 +63,4 @@ PYTHONPATH=src .venv/bin/python -m eidolon.score.regles_v0   # démonstration su
 ## 5. Limites et suite
 
 - **Un indice seul peut déclencher une alerte.** Comme les indices non calculés sortent du total, un nom à 0,90 sans autre indice donne 90/100. C'est voulu : le filtrage séquentiel ne calcule pas les indices coûteux pour tous les candidats. L'explication indique alors ce qui manque.
-- **Les poids et le seuil sont posés a priori.** À recalibrer, mais pas sur RRN, qui sert à l'évaluation (C03). La V1 (B07), une régression logistique, gardera la contribution de chaque indice.
+- **Les poids et le seuil sont posés a priori.** À recalibrer sur RRN 2022 seulement : RRN 2023-2025 est réservé à la mesure (C03), voir [evaluation/README.md](../evaluation/README.md). La V1 (B07), une régression logistique, gardera la contribution de chaque indice.

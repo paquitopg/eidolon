@@ -99,6 +99,9 @@ Les profils d'Arthur, Chiara, Zoé et Dan sont déduits de leurs tâches : **à 
 
 ## À trancher en équipe
 
+- [x] Score : calcul échelonné (indices peu coûteux sur tout le flux, coûteux si au moins un peu coûteux signale le candidat), score en parallèle sur tout ce qui est calculé. Décidé le 2/12 : [architecture.md](docs/architecture.md#indices).
+- [x] RRN : réglage des seuils sur 2022, mesure du rappel sur 2023-2025 seulement ([evaluation/README.md](evaluation/README.md)).
+
 - [ ] Confirmer les profils d'Arthur, Chiara, Zoé et Dan (data analyst, data consultant, data scientist).
 - [ ] Valider les répartitions marquées * (tâches sans responsable dans le Sheet).
 - [ ] Relire le contrat T01 (un membre de chaque équipe).
