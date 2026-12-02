@@ -155,7 +155,7 @@ docs/
   data/contrat.md              contrat de données Candidate → Evidence → Alert et fixtures communes
   architecture.md              les deux étages, indices, sorties, choix techniques
   architecture-repo.md         carte du dépôt : tâche → dossier, dossier → tâches, règles
-  score.md                     score V0 de la sentinelle : somme pondérée nom + visuel + contenu, seuil et poids configurables
+  score.md                     score V0 (B06) : Evidence → Alert, poids et seuil configurables
   architecture-interactive.html  diagramme interactif des briques (publié sur GitHub Pages)
   index.md                     page d'accueil du site GitHub Pages
   rapport-municipales-2026.md  lecture du rapport VIGINUM : Vigiscore, campagne CopyCop, conséquences
@@ -169,7 +169,6 @@ scripts/
   01_acquire_cppap.py ... 14_eval_local_press_index.py   référentiels : CPPAP, COG, lexique, indice commune + presse (voir docs/data/cppap.md)
   cppap_lib/                      normalisation, URL et PSL, noms de lieux, indice commune + presse
   run_cppap.sh                    reconstruit les référentiels hors ligne et lance les tests
-  score/score_v0.{py,toml}        score V0 de l'étage 1 et sa configuration (seuil, poids)
 tests/                            tests pytest (make installer ; make test) ; fixtures/ : petits jeux communs versionnés (contrat : fixtures/contract/)
 ```
 

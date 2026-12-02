@@ -52,7 +52,7 @@ Les profils d'Arthur, Chiara, Zoé et Dan sont déduits de leurs tâches : **à 
 
 | ID | Prio | Tâche → livrable | Responsable | Où | Jalon | Statut | Attend |
 |---|---|---|---|---|---|---|---|
-| B06 | P0 | **Score V0** : règles pondérées lisibles, `indice_usurpation` de 0 à 100 et contribution de chaque indice ; un indice absent, non calculé ou en erreur n'est jamais compté comme zéro | Dan, Zoé | `score/regles_v0.py` | J2 | À CONFIRMER : prototype annoncé, non visible | T01 (les fixtures suffisent pour commencer) |
+| B06 | P0 | **Score V0** : règles pondérées lisibles, `indice_usurpation` de 0 à 100 et contribution de chaque indice ; un indice absent, non calculé ou en erreur n'est jamais compté comme zéro | Dan, Zoé | `score/regles_v0.py` | J2 | EN COURS : PR #19 (testé sur les fixtures du contrat) | T01 (les fixtures suffisent pour commencer) |
 | C03 | P0 | **Chiffre 1** : rappel sur RRN par catégorie (indice 1 puis score), sans ajuster les seuils sur RRN | Dan* | `evaluation/c03_rappel.py` | J3 | TODO | C01, B01, B06 |
 | A08 | P1 | Corpus RSS des médias de référence pour D3lta : liste des flux puis archivage | Zoé | `reference/flux_rss.csv`, `scripts/` | J2 | TODO | A02, F02 |
 | B04 | P1 | **Indice 3, contenu reformulé** : encapsuler D3lta, comparer les pages d'un candidat au corpus RSS | Dan | `indices/contenu.py` | J2-J3 | TODO | A08, T01 |

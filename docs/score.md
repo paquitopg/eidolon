@@ -1,59 +1,67 @@
-# Score V0 de la sentinelle : somme pondérée
+# Score V0 (B06) : règles pondérées, Evidence → Alert
 
-**Statut : indice pour prioriser l'examen d'un analyste, jamais une preuve.** Aucune action automatique.
+**Statut : indice pour prioriser l'examen d'un analyste, jamais un verdict.** Une alerte signale un seuil franchi ; l'analyste décide.
 
-- Code : [`scripts/score/score_v0.py`](../scripts/score/score_v0.py)
-- **Configuration** (seuil, échelle du nom, poids) : [`scripts/score/score_v0.toml`](../scripts/score/score_v0.toml)
-- Tests : [`tests/test_score_v0.py`](../tests/test_score_v0.py)
+- Code : [`src/eidolon/score/regles_v0.py`](../src/eidolon/score/regles_v0.py)
+- **Configuration** (poids, seuil, version) : [`src/eidolon/score/regles_v0.toml`](../src/eidolon/score/regles_v0.toml)
+- Tests : [`tests/test_score_regles_v0.py`](../tests/test_score_regles_v0.py), sur les fixtures du contrat
+- Contrat : [data/contrat.md](data/contrat.md)
 
-## 1. Entrées
+## 1. Interface
 
-Les sous-scores sont **calculés ailleurs**, par la brique de chaque indice :
-
-| Clé | Indice | Échelle |
-|---|---|---|
-| `name` | ressemblance du nom | note de 1 à 3 (1 = pas de ressemblance) |
-| `visual` | ressemblance visuelle | [0, 1] |
-| `content` | contenu reformulé | [0, 1] |
-
-Un sous-score absent ou égal à `None` signifie que l'indice n'a pas été calculé. On peut joindre une phrase de preuve par indice (`evidence`) : elle est reprise telle quelle dans l'explication. Le drapeau `is_reference_domain` signale un domaine qui figure lui-même dans la liste de référence.
-
-## 2. Décision
-
-```
-domaine de la liste de référence (vrai média, institution)        → référence
-score = w_nom · (note − 1) / (3 − 1)  +  w_visuel · visuel  +  w_contenu · contenu
-  score ≥ 0,90                                                     → suspect
-  sinon                                                            → non suspect
-  indice de poids > 0 non fourni                                   → incomplet
+```python
+from eidolon.score.regles_v0 import scorer
+alertes = scorer(evidences, candidats)   # list[Evidence], list[Candidate] -> list[Alert]
 ```
 
-La note du nom est ramenée sur [0, 1] : 1 → 0, 2 → 0,5, 3 → 1.
+Le score renvoie une `Alert` par `Candidate`. Les candidats donnent le jour d'alerte (plus ancienne observation) et la provenance, que l'`Evidence` ne porte pas. Une `Evidence` sans `Candidate` est refusée.
 
-Poids par défaut : nom 0,40 · visuel 0,40 · contenu reformulé 0,20.
+Le cœur du calcul, `calculer(valeurs)`, est utilisable sans le contrat : il prend une valeur entre 0 et 1 par indice, ou `None` pour un indice qui ne compte pas.
 
-Toutes ces valeurs se trouvent dans `score_v0.toml`. Le fichier est vérifié au chargement : l'échelle du nom doit être dans le bon ordre, les poids positifs et leur somme égale à 1.
+## 2. Ce que lit le score
 
-Le décompte est conservé dans `contributions` : pour chaque indice, le poids, la valeur brute, le sous-score normalisé, la contribution et la preuve.
+Pour chaque indice d'un candidat, le score retient une seule `Evidence` : celle qui en dit le plus. Un candidat peut en effet avoir plusieurs noms d'hôte. L'ordre de préférence est : calculé (la valeur la plus forte), absent, erreur, non calculé.
 
-## 3. Exemple (cas fictif)
+| Statut | Effet |
+|---|---|
+| `calculé` | sa `valeur` (0 à 1) compte, avec son poids |
+| `absent` | compte pour 0, avec son poids : l'indice a tourné et n'a rien trouvé |
+| `non_calculé`, `erreur` | **ne compte pas** : son poids sort du total ; l'explication le cite avec sa raison |
+
+Un indice qui n'est pas dans la table des poids, comme `commune_presse` aujourd'hui, n'entre pas dans le calcul. Ses `Evidence` restent listées dans `ids_evidence` et `versions`.
+
+## 3. Calcul
 
 ```
-jour-nal-exemple.info : NON SUSPECT — score combiné 71% < 90%
-  Ressemblance du nom (note 2)     0.50 × 0.40 = 0.200   proche de journalexemple.fr
-  Ressemblance visuelle            0.95 × 0.40 = 0.380   logo imité
-  Contenu reformulé                0.67 × 0.20 = 0.134
-  score combiné 0.714 / seuil 0.90
+indice_usurpation = 100 × Σ poids · valeur / Σ poids        (sur les indices qui comptent)
+alerte            = indice_usurpation ≥ seuil_alerte (90)
 ```
+
+Poids par défaut : nom 0,25 · visuel 0,25 · contenu reformulé 0,25 · infrastructure 0,25.
+
+`contributions` donne les points de chaque indice, et leur somme fait l'`indice_usurpation`. Si aucun indice pondéré ne compte, `indice_usurpation` reste vide et `alerte` vaut faux.
+
+Le fichier `regles_v0.toml` est vérifié au chargement : les poids doivent être positifs et leur somme égale à 1, et le seuil doit être entre 0 et 100. Sa `version` part dans `Alert.versions["score"]` et dans `id_alerte` : **la changer à chaque changement de poids ou de seuil**.
+
+## 4. Explication affichée
+
+Elle commence par l'état du seuil, jamais par un verdict :
+
+```
+alerte : indice d'usurpation 90/100 (seuil 90). nom 0.90 → 90 pts : Nom identique à liberation.fr, sur l'extension .xyz ; sans Evidence : visuel, contenu, infra.
+sous le seuil : indice d'usurpation 60/100 (seuil 90). infra 0.60 → 60 pts : Même certificat (FICTIF01) que presse-b-fictif.fr ; sans Evidence : nom, visuel, contenu.
+sous le seuil : indice d'usurpation 0/100 (seuil 90). nom absent → 0 pt ; infra non calculé (filtré), hors du total ; sans Evidence : visuel, contenu.
+```
+
+La provenance est « fictif » dès qu'un `Candidate` ou une `Evidence` utilisé est fictif.
 
 ```bash
-cd scripts && ../.venv/bin/python -m score.score_v0     # démonstration
-.venv/bin/python -m pytest tests/test_score_v0.py
+PYTHONPATH=src .venv/bin/python -m eidolon.score.regles_v0   # démonstration sur les fixtures
+.venv/bin/python -m pytest tests/test_score_regles_v0.py
 ```
 
-## 4. Limites et suite
+## 5. Limites et suite
 
-- **Avec les réglages par défaut, une note de nom de 2 ne peut jamais donner « suspect ».** Le score plafonne à 0,2 + 0,4 + 0,2 = 0,80. Il faut revoir les poids ou le seuil avant l'évaluation.
-- Sans filtre sur le nom, le visuel et le contenu doivent être fournis pour chaque domaine évalué, sinon la décision est « incomplet ». Sur le flux de certificats, c'est un coût de capture et d'analyse important : le choix des domaines à analyser se fait en amont du score.
-- Les seuils et les poids sont posés a priori. À recalibrer sur RRN, puis à remplacer par la V1, une régression logistique (voir [architecture.md](architecture.md#score)).
-- Le nom reste à trancher : « indice d'usurpation » plutôt que « score », pour éviter la confusion avec Vigiscore (voir [questions-ouvertes.md](questions-ouvertes.md)).
+- **Un indice seul peut déclencher une alerte.** Comme les indices non calculés sortent du total, un nom à 0,90 sans autre indice donne 90/100. C'est voulu : le filtrage séquentiel ne calcule pas les indices coûteux pour tous les candidats. L'explication indique alors ce qui manque.
+- **Les poids et le seuil sont posés a priori.** À recalibrer, mais pas sur RRN, qui sert à l'évaluation (C03). La V1 (B07), une régression logistique, gardera la contribution de chaque indice.
+- `commune_presse` n'a pas de poids : c'est à décider en équipe.
