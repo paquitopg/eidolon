@@ -28,7 +28,7 @@ Le MVP correspond aux tâches **P0** du TODO. Le reste attend que la chaîne MVP
 
 **Données de démo :** une journée Afnic (≈ 4 200 à 4 600 domaines) et un extrait de certstream rejoué (≈ un million de certificats par heure : chronométrer B01 tôt).
 
-**Revue de l'analyste :** l'interface écrit les décisions (confirmer, écarter, indéterminé) dans `data/out/revues.csv`, séparé des sorties calculées : relancer le pipeline ne les efface jamais. Le format des colonnes relève de T01.
+**Revue de l'analyste :** l'interface écrit les décisions (confirmer, écarter, indéterminé) dans `data/out/revues.jsonl`, séparé des sorties calculées : relancer le pipeline ne les efface jamais. Format : l'enregistrement `Revue` du contrat ([contrat.md](data/contrat.md)).
 
 ## Le flux en une image
 
@@ -104,7 +104,7 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | E01 parcours analyste, maquette | `docs/produit/` | NT |
 | E02 choix du front, squelette | `app/` | T |
 | E03 file d'alertes | `app/` | T |
-| E04 fiche domaine et revue | `app/` ; décisions de revue → `data/out/revues.csv` | T |
+| E04 fiche domaine et revue | `app/` ; décisions de revue → `data/out/revues.jsonl` | T |
 | E05 vue infrastructure | `app/` | M |
 | E06 vue propagation | `app/` | M |
 | E07 export STIX | `src/eidolon/export/stix.py` | T |
@@ -151,7 +151,7 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | [docs/pitch/](pitch/) | F03, F04, F06 | exemples sourcés, positionnement, deck |
 | [docs/data/](data/) | A02, A04, B02 | documentation des référentiels |
 | `docs/` (racine) | F01, F02 | contexte, données, conformité, questions ouvertes |
-| `data/` (ignoré par Git) | — | copies locales de `s3://paquitop/eidolon/` (`make donnees`), sorties `data/out/`, revues `data/out/revues.csv` |
+| `data/` (ignoré par Git) | — | copies locales de `s3://paquitop/eidolon/` (`make donnees`), sorties `data/out/`, revues `data/out/revues.jsonl` |
 
 ## Règles
 
@@ -178,7 +178,7 @@ Python 3.12 ou 3.13 (3.14 ne convient pas : `pandas==2.2.3` n'y existe pas). `pi
 
 `make donnees` remet chaque fichier du S3 à l'endroit où les scripts le produisent (`reference/cppap/<version>/` → `data/processed/cppap/<version>/`, etc.), vérifie les empreintes SHA-256 des référentiels et n'écrase jamais un fichier local (le lexique annoté reste intact).
 
-Sous WSL ou Debian, si `make installer` échoue sur `ensurepip`, installer `python3-venv`, ou créer l'environnement avec `uv venv --python 3.13 .venv`.
+Sous WSL ou Debian, si `make installer` échoue sur `ensurepip`, installer `python3-venv`, ou créer l'environnement avec `uv venv --python 3.13 .venv` puis `uv pip install --python .venv/bin/python -e .`. C'est le cas des services VSCode Onyxia : `python3` y est en 3.14 et le Python 3.12 du système n'a pas `venv`, mais `uv` est installé.
 
 ## Reporté volontairement
 

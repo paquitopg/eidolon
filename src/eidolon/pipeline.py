@@ -11,6 +11,6 @@ Volumes à tenir : une journée Afnic ≈ 4 200 à 4 600 domaines ; certstream �
 certificats par heure. Chronométrer B01 tôt. Démo : une journée Afnic, plus un extrait de certstream rejoué.
 
 Un seul pipeline pour le rejeu hors ligne (démo) et le direct (même code, petits lots).
-N'écrit jamais data/out/revues.csv (décisions de l'analyste, écrites par l'interface).
+N'écrit jamais data/out/revues.jsonl (décisions de l'analyste, écrites par l'interface).
 Pas encore implémenté.
 """

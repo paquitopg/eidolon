@@ -1,5 +1,7 @@
 # Point d'entrée unique. `make` sans argument liste les commandes.
 PY := .venv/bin/python
+# Python 3.12 ou 3.13 (pyproject.toml) ; les services Onyxia ont aussi python3 en 3.14, inutilisable ici.
+PYTHON ?= $(shell command -v python3.13 || command -v python3.12 || echo python3)
 # Heures certstream à télécharger en plus, ex. : make donnees CERTSTREAM=2026-12-02/12  (ou CERTSTREAM=tout)
 CERTSTREAM ?=
 
@@ -12,7 +14,7 @@ aide:
 	@echo "make refs       reconstruit les référentiels hors ligne (scripts/run_cppap.sh)"
 
 installer:
-	python3 -m venv .venv
+	$(PYTHON) -m venv .venv
 	$(PY) -m pip install -q -e .
 
 donnees:

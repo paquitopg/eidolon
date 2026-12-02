@@ -23,6 +23,6 @@ PSL = DATA / "reference" / "psl"                  # scripts/01_acquire_cppap.py 
 SORTIES = DATA / "out"
 
 # Décisions de l'analyste (confirmer / écarter / indéterminé), écrites par l'interface (app/).
-# Séparées des sorties calculées : relancer le pipeline ne les efface jamais. Format : T01.
+# Séparées des sorties calculées : relancer le pipeline ne les efface jamais. Format : `Revue` du contrat.
 # data/ est ignoré par Git : les revues restent sur la machine de démo.
-REVUES = SORTIES / "revues.csv"
+REVUES = SORTIES / "revues.jsonl"  # enregistrements Revue du contrat, ajoutés à la suite

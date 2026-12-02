@@ -19,7 +19,7 @@ Ce que fait le produit : [docs/architecture.md](docs/architecture.md).
 - Les scripts se lancent avec `.venv/bin/python -I scripts/<script>.py`.
 
 ## Contrat T01
-`src/eidolon/contract.py` ne contient encore que les noms (`Candidate`, `Evidence`, `Alert`) et les statuts. **Tant que T01 n'est pas livré, ne pas y ajouter de champs** : travailler avec un dictionnaire local dans son propre fichier et le signaler. Une fois T01 livré, il ne change que par une PR relue.
+Livré : `src/eidolon/contract.py` définit `Candidate`, `Evidence`, `Alert` et `Revue`, leurs règles de validation et la lecture-écriture JSONL ; documentation dans [docs/data/contrat.md](docs/data/contrat.md), fixtures dans `tests/fixtures/contract/`. Il ne change que par une PR relue. Un indice produit des `Evidence` en suivant `src/eidolon/indices/base.py` ; `indices/commune_presse.py` est l'exemple de référence.
 
 ## Ne jamais
 - Déplacer ou renommer `scripts/`, `scripts/cppap_lib/` ou les scripts existants (utilisés par `run_cppap.sh`, `sync_s3.sh`, les tests et la doc).

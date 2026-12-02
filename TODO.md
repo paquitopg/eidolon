@@ -90,7 +90,7 @@
 
 | ID | Prio | Profil · compétences | Tâche → livrable | Responsable | Statut | Dépend. |
 |---|---|---|---|---|---|---|
-| T01 | P0 | T · Architecture | Contrat minimal `Candidate → Evidence → Alert` (domaine, source, date, indice, valeur, explication, version, statut calculé / absent / non calculé) + fixtures communes | Paco | FAIT : [docs/data/contrat.md](docs/data/contrat.md), `scripts/eidolon_contract/`, `tests/fixtures/contract/` | — |
+| T01 | P0 | T · Architecture | Contrat minimal `Candidate → Evidence → Alert` + `Revue` (domaine, source, date, indice, valeur, explication, version, statut calculé / absent / non calculé / erreur) + fixtures communes | Paco | FAIT : [docs/data/contrat.md](docs/data/contrat.md), `src/eidolon/contract.py`, `src/eidolon/indices/commune_presse.py`, `tests/fixtures/contract/` | — |
 | T02 | P0 | T · Backend | Chaîne de bout en bout sur une journée Afnic : source → indices → score → interface | À attribuer | TODO | T01, A07, B01, B06, E03 |
 | T03 | P0 | M · QA | Tests d'intégration : provenance, erreurs, aucune vérité terrain (RRN, CPPAP) utilisée comme feature | À attribuer | TODO | T02 |
 | T04 | P0 | M · Dev/Produit | Démo hors ligne reproductible (rejeu de la fenêtre certstream de 36 h + Afnic) et plan de secours (captures, vidéo) ; gel des fonctionnalités | À attribuer | TODO | T02, T03 |
