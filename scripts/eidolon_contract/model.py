@@ -90,9 +90,13 @@ class _Record:
             raise ValueError(f"{cls.__name__} : champs inconnus {sorted(unknown)}, manquants {sorted(missing)}")
         kw = dict(data)
         for k, sub in (("provenance", Provenance), ("review", Review)):
-            if k in kw and isinstance(kw[k], dict):
+            if k in kw:
+                if not isinstance(kw[k], dict):
+                    raise ValueError(f"{k} : objet attendu, pas {kw[k]!r}")
                 kw[k] = sub.from_dict(kw[k])
         if cls is Candidate:
+            if not isinstance(kw["observations"], list) or not all(isinstance(o, dict) for o in kw["observations"]):
+                raise ValueError("observations : liste d'objets attendue")
             kw["observations"] = [Observation.from_dict(o) for o in kw["observations"]]
         return cls(**kw)
 
@@ -252,10 +256,10 @@ def read_jsonl(path, cls) -> list:
                 continue
             try:
                 r = cls.from_dict(json.loads(line))
-            except (ValueError, TypeError, KeyError) as e:
-                problems.append(f"ligne {n} : {e}")
+                problems += [f"ligne {n} : {e}" for e in r.errors()]
+            except (ValueError, TypeError, KeyError, AttributeError) as e:
+                problems.append(f"ligne {n} : {type(e).__name__} : {e}")
                 continue
-            problems += [f"ligne {n} : {e}" for e in r.errors()]
             records.append(r)
     if problems:
         raise ValueError(f"{path} :\n" + "\n".join(problems))

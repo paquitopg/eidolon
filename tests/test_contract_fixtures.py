@@ -9,7 +9,7 @@ from eidolon_contract import Alert, Candidate, Evidence, Reason, Status, alert_d
 
 FIX = Path(__file__).parent / "fixtures" / "contract"
 # Marqueurs de vérité terrain : réservés à labels.jsonl, jamais lisibles par un indice ou le score.
-GROUND_TRUTH = {"known_media_domain", "rrn", "cppap", "label_source"}
+GROUND_TRUTH = ("known_media_domain", "rrn", "cppap", "viginum", "label_source")
 
 
 @pytest.fixture(scope="module")
@@ -62,7 +62,7 @@ def test_real_and_synthetic_are_never_mixed_up(fx):
 
 def test_ground_truth_only_in_labels(fx):
     for r in fx["c"] + fx["e"] + fx["a"]:
-        leaked = GROUND_TRUTH & set(_tokens(r.to_dict()))
+        leaked = {m for m in GROUND_TRUTH for tok in _tokens(r.to_dict()) if m in tok.lower()}
         assert not leaked, (getattr(r, "evidence_id", None) or r.candidate_id, leaked)
     labels = [json.loads(line) for line in (FIX / "labels.jsonl").read_text(encoding="utf-8").splitlines()]
     assert labels and all("label_source" in l for l in labels)

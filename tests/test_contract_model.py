@@ -127,3 +127,20 @@ def test_write_refuses_invalid_record(tmp_path):
     with pytest.raises(ValueError, match="reason"):
         write_jsonl(tmp_path / "e.jsonl", [evidence(status="not_computed", strength=None)])
     assert not (tmp_path / "e.jsonl").exists()
+
+
+@pytest.mark.parametrize("field, bad", [("provenance", None), ("provenance", "réel"), ("review", None)])
+def test_jsonl_malformed_nested_field_names_the_line(tmp_path, field, bad):
+    a = Alert(alert_id="alert:journal-fictif.fr:none", candidate_id="cand:journal-fictif.fr",
+              alert_day="2026-12-02", alerted=False, evidence_ids=[], provenance=FICTIF)
+    p = tmp_path / "alerts.jsonl"
+    p.write_text(json.dumps({**a.to_dict(), field: bad}) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=rf"ligne 1.*{field}"):
+        read_jsonl(p, Alert)
+
+
+def test_jsonl_unhashable_status_names_the_line(tmp_path):
+    p = tmp_path / "evidence.jsonl"
+    p.write_text(json.dumps({**evidence().to_dict(), "status": ["present"]}) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="ligne 1"):
+        read_jsonl(p, Evidence)

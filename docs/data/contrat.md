@@ -78,7 +78,7 @@ Toutes les dates sont en ISO 8601 UTC avec le suffixe `Z` (`2026-12-02T09:19:32Z
 
 ## 3. Vérité terrain
 
-Les étiquettes RRN et l'appartenance à la CPPAP ne figurent dans **aucun** champ qu'un indice ou le score peut lire. Elles vivent dans un fichier à part (`labels.jsonl` pour les fixtures), lu seulement par les tests et l'évaluation. L'adaptateur de l'indice commune + presse retire `known_media_domain`, champ comme drapeau. Écarter les domaines officiels des médias relève de la normalisation des entrées, pas du score.
+Les étiquettes RRN et l'appartenance à la CPPAP ne figurent dans **aucun** champ qu'un indice ou le score peut lire. Elles vivent dans un fichier à part (`labels.jsonl` pour les fixtures), lu seulement par les tests et l'évaluation. L'adaptateur de l'indice commune + presse retire `known_media_domain`, champ comme drapeau. Les notes de provenance et de revue ne citent pas non plus ces sources : elles voyagent avec le Candidate jusqu'aux Evidence. Écarter les domaines officiels des médias relève de la normalisation des entrées, pas du score.
 
 ## 4. Produire et vérifier ses sorties
 
@@ -88,7 +88,7 @@ write_jsonl("sortie/evidence.jsonl.gz", mes_evidence)   # refuse d'écrire un en
 read_jsonl("sortie/evidence.jsonl.gz", Evidence)          # erreur avec numéro de ligne et champ fautif
 ```
 
-`record.errors()` renvoie la liste des problèmes d'un enregistrement. Les champs inconnus sont refusés à la lecture.
+`record.errors()` renvoie la liste des problèmes d'un enregistrement. Les champs inconnus sont refusés à la lecture : un lecteur doit être au moins aussi récent que la `contract_version` des fichiers qu'il lit.
 
 L'indice commune + presse s'utilise déjà dans ce format :
 
