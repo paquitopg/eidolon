@@ -107,6 +107,16 @@ def test_appoint_seul_ne_declenche_jamais(cfg):
     assert r["alerte"] is False
 
 
+def test_appoint_seul_ne_declenche_jamais_meme_avec_des_poids_asymetriques():
+    """Trouvé en explorant la chaîne : avec des poids où l'appoint domine, un indice non-appoint
+    « absent » (valeur 0, mais présent dans `comptes`) ne doit pas suffire à déclencher l'alerte —
+    il faut qu'un AUTRE indice apporte un vrai signal. Pas atteignable avec les poids de production
+    (0.25 partout), mais rien ne l'empêche structurellement si les poids sont recalibrés (B07)."""
+    cfg = {"poids": {"nom": 0.05, "infra": 0.95}, "appoint": ["infra"], "seuil_alerte": 90, "version": "test"}
+    r = calculer({"nom": 0.0, "infra": 1.0}, cfg)
+    assert r["indice_usurpation"] == pytest.approx(95) and r["alerte"] is False
+
+
 def test_rien_ne_compte(cfg):
     r = calculer({"nom": None, "indice_sans_poids": 1.0}, cfg)
     assert r["indice_usurpation"] is None and r["alerte"] is False

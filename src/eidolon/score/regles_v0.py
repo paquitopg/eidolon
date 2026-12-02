@@ -83,7 +83,10 @@ def calculer(valeurs: dict[str, float | None], cfg: dict | None = None) -> dict:
                 "seuil": cfg["seuil_alerte"]}
     contributions = {k: round(100 * poids[k] * v / total_poids, 1) for k, v in comptes.items()}
     indice = round(100 * sum(poids[k] * v for k, v in comptes.items()) / total_poids, 1)
-    alerte = indice >= cfg["seuil_alerte"] and any(k not in appoint for k in comptes)
+    # Un indice d'appoint seul ne déclenche jamais d'alerte : il faut qu'un AUTRE indice apporte un
+    # vrai signal (valeur > 0), pas seulement qu'il soit présent dans `comptes` — un indice non-appoint
+    # « absent » (valeur 0) y est présent sans rien apporter, et ne doit pas suffire à lui seul.
+    alerte = indice >= cfg["seuil_alerte"] and any(k not in appoint and comptes[k] > 0 for k in comptes)
     return {"indice_usurpation": indice, "contributions": contributions,
             "alerte": alerte, "comptes": sorted(comptes), "seuil": cfg["seuil_alerte"]}
 

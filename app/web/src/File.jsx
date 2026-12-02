@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { listerAlertes } from './api.js'
 import {
-  Fictif, Problemes, dateLisible, libelleIndice, libelleSource, libelleStatut, nomAffiche, sansPrefixe,
+  Fictif, Problemes, dateLisible, libelleIndice, libelleSource, libelleStatut, neutraliser, nomAffiche, sansPrefixe,
 } from './commun.jsx'
 
 export const FILTRES_INITIAUX = {
@@ -218,10 +218,10 @@ export default function File({ filtres, setFiltres, onOuvrir, onPageChargee }) {
                       onKeyDown={(e) => e.key === 'Enter' && onOuvrir(a.id_alerte)}
                       className={a.alerte ? 'levee' : ''}
                     >
-                      <td className="domaine">{nomAffiche(a)} <Fictif oui={a.fictif} notes={a.notes_provenance} /></td>
+                      <td className="domaine">{neutraliser(nomAffiche(a))} <Fictif oui={a.fictif} notes={a.notes_provenance} /></td>
                       <td><Score valeur={a.indice_usurpation} /></td>
                       <td><Motifs motifs={a.motifs} /></td>
-                      <td>{a.references.map(sansPrefixe).join(', ') || <span className="meta">aucune connue</span>}</td>
+                      <td>{a.references.map((r) => neutraliser(sansPrefixe(r))).join(', ') || <span className="meta">aucune connue</span>}</td>
                       <td>{a.sources.map(libelleSource).join(', ') || '—'}</td>
                       <td className="nowrap">{dateLisible(a.observe_le)}</td>
                       <td><span className={`statut statut-${a.statut_revue.replaceAll(' ', '-')}`}>{libelleStatut(a.statut_revue)}</span></td>

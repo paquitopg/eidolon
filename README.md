@@ -181,6 +181,7 @@ tests/                            tests pytest (make installer ; make test) ; fi
 
 ```bash
 make installer && make donnees && make test   # environnement, données de l'équipe, tests
+make maj                                      # ensuite, après chaque fusion : tout mettre à jour d'un coup
 
 # inventaire des données VIGINUM (vérité terrain)
 git clone https://github.com/VIGINUM-FR/Rapports-Techniques.git data/viginum
