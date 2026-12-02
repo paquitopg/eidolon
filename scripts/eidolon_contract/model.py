@@ -15,6 +15,7 @@ import json
 from dataclasses import MISSING, asdict, dataclass, field, fields
 from datetime import datetime, timedelta
 from enum import StrEnum
+from functools import cache
 from pathlib import Path
 
 CONTRACT_VERSION = "contract-0.1.0"
@@ -74,8 +75,36 @@ def _utc_error(name: str, value) -> list[str]:
     return [] if ok else [f"{name} : « {value} » n'est pas une date ISO 8601 UTC (AAAA-MM-JJTHH:MM:SSZ)"]
 
 
+class _Record:
+    """Lecture et écriture en dictionnaire JSON, communes aux enregistrements du contrat."""
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict):
+        """Construit l'enregistrement ; refuse les champs inconnus ou manquants."""
+        names, required = _schema(cls)
+        unknown, missing = set(data) - names, required - set(data)
+        if unknown or missing:
+            raise ValueError(f"{cls.__name__} : champs inconnus {sorted(unknown)}, manquants {sorted(missing)}")
+        kw = dict(data)
+        for k, sub in (("provenance", Provenance), ("review", Review)):
+            if k in kw and isinstance(kw[k], dict):
+                kw[k] = sub.from_dict(kw[k])
+        if cls is Candidate:
+            kw["observations"] = [Observation.from_dict(o) for o in kw["observations"]]
+        return cls(**kw)
+
+
+@cache
+def _schema(cls) -> tuple[set, set]:
+    names = {f.name for f in fields(cls)}
+    return names, {f.name for f in fields(cls) if f.default is MISSING and f.default_factory is MISSING}
+
+
 @dataclass(frozen=True)
-class Provenance:
+class Provenance(_Record):
     kind: str                      # « real » : tous les champs viennent d'un enregistrement réel ; sinon « synthetic »
     note: str = ""
 
@@ -87,7 +116,7 @@ class Provenance:
 
 
 @dataclass(frozen=True)
-class Observation:
+class Observation(_Record):
     source: str
     observed_at: str               # quand la source a rendu le domaine visible
     date_precision: str
@@ -106,7 +135,7 @@ class Observation:
 
 
 @dataclass(frozen=True)
-class Candidate:
+class Candidate(_Record):
     candidate_id: str
     registrable_domain: str
     hostnames: list[str]
@@ -119,15 +148,16 @@ class Candidate:
             f"candidate_id : attendu « cand:{self.registrable_domain} »"]
         if not self.observations:
             errs.append("observations : au moins une")
+        hosts = set(self.hostnames)
         for i, o in enumerate(self.observations):
             errs += [f"observations[{i}].{e}" for e in o.errors()]
-            if o.hostname not in self.hostnames:
+            if o.hostname not in hosts:
                 errs.append(f"hostnames : il manque « {o.hostname} », vu dans observations[{i}]")
         return errs + self.provenance.errors()
 
 
 @dataclass(frozen=True)
-class Evidence:
+class Evidence(_Record):
     evidence_id: str               # une par Candidate, nom d'hôte, indice et version
     candidate_id: str
     hostname: str
@@ -162,7 +192,7 @@ class Evidence:
 
 
 @dataclass(frozen=True)
-class Review:
+class Review(_Record):
     decision: str = Decision.UNREVIEWED.value
     reviewer: str | None = None
     reviewed_at: str | None = None
@@ -178,7 +208,7 @@ class Review:
 
 
 @dataclass(frozen=True)
-class Alert:
+class Alert(_Record):
     alert_id: str                  # une par Candidate et version du score
     candidate_id: str
     alert_day: str                 # jour UTC de la première observation : voir alert_day()
@@ -187,7 +217,7 @@ class Alert:
     provenance: Provenance
     score: float | None = None     # vide tant que le score n'existe pas
     score_version: str | None = None
-    contributions: dict = field(default_factory=dict)  # indice → contribution au score
+    contributions: dict = field(default_factory=dict)
     review: Review = field(default_factory=Review)
     contract_version: str = CONTRACT_VERSION
 
@@ -207,34 +237,6 @@ class Alert:
 def alert_day(candidate: Candidate) -> str:
     """Jour UTC qui compte pour les alertes par jour : celui de la plus ancienne observation."""
     return min(o.observed_at for o in candidate.observations)[:10]
-
-
-_NESTED = {"provenance": Provenance, "review": Review}
-
-
-def from_dict(cls, data: dict):
-    """Construit un enregistrement ; refuse les champs inconnus ou manquants."""
-    names = {f.name for f in fields(cls)}
-    required = {f.name for f in fields(cls) if f.default is MISSING and f.default_factory is MISSING}
-    unknown, missing = set(data) - names, required - set(data)
-    if unknown or missing:
-        raise ValueError(f"{cls.__name__} : champs inconnus {sorted(unknown)}, manquants {sorted(missing)}")
-    kw = dict(data)
-    for k, sub in _NESTED.items():
-        if k in kw and isinstance(kw[k], dict):
-            kw[k] = from_dict(sub, kw[k])
-    if cls is Candidate:
-        kw["observations"] = [from_dict(Observation, o) for o in kw["observations"]]
-    return cls(**kw)
-
-
-def to_dict(record) -> dict:
-    return asdict(record)
-
-
-for _cls in (Provenance, Observation, Candidate, Evidence, Review, Alert):
-    _cls.from_dict = classmethod(from_dict)
-    _cls.to_dict = to_dict
 
 
 def _open(path: Path, mode: str):
