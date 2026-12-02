@@ -1,0 +1,16 @@
+# B06 : score V0, règles pondérées. Seuil et poids réglables.
+# Lecture : src/eidolon/score/regles_v0.py (charger_config). Doc : docs/score.md.
+# Changer une valeur = changer la version : elle part dans Alert.versions["score"] et Alert.id_alerte.
+
+version = "score-v0.6.0"
+
+seuil_alerte = 90          # indice_usurpation ≥ seuil (sur 100) → alerte = vrai
+
+# Poids par indice (Evidence.indice). Leur somme doit valoir 1.
+# Un indice qui n'est pas dans cette table n'entre pas dans le calcul :
+# ses Evidence restent listées dans l'alerte, sans contribution.
+[poids]
+nom     = 0.25
+visuel  = 0.25
+contenu = 0.25
+infra   = 0.25

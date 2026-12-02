@@ -22,4 +22,4 @@ where = ["src", "scripts"]
 include = ["eidolon*", "cppap_lib*"]
 
 [tool.setuptools.package-data]
-eidolon = ["**/*.csv"]
+eidolon = ["**/*.csv", "**/*.toml"]

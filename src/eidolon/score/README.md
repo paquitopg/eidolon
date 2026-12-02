@@ -10,7 +10,8 @@
 
 | Fichier | Tâche |
 |---|---|
-| `regles_v0.py` | B06 |
+| `regles_v0.py` | B06 : `scorer(evidences, candidats) -> list[Alert]` ; doc : [docs/score.md](../../../docs/score.md) |
+| `regles_v0.toml` | B06 : poids et seuil d'alerte |
 
 
 Responsables et statuts : [TODO.md](../../../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../../../docs/architecture-repo.md).
