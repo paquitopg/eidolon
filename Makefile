@@ -10,6 +10,8 @@ aide:
 	@echo "make installer  crée .venv et installe le paquet eidolon avec ses dépendances"
 	@echo "make donnees    télécharge les données de l'équipe (S3, sans identifiants) dans data/"
 	@echo "                options : CERTSTREAM=2026-12-02/12 (une heure) ou CERTSTREAM=tout (plus de 1 Go)"
+	@echo "make pipeline   produit les alertes d'une journée Afnic dans data/out/ (T02)"
+	@echo "                option : JOUR=2026-11-30 (défaut : la dernière journée téléchargée)"
 	@echo "make test       lance tous les tests (pytest dans tests/, unittest dans scripts/)"
 	@echo "make refs       reconstruit les référentiels hors ligne (scripts/run_cppap.sh)"
 	@echo "make app        construit le front et lance l'interface analyste sur http://127.0.0.1:8000"
@@ -21,6 +23,14 @@ installer:
 
 donnees:
 	$(PY) -I scripts/telecharger_donnees.py $(if $(CERTSTREAM),--certstream $(CERTSTREAM))
+
+# T02 : fichiers bruts → Candidate → indices → score → data/out/ (lu par l'interface).
+# Par défaut, la dernière journée Afnic présente dans data/ ; pour certstream : python -m eidolon.pipeline --help
+.PHONY: pipeline
+JOUR ?= $(shell ls data/afnic/quotidien 2>/dev/null | grep -E '^[0-9]{8}_CREA_fr.txt$$' | tail -1 | sed -E 's/^([0-9]{4})([0-9]{2})([0-9]{2}).*/\1-\2-\3/')
+pipeline:
+	@test -n "$(JOUR)" || { echo "Aucune journée Afnic dans data/ : lancer d'abord make donnees"; exit 1; }
+	$(PY) -m eidolon.pipeline --jour $(JOUR)
 
 test:
 	$(PY) -m pytest tests -q -p no:cacheprovider

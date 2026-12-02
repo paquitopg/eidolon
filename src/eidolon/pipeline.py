@@ -2,18 +2,237 @@
 
     sources/  →  Candidate  →  indices/  →  Evidence  →  score/  →  Alert  →  data/out/
 
-Calcul échelonné, score parallèle (docs/architecture.md, décidé le 2/12) :
+Calcul échelonné, score parallèle (docs/architecture.md, décidé en équipe le 2/12) :
   1. les indices peu coûteux tournent sur tout le flux : B01 (nom), B02 (commune + presse), B03 (infra) ;
   2. un candidat passe aux indices coûteux (B04 contenu, B05 visuel, hors MVP) si au moins un indice
      peu coûteux le signale (OU, pas le nom seul). Pour les autres, ces indices sont « non calculé »
      (raison « filtré »), jamais « absent » ;
   3. le score combine en parallèle tous les indices calculés (score/regles_v0.py).
-B03 calcule ses groupes sur la fenêtre (contexte["fenetre"] = tous les candidats du jour).
+B03 calcule ses groupes sur la fenêtre : contexte["fenetre"] = tous les candidats du passage.
 
-Volumes à tenir : une journée Afnic ≈ 4 200 à 4 600 domaines ; certstream ≈ un million de
-certificats par heure. Chronométrer B01 tôt. Démo : une journée Afnic, plus un extrait de certstream rejoué.
-
-Un seul pipeline pour le rejeu hors ligne (démo) et le direct (même code, petits lots).
-N'écrit jamais data/out/revues.jsonl (décisions de l'analyste, écrites par l'interface).
-Pas encore implémenté.
+Règles (contrat T01, docs/data/contrat.md) :
+- Un indice dont le fichier existe mais n'a pas encore `evaluer_lot` donne « non_calculé : pas_construit ».
+- Un indice qui plante donne « erreur » avec son message, et la chaîne continue. Si tout un lot plante,
+  l'indice est relancé domaine par domaine : seuls les domaines fautifs sont en erreur.
+- Aucun score n'est inventé : sans indice pondéré calculé, l'alerte reste sans indice d'usurpation.
 """
+from __future__ import annotations
+
+import importlib
+import shutil
+import time
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from eidolon import config
+from eidolon.contract import Alert, Candidate, Evidence, Raison, Statut, ecrire_jsonl, jour_alerte
+from eidolon.score.regles_v0 import scorer
+from eidolon.sources import construire_candidats
+
+# Ordre de passage. Ajouter un indice = ajouter son nom ici (et son fichier dans indices/).
+RAPIDES = ("nom", "commune_presse", "infra")   # peu coûteux : sur tout le flux
+COUTEUX = ("contenu", "visuel")                # coûteux : seulement sur les candidats retenus (hors MVP)
+
+
+@dataclass
+class Resultat:
+    """Ce que produit un passage de la chaîne."""
+
+    candidats: list[Candidate]
+    evidences: list[Evidence]
+    alertes: list[Alert]
+    bilan: dict = field(default_factory=dict)
+
+
+def maintenant_utc() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+# ------------------------------------------------------------------ les indices, avec leurs protections
+def _module(nom: str):
+    """Le module de l'indice, ou None s'il n'est pas encore construit (pas de evaluer_lot)."""
+    m = importlib.import_module(f"eidolon.indices.{nom}")
+    return m if hasattr(m, "evaluer_lot") else None
+
+
+def _sans_calcul(nom: str, version: str, candidats, statut: str, calcule_le: str,
+                 raison: str | None = None, explication: str | None = None) -> list[Evidence]:
+    """Une Evidence « non_calculé » ou « erreur » par nom d'hôte, sans force ni valeur (contrat)."""
+    return [Evidence(id_evidence=f"ev:{nom}:{version}:{h}", id_candidat=c.id_candidat, nom_hote=h, indice=nom,
+                     version_indice=version, statut=statut, calcule_le=calcule_le, provenance=c.provenance,
+                     raison=raison, explication=explication)
+            for c in candidats for h in c.noms_hote]
+
+
+def _erreur(nom, version, candidats, calcule_le, exc: Exception) -> list[Evidence]:
+    message = f"{type(exc).__name__} : {exc}"[:300]
+    return _sans_calcul(nom, version, candidats, Statut.ERREUR.value, calcule_le, explication=message)
+
+
+def lancer_indice(nom: str, candidats: list[Candidate], contexte: dict) -> list[Evidence]:
+    """Fait tourner un indice sur un lot, sans jamais laisser une erreur arrêter la chaîne."""
+    calcule_le = contexte["calcule_le"]
+    module = _module(nom)
+    if module is None:
+        return _sans_calcul(nom, "pas-construit", candidats, Statut.NON_CALCULE.value, calcule_le,
+                            raison=Raison.PAS_CONSTRUIT.value,
+                            explication=f"L'indice « {nom} » n'est pas encore construit.")
+    version = getattr(module, "VERSION", "inconnue")
+    try:
+        return module.evaluer_lot(candidats, contexte)
+    except Exception:
+        # Le lot a planté : on isole les domaines fautifs en relançant un par un.
+        evidences = []
+        for c in candidats:
+            try:
+                evidences += module.evaluer_lot([c], contexte)
+            except Exception as exc:
+                evidences += _erreur(nom, version, [c], calcule_le, exc)
+        return evidences
+
+
+def retenir(candidats: list[Candidate], evidences: list[Evidence]) -> list[Candidate]:
+    """Candidats qui passent aux indices coûteux : ceux qu'au moins un indice peu coûteux signale
+    (une Evidence « calculé », quel que soit l'indice). Décision d'équipe du 2/12 : un OU, pas le nom
+    seul, car médias inventés, slogans déformés et faux journaux locaux n'imitent aucun nom."""
+    signales = {e.id_candidat for e in evidences if e.indice in RAPIDES and e.statut == Statut.CALCULE}
+    return [c for c in candidats if c.id_candidat in signales]
+
+
+# ------------------------------------------------------------------ la chaîne
+def contexte_par_defaut() -> dict:
+    """Ce que les indices reçoivent, chargé une fois par passage : l'heure du calcul et leurs ressources.
+
+    - « ressources » : commune + presse (B02), noms de lieux et lexique de cppap_lib ;
+    - « b01 » : références de l'indice de nom (B01), avec les institutions (A05) et les médias étrangers (A06) ;
+    - « fenetre » : ajoutée par analyser() (tous les candidats du passage, pour les groupes de B03).
+    """
+    from cppap_lib.local_press_index import load_resources
+    from eidolon.indices import nom
+    ici = Path(__file__).resolve().parent / "reference"
+    return {"calcule_le": maintenant_utc(), "ressources": load_resources(),
+            "b01": nom.construire_contexte(config.RACINE, csv_complementaires={
+                "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"})}
+
+
+def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = None) -> Resultat:
+    """② indices puis ③ score, sur des Candidate déjà construits (testable sans données brutes)."""
+    # ② INDICES : peu coûteux sur tous, coûteux sur les retenus
+    contexte = {**contexte, "fenetre": candidats}  # B03 : groupes calculés sur tout le passage
+    evidences, durees = [], {}
+    for nom in RAPIDES:
+        debut = time.time()
+        evidences += lancer_indice(nom, candidats, contexte)
+        durees[nom] = time.time() - debut
+    retenus = retenir(candidats, evidences)
+    ids_retenus = {c.id_candidat for c in retenus}
+    ecartes = [c for c in candidats if c.id_candidat not in ids_retenus]
+    for nom in COUTEUX:
+        evidences += lancer_indice(nom, retenus, contexte)
+        if _module(nom) is not None:  # pas construit : déjà « pas_construit » pour tous, rien de filtré
+            evidences += _sans_calcul(nom, _module(nom).VERSION, ecartes, Statut.NON_CALCULE.value,
+                                      contexte["calcule_le"], raison=Raison.FILTRE.value,
+                                      explication="Écarté par les indices rapides : indice coûteux non lancé.")
+        else:
+            evidences += lancer_indice(nom, ecartes, contexte)
+
+    # ③ SCORE (B06) : les Evidence d'un candidat → une Alert
+    alertes = scorer(evidences, candidats)
+
+    bilan = dict(bilan or {})
+    bilan["durees"] = durees  # secondes par indice peu coûteux (le TODO demande de chronométrer B01)
+    bilan["retenus"] = len(retenus)
+    for nom in RAPIDES + COUTEUX:
+        for statut, n in Counter(e.statut for e in evidences if e.indice == nom).items():
+            bilan[f"{nom} : {statut}"] = n
+    return Resultat(candidats, evidences, alertes, bilan)
+
+
+def executer(afnic=(), certstream=(), contexte: dict | None = None) -> Resultat:
+    """Fait passer des fichiers bruts dans toute la chaîne."""
+    # ① SOURCES (A07) : fichiers bruts → un Candidate par domaine
+    candidats, bilan_sources = construire_candidats(afnic=afnic, certstream=certstream)
+    return analyser(candidats, contexte or contexte_par_defaut(), bilan_sources)
+
+
+# ------------------------------------------------------------------ écriture dans data/out/
+def ecrire(resultat: Resultat, sortie: Path = config.SORTIES) -> list[Path]:
+    """Écrit un fichier par jour d'alerte : <sortie>/{candidates,evidence,alerts}/AAAA-MM-JJ.jsonl.gz.
+
+    - Le jour est celui de la plus ancienne observation du candidat (contrat, section 3).
+    - Les fichiers des jours traités sont remplacés (régénérés à partir du brut) ; les autres jours,
+      et le fichier des revues de l'analyste, ne sont jamais touchés.
+    - Écriture atomique : chaque fichier est écrit à part puis mis en place d'un coup, pour que
+      l'interface ne lise jamais un fichier à moitié écrit. Les alertes sont écrites en dernier.
+    """
+    jour_de = {c.id_candidat: jour_alerte(c) for c in resultat.candidats}
+    lots = {"candidates": defaultdict(list), "evidence": defaultdict(list), "alerts": defaultdict(list)}
+    for c in resultat.candidats:
+        lots["candidates"][jour_de[c.id_candidat]].append(c)
+    for e in resultat.evidences:
+        lots["evidence"][jour_de[e.id_candidat]].append(e)
+    for a in resultat.alertes:
+        lots["alerts"][a.jour_alerte].append(a)
+
+    tmp = Path(sortie) / ".en-cours"  # dossier caché : l'interface ne lit que les fichiers .jsonl(.gz) des dossiers
+    shutil.rmtree(tmp, ignore_errors=True)
+    ecrits = []
+    for dossier in ("candidates", "evidence", "alerts"):  # alertes en dernier
+        for jour, lot in sorted(lots[dossier].items()):
+            provisoire = tmp / dossier / f"{jour}.jsonl.gz"
+            ecrire_jsonl(provisoire, lot)  # refuse d'écrire un enregistrement invalide
+            final = Path(sortie) / dossier / f"{jour}.jsonl.gz"
+            final.parent.mkdir(parents=True, exist_ok=True)
+            provisoire.replace(final)
+            ecrits.append(final)
+    shutil.rmtree(tmp, ignore_errors=True)
+    return ecrits
+
+
+def afficher_bilan(resultat: Resultat, duree: float) -> None:
+    b, a = resultat.bilan, resultat.alertes
+    print(f"{len(resultat.candidats)} candidats, {len(resultat.evidences)} Evidence, {len(a)} alertes en {duree:.1f} s")
+    print(f"  sources : {b.get('vues', 0)} noms lus" + "".join(
+        f", {n} {k}" for k, n in sorted(b.items()) if k.startswith(("rejet", "écarté", "doublon"))))
+    for nom in RAPIDES + COUTEUX:
+        detail = ", ".join(f"{n} {k.split(' : ')[1]}" for k, n in sorted(b.items()) if k.startswith(f"{nom} : "))
+        duree = b.get("durees", {}).get(nom)
+        print(f"  {nom:<15} {detail}" + (f"  ({duree:.1f} s)" if duree is not None else ""))
+        if nom == RAPIDES[-1]:
+            print(f"  → {b.get('retenus', 0)} candidats signalés par au moins un indice peu coûteux (passent aux coûteux)")
+    notees = sum(x.indice_usurpation is not None for x in a)
+    print(f"  alertes : {notees} notées, {sum(x.alerte for x in a)} levées (seuil franchi)")
+
+
+# ------------------------------------------------------------------ en ligne de commande
+def main(argv=None) -> None:
+    import argparse
+    import time
+
+    ap = argparse.ArgumentParser(prog="python -m eidolon.pipeline",
+                                 description="T02 : fichiers bruts → Candidate → indices → score → data/out/")
+    ap.add_argument("--jour", action="append", default=[], metavar="AAAA-MM-JJ",
+                    help="liste Afnic quotidienne de ce jour (data/afnic/quotidien/AAAAMMJJ_CREA_fr.txt) ; répétable")
+    ap.add_argument("--afnic", nargs="*", default=[], type=Path, help="listes Afnic quotidiennes (chemins)")
+    ap.add_argument("--certstream", nargs="*", default=[], type=Path, help="archives certstream HH.jsonl.gz")
+    ap.add_argument("--sortie", type=Path, default=config.SORTIES, help=f"dossier de sortie (défaut : {config.SORTIES})")
+    a = ap.parse_args(argv)
+    afnic = list(a.afnic) + [config.AFNIC_QUOTIDIEN / f"{j.replace('-', '')}_CREA_fr.txt" for j in a.jour]
+    manquants = [f for f in afnic + list(a.certstream) if not Path(f).exists()]
+    if manquants:
+        ap.error(f"fichiers absents : {', '.join(map(str, manquants))} (lancer `make donnees`)")
+    if not afnic and not a.certstream:
+        ap.error("donner au moins --jour, --afnic ou --certstream")
+
+    debut = time.time()
+    resultat = executer(afnic=afnic, certstream=a.certstream)
+    ecrits = ecrire(resultat, a.sortie)
+    afficher_bilan(resultat, time.time() - debut)
+    for f in ecrits:
+        print(f"  → {f}")
+
+
+if __name__ == "__main__":
+    main()

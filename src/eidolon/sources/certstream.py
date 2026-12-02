@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import gzip
 import json
+import warnings
+import zlib
 from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,10 +26,24 @@ def utc(secondes: float) -> str:
     return datetime.fromtimestamp(int(secondes), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class FichierTronque(UserWarning):
+    """Archive coupée avant sa fin (arrêt brutal de l'enregistreur) : les lignes lues sont gardées."""
+
+
 def lire(chemin) -> Iterator[Vue]:
+    """Une Vue par nom de chaque certificat. Une archive tronquée n'arrête rien : ce qui a pu être lu
+    est gardé, et un avertissement FichierTronque le signale (la chaîne l'affiche)."""
     chemin = Path(chemin)
     ref = f"certstream/{chemin.parent.name}/{chemin.name}"  # relatif à data/, comme sur le S3
     ouvrir = gzip.open if chemin.suffix == ".gz" else open
+    try:
+        yield from _lignes(chemin, ref, ouvrir)
+    except (EOFError, zlib.error, gzip.BadGzipFile) as e:
+        warnings.warn(f"{ref} tronqué ({type(e).__name__}) : lignes lues jusqu'à la coupure gardées",
+                      FichierTronque, stacklevel=2)
+
+
+def _lignes(chemin: Path, ref: str, ouvrir) -> Iterator[Vue]:
     with ouvrir(chemin, "rt", encoding="utf-8") as f:
         for n, ligne in enumerate(f, 1):
             try:
