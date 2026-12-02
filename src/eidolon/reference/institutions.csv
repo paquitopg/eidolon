@@ -1,0 +1,88 @@
+nom,domaine,type,source,date_verification
+Présidence de la République,elysee.fr,institution,https://www.elysee.fr/,2026-12-02
+Gouvernement,info.gouv.fr,institution,https://www.info.gouv.fr/,2026-12-02
+Assemblée nationale,assemblee-nationale.fr,institution,https://www.assemblee-nationale.fr/,2026-12-02
+Sénat,senat.fr,institution,https://www.senat.fr/,2026-12-02
+Conseil d'État,conseil-etat.fr,institution,https://www.conseil-etat.fr/,2026-12-02
+Cour des comptes,ccomptes.fr,institution,https://www.ccomptes.fr/fr,2026-12-02
+Ministère de l'Intérieur,interieur.gouv.fr,ministere,https://www.interieur.gouv.fr/,2026-12-02
+Ministère de la Justice,justice.gouv.fr,ministere,https://www.justice.gouv.fr/,2026-12-02
+Ministère de l'Europe et des Affaires étrangères,diplomatie.gouv.fr,ministere,https://www.diplomatie.gouv.fr/fr,2026-12-02
+Ministère de l'Éducation nationale,education.gouv.fr,ministere,https://www.education.gouv.fr/,2026-12-02
+Ministères économiques et financiers,economie.gouv.fr,ministere,https://www.economie.gouv.fr/,2026-12-02
+Ministère de la Culture,culture.gouv.fr,ministere,https://www.culture.gouv.fr/,2026-12-02
+Insee,insee.fr,administration,https://www.insee.fr/fr/accueil,2026-12-02
+Service Public,service-public.gouv.fr,administration,https://www.service-public.gouv.fr/,2026-12-02
+Service Public (ancien domaine redirigé),service-public.fr,administration,https://www.service-public.fr/,2026-12-02
+Ministère des Armées,defense.gouv.fr,ministere,https://www.info.gouv.fr/ministere/ministere-des-armees-et-des-anciens-combattants,2026-12-02
+Ministère du Travail et des Solidarités,travail-emploi.gouv.fr,ministere,https://www.info.gouv.fr/ministere/ministere-du-travail-et-des-solidarites,2026-12-02
+Ministère de la Transition écologique,ecologie.gouv.fr,ministere,https://www.info.gouv.fr/ministere/ministere-de-la-transition-ecologique-de-la-biodiversite-et-des-negociations-internationales-sur-le-climat-et-la-nature,2026-12-02
+Ministère de l’Agriculture,agriculture.gouv.fr,ministere,https://www.info.gouv.fr/ministere/ministere-de-l-agriculture-de-l-agro-alimentaire-et-de-la-souverainete-alimentaire,2026-12-02
+Ministère de la Santé,sante.gouv.fr,ministere,https://www.info.gouv.fr/ministere/ministere-de-la-sante-des-familles-de-l-autonomie-et-des-personnes-handicapees,2026-12-02
+Ministère des Outre-mer,outre-mer.gouv.fr,ministere,https://www.info.gouv.fr/ministere/ministere-des-outre-mer,2026-12-02
+Ministère de l’Enseignement supérieur et de la Recherche,enseignementsup-recherche.gouv.fr,ministere,https://www.info.gouv.fr/ministere/ministere-de-l-enseignement-superieur-de-la-recherche-et-de-l-espace,2026-12-02
+Ministère des Sports,sports.gouv.fr,ministere,https://www.info.gouv.fr/ministere/ministere-des-sports-de-la-jeunesse-et-de-la-vie-associative,2026-12-02
+Arcom,arcom.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+Haute Autorité de santé (HAS),has-sante.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+Arcep,arcep.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+Autorité de sûreté nucléaire et de radioprotection (ASNR),reglementation-controle.asnr.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+CADA,cada.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+CNCTR,cnctr.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+CNIL,cnil.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+CNCCFP,cnccfp.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+Commission nationale du débat public (CNDP),debatpublic.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+Défenseur des droits,defenseurdesdroits.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+HATVP,hatvp.fr,autorite_independante,https://www.legifrance.gouv.fr/contenu/menu/autour-de-la-loi/autorites-independantes/autorites-administratives-independantes-et-autorites-publiques-independantes-relevant-du-statut-general-defini-par-la-loi-n-2017-55-du-20-janvier,2026-12-02
+ANSM,ansm.sante.fr,administration,https://ansm.sante.fr/,2026-12-02
+Santé publique France,santepubliquefrance.fr,administration,https://www.santepubliquefrance.fr/,2026-12-02
+ANSSI,cyber.gouv.fr,administration,https://cyber.gouv.fr/,2026-12-02
+Conseil constitutionnel,conseil-constitutionnel.fr,institution,https://lannuaire.service-public.gouv.fr/institutions-juridictions/33090c40-44e9-45f2-aace-1682c73e2048,2026-12-02
+Conseil supérieur de la magistrature,conseil-superieur-magistrature.fr,institution,https://lannuaire.service-public.gouv.fr/institutions-juridictions/f354c570-1a88-478c-8637-6f2e4f44e83b,2026-12-02
+"Conseil économique, social et environnemental",lecese.fr,institution,https://lannuaire.service-public.gouv.fr/institutions-juridictions/f15a80e8-f453-4745-a03e-6aeabc998e2c,2026-12-02
+Cour de cassation,courdecassation.fr,institution,https://lannuaire.service-public.gouv.fr/institutions-juridictions/c67a8733-b51c-49c4-9b5f-d319ddcb5df6,2026-12-02
+Anses,anses.fr,administration,https://lannuaire.service-public.gouv.fr/gouvernement/2c2e2b5d-6094-49b7-8f18-a27cf86cfbd4,2026-12-02
+ADEME,ademe.fr,administration,https://lannuaire.service-public.gouv.fr/gouvernement/98505403-46c6-4d6c-9766-6c58bce9a221,2026-12-02
+INERIS,ineris.fr,administration,https://lannuaire.service-public.gouv.fr/gouvernement/78d69f68-af3e-4023-9680-0fe717596902,2026-12-02
+CNRS,cnrs.fr,administration,https://lannuaire.service-public.gouv.fr/gouvernement/etablissement-public_170235,2026-12-02
+Inserm,inserm.fr,administration,https://lannuaire.service-public.gouv.fr/gouvernement/1e47ce3a-d896-4c50-83e3-b3a83c943636,2026-12-02
+CEA,cea.fr,administration,https://lannuaire.service-public.gouv.fr/gouvernement/ba5b2f74-2e09-4a35-a6b7-086cd3064cca,2026-12-02
+OFII,ofii.fr,administration,https://lannuaire.service-public.gouv.fr/gouvernement/45a1764c-9f62-434d-960d-a9b176db0707,2026-12-02
+Alliance centriste,alliancecentriste.fr,parti_politique,https://alliancecentriste.fr/,2026-12-02
+Debout la France,debout-la-france.fr,parti_politique,https://www.debout-la-france.fr/,2026-12-02
+Horizons,horizonsleparti.fr,parti_politique,https://horizonsleparti.fr/le-manifeste/,2026-12-02
+La France insoumise,lafranceinsoumise.fr,parti_politique,https://lafranceinsoumise.fr/principes/,2026-12-02
+Les Écologistes,lesecologistes.fr,parti_politique,https://lesecologistes.fr/,2026-12-02
+Les Républicains,republicains.fr,parti_politique,https://republicains.fr/federation/,2026-12-02
+Parti communiste français,pcf.fr,parti_politique,https://www.pcf.fr/le_pcf,2026-12-02
+Parti socialiste,parti-socialiste.fr,parti_politique,https://parti-socialiste.fr/,2026-12-02
+Rassemblement national,rassemblementnational.fr,parti_politique,https://rassemblementnational.fr/instances/bureau-national,2026-12-02
+Régions et Peuples Solidaires,federation-rps.org,parti_politique,https://www.federation-rps.org/,2026-12-02
+Union des droites pour la République,udr.fr,parti_politique,https://www.udr.fr/,2026-12-02
+Union des démocrates et indépendants,parti-udi.fr,parti_politique,https://parti-udi.fr/parlementaires,2026-12-02
+Ensemble (coalition électorale 2024),ensemble-2024.fr,coalition_politique,https://ensemble-2024.fr/notre-projet,2026-12-02
+Renaissance,parti-renaissance.fr,parti_politique,https://parti-renaissance.fr/le-parti,2026-12-02
+Mouvement démocrate,mouvementdemocrate.fr,parti_politique,https://www.mouvementdemocrate.fr/notre-equipe-et-nos-elus,2026-12-02
+Parti radical,parti-radical.fr,parti_politique,https://parti-radical.fr/nos-parlementaires/,2026-12-02
+Lutte ouvrière,lutte-ouvriere.org,parti_politique,https://www.lutte-ouvriere.org/,2026-12-02
+Place publique,place-publique.eu,parti_politique,https://place-publique.eu/,2026-12-02
+Génération·s,generation-s.fr,parti_politique,https://www.generation-s.fr/,2026-12-02
+Reconquête,parti-reconquete.fr,parti_politique,https://www.parti-reconquete.fr/,2026-12-02
+Parti animaliste,parti-animaliste.fr,parti_politique,https://parti-animaliste.fr/,2026-12-02
+NPA – L’Anticapitaliste,npa-lanticapitaliste.org,parti_politique,https://npa-lanticapitaliste.org/,2026-12-02
+Union populaire républicaine (UPR),upr.fr,parti_politique,https://upr.fr/,2026-12-02
+Les Patriotes,les-patriotes.fr,parti_politique,https://les-patriotes.fr/,2026-12-02
+Générations.NC,generations.nc,parti_politique,https://generations.nc/preambule/,2026-12-02
+Nouvelle Énergie,unenouvelleenergie.fr,parti_politique,https://www.unenouvelleenergie.fr/decouvrir-notre-parti/lequipe/,2026-12-02
+Parti radical de gauche (PRG),partiradicaldegauche.fr,parti_politique,https://www.partiradicaldegauche.fr/nos-statuts/,2026-12-02
+Les Centristes,les-centristes.fr,parti_politique,https://www.les-centristes.fr/,2026-12-02
+Nouvelle Donne,nouvelledonne.fr,parti_politique,https://www.nouvelledonne.fr/mentions-legales/,2026-12-02
+Mouvement républicain et citoyen (MRC),mrc-france.org,parti_politique,https://www.mrc-france.org/,2026-12-02
+Résistons !,resistons-france.fr,parti_politique,https://resistons-france.fr/nous-contacter/,2026-12-02
+Gauche républicaine et socialiste (GRS),g-r-s.fr,parti_politique,https://g-r-s.fr/les-textes-fondateurs/,2026-12-02
+Volt France,voltfrance.org,parti_politique,https://voltfrance.org/statuts,2026-12-02
+Parti Pirate,partipirate.org,parti_politique,https://partipirate.org/,2026-12-02
+NPA – Révolutionnaires,npa-revolutionnaires.org,parti_politique,https://www.npa-revolutionnaires.org/a-propos,2026-12-02
+Parti des travailleurs,parti-des-travailleurs.fr,parti_politique,https://parti-des-travailleurs.fr/a-propos/,2026-12-02
+Démocrates & Progressistes (anciennement Territoires de progrès),democrates-progressistes.fr,parti_politique,https://democrates-progressistes.fr/le-parti/,2026-12-02
+CAP21 – Le Rassemblement citoyen,cap21-lrc.fr,parti_politique,https://cap21-lrc.fr/,2026-12-02
+Autorité de sûreté nucléaire et de radioprotection (ASNR) — site principal,asnr.fr,autorite_independante,https://www.asnr.fr/lasnr/les-missions-de-lasnr,2026-12-02
