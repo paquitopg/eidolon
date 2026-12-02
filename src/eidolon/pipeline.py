@@ -2,18 +2,25 @@
 
     sources/  →  Candidate  →  indices/  →  Evidence  →  score/  →  Alert  →  data/out/
 
+Calcul échelonné, score parallèle (docs/architecture.md, décidé en équipe le 2/12) :
+  1. les indices peu coûteux tournent sur tout le flux : B01 (nom), B02 (commune + presse), B03 (infra) ;
+  2. un candidat passe aux indices coûteux (B04 contenu, B05 visuel, hors MVP) si au moins un indice
+     peu coûteux le signale (OU, pas le nom seul). Pour les autres, ces indices sont « non calculé »
+     (raison « filtré »), jamais « absent » ;
+  3. le score combine en parallèle tous les indices calculés (score/regles_v0.py).
+B03 calcule ses groupes sur la fenêtre : contexte["fenetre"] = tous les candidats du passage.
+
 Règles (contrat T01, docs/data/contrat.md) :
 - Un indice dont le fichier existe mais n'a pas encore `evaluer_lot` donne « non_calculé : pas_construit ».
 - Un indice qui plante donne « erreur » avec son message, et la chaîne continue. Si tout un lot plante,
   l'indice est relancé domaine par domaine : seuls les domaines fautifs sont en erreur.
-- Filtrage séquentiel : les indices RAPIDES tournent sur tous les candidats, les indices COUTEUX seulement
-  sur les candidats retenus ; les autres reçoivent « non_calculé : filtré », jamais « absent ».
 - Aucun score n'est inventé : sans indice pondéré calculé, l'alerte reste sans indice d'usurpation.
 """
 from __future__ import annotations
 
 import importlib
 import shutil
+import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -25,8 +32,8 @@ from eidolon.score.regles_v0 import scorer
 from eidolon.sources import construire_candidats
 
 # Ordre de passage. Ajouter un indice = ajouter son nom ici (et son fichier dans indices/).
-RAPIDES = ("nom", "commune_presse")   # sur tout le flux
-COUTEUX = ("infra",)                  # seulement sur les candidats retenus
+RAPIDES = ("nom", "commune_presse", "infra")   # peu coûteux : sur tout le flux
+COUTEUX = ("contenu", "visuel")                # coûteux : seulement sur les candidats retenus (hors MVP)
 
 
 @dataclass
@@ -87,27 +94,38 @@ def lancer_indice(nom: str, candidats: list[Candidate], contexte: dict) -> list[
 
 
 def retenir(candidats: list[Candidate], evidences: list[Evidence]) -> list[Candidate]:
-    """Candidats qui passent aux indices coûteux, d'après les indices rapides.
-
-    Pour l'instant : tous. Le filtre naturel est l'indice de nom (B01), pas encore construit ;
-    la règle (par exemple « nom calculé, force au moins moyenne ») sera fixée avec lui.
-    """
-    return candidats
+    """Candidats qui passent aux indices coûteux : ceux qu'au moins un indice peu coûteux signale
+    (une Evidence « calculé », quel que soit l'indice). Décision d'équipe du 2/12 : un OU, pas le nom
+    seul, car médias inventés, slogans déformés et faux journaux locaux n'imitent aucun nom."""
+    signales = {e.id_candidat for e in evidences if e.indice in RAPIDES and e.statut == Statut.CALCULE}
+    return [c for c in candidats if c.id_candidat in signales]
 
 
 # ------------------------------------------------------------------ la chaîne
 def contexte_par_defaut() -> dict:
-    """Ce que les indices reçoivent : l'heure du calcul et leurs ressources (chargées une fois)."""
+    """Ce que les indices reçoivent, chargé une fois par passage : l'heure du calcul et leurs ressources.
+
+    - « ressources » : commune + presse (B02), noms de lieux et lexique de cppap_lib ;
+    - « b01 » : références de l'indice de nom (B01), avec les institutions (A05) et les médias étrangers (A06) ;
+    - « fenetre » : ajoutée par analyser() (tous les candidats du passage, pour les groupes de B03).
+    """
     from cppap_lib.local_press_index import load_resources
-    return {"calcule_le": maintenant_utc(), "ressources": load_resources()}
+    from eidolon.indices import nom
+    ici = Path(__file__).resolve().parent / "reference"
+    return {"calcule_le": maintenant_utc(), "ressources": load_resources(),
+            "b01": nom.construire_contexte(config.RACINE, csv_complementaires={
+                "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"})}
 
 
 def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = None) -> Resultat:
     """② indices puis ③ score, sur des Candidate déjà construits (testable sans données brutes)."""
-    # ② INDICES : rapides sur tous, coûteux sur les retenus
-    evidences = []
+    # ② INDICES : peu coûteux sur tous, coûteux sur les retenus
+    contexte = {**contexte, "fenetre": candidats}  # B03 : groupes calculés sur tout le passage
+    evidences, durees = [], {}
     for nom in RAPIDES:
+        debut = time.time()
         evidences += lancer_indice(nom, candidats, contexte)
+        durees[nom] = time.time() - debut
     retenus = retenir(candidats, evidences)
     ids_retenus = {c.id_candidat for c in retenus}
     ecartes = [c for c in candidats if c.id_candidat not in ids_retenus]
@@ -124,6 +142,8 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     alertes = scorer(evidences, candidats)
 
     bilan = dict(bilan or {})
+    bilan["durees"] = durees  # secondes par indice peu coûteux (le TODO demande de chronométrer B01)
+    bilan["retenus"] = len(retenus)
     for nom in RAPIDES + COUTEUX:
         for statut, n in Counter(e.statut for e in evidences if e.indice == nom).items():
             bilan[f"{nom} : {statut}"] = n
@@ -178,7 +198,10 @@ def afficher_bilan(resultat: Resultat, duree: float) -> None:
         f", {n} {k}" for k, n in sorted(b.items()) if k.startswith(("rejet", "écarté", "doublon"))))
     for nom in RAPIDES + COUTEUX:
         detail = ", ".join(f"{n} {k.split(' : ')[1]}" for k, n in sorted(b.items()) if k.startswith(f"{nom} : "))
-        print(f"  {nom:<15} {detail}")
+        duree = b.get("durees", {}).get(nom)
+        print(f"  {nom:<15} {detail}" + (f"  ({duree:.1f} s)" if duree is not None else ""))
+        if nom == RAPIDES[-1]:
+            print(f"  → {b.get('retenus', 0)} candidats signalés par au moins un indice peu coûteux (passent aux coûteux)")
     notees = sum(x.indice_usurpation is not None for x in a)
     print(f"  alertes : {notees} notées, {sum(x.alerte for x in a)} levées (seuil franchi)")
 

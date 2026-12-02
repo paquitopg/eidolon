@@ -150,8 +150,44 @@ def test_une_journee_afnic_reelle(tmp_path):
     assert {e.indice for e in r.evidences} >= {"nom", "commune_presse", "infra"}
 
 
-def test_sans_filtre_tous_les_domaines_passent_aux_indices_couteux(indices):
-    """Tant que la règle de filtrage n'est pas fixée (avec B01), personne n'est privé d'un indice coûteux."""
-    indices([("t_ok", _ok("t_ok"))], couteux=[("t_cher", _ok("t_cher"))])
+def _signale_seulement(nom, domaines):
+    """Un indice peu coûteux qui ne signale (« calculé ») que certains domaines, « absent » ailleurs."""
+    def evaluer(candidats, contexte):
+        out = []
+        for c in candidats:
+            for h in c.noms_hote:
+                trouve = c.domaine_enregistrable in domaines
+                out.append(Evidence(id_evidence=f"ev:{nom}:test-1:{h}", id_candidat=c.id_candidat, nom_hote=h,
+                                    indice=nom, version_indice="test-1", calcule_le=contexte["calcule_le"],
+                                    provenance=c.provenance, explication="Test.",
+                                    statut=Statut.CALCULE.value if trouve else Statut.ABSENT.value,
+                                    force=Force.MOYENNE.value if trouve else Force.AUCUNE.value,
+                                    valeur=0.5 if trouve else 0.0))
+        return out
+    return evaluer
+
+
+def test_regle_du_ou_pour_passer_aux_indices_couteux(indices):
+    """Décision du 2/12 : un candidat passe aux indices coûteux si AU MOINS UN indice peu coûteux le signale."""
+    indices([("t_a", _signale_seulement("t_a", {"gouv.fm"})),
+             ("t_b", _signale_seulement("t_b", {"liberation.xyz"}))],
+            couteux=[("t_cher", _ok("t_cher"))])
     r = pipeline.analyser(CANDIDATS, CONTEXTE)
-    assert {e.statut for e in _par(r.evidences, "t_cher")} == {"calculé"}
+    cher = {e.id_candidat: (e.statut, e.raison) for e in _par(r.evidences, "t_cher")}
+    assert cher["cand:gouv.fm"] == ("calculé", None)           # signalé par t_a seulement
+    assert cher["cand:liberation.xyz"] == ("calculé", None)    # signalé par t_b seulement
+    autres = {v for k, v in cher.items() if k not in ("cand:gouv.fm", "cand:liberation.xyz")}
+    assert autres == {("non_calculé", "filtré")}               # jamais « absent »
+    assert r.bilan["retenus"] == 2
+
+
+def test_contexte_recoit_la_fenetre(indices):
+    """B03 calcule ses groupes sur tout le passage : la chaîne lui donne tous les candidats."""
+    vus = {}
+
+    def espion(candidats, contexte):
+        vus["fenetre"] = len(contexte["fenetre"])
+        return _ok("t_espion")(candidats, contexte)
+    indices([("t_espion", espion)])
+    pipeline.analyser(CANDIDATS, CONTEXTE)
+    assert vus["fenetre"] == len(CANDIDATS)
