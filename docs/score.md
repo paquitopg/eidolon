@@ -39,7 +39,7 @@ alerte            = indice_usurpation ≥ seuil_alerte (90)
 
 Poids par défaut : nom 0,25 · visuel 0,25 · contenu reformulé 0,25 · infrastructure 0,25.
 
-**Indices d'appoint** (`appoint` dans `regles_v0.toml` : aujourd'hui l'infrastructure). Ils sont fréquents chez des sites légitimes (~5 % d'une heure de certstream pour B03), et leur absence ne prouve rien : les domaines RRN de 2023-2025 n'ont aucun groupe d'infrastructure ([b03_reglage.md](../evaluation/b03_reglage.md)). D'où trois règles :
+**Indices d'appoint** (`appoint` dans `regles_v0.toml` : aujourd'hui l'infrastructure et le contenu). Leur absence ne prouve rien : les domaines RRN de 2023-2025 n'ont aucun groupe d'infrastructure ([b03_reglage.md](../evaluation/b03_reglage.md)), et un site d'hameçonnage ou une page vide ne reprend aucun article de presse (B04, [b04_seuils.md](../evaluation/b04_seuils.md)). L'infrastructure est en plus fréquente chez des sites légitimes (~5 % d'une heure de certstream). D'où trois règles :
 
 - un indice d'appoint qui **trouve quelque chose** compte avec son poids et renforce l'indice d'usurpation ;
 - un indice d'appoint **absent** sort du total, comme un indice non calculé : il ne fait pas baisser un nom presque identique à un média ;
