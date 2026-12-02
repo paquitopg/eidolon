@@ -9,6 +9,27 @@ Les responsables et les statuts sont **uniquement** dans [TODO.md](../TODO.md), 
 
 Chaque dossier a un `README.md` au même format : **Tâches, Rôle, Lit, Écrit, Règle**.
 
+## Démarrer en 3 commandes
+
+```bash
+make installer   # .venv + paquet eidolon et ses dépendances
+make donnees     # données de l'équipe depuis le S3 (sans identifiants, ~135 Mo) → data/
+make test        # doit afficher ~98 tests réussis une fois les données présentes
+```
+
+## Périmètre du MVP
+
+Le MVP correspond aux tâches **P0** du TODO. Le reste attend que la chaîne MVP tourne (T02) : les fichiers existent, mais leur en-tête indique « HORS MVP ».
+
+| | Briques | Fichiers |
+|---|---|---|
+| **MVP (P0)** | données et référentiels, indices nom + commune/presse + infrastructure, score V0, file d'alertes, fiche domaine, revue de l'analyste, évaluation RRN et alertes/jour, démo hors ligne, pitch | `sources/`, `reference/charger.py`, `institutions.csv`, `medias_etrangers.csv`, `indices/nom.py`, `commune_presse.py`, `infra.py`, `score/regles_v0.py`, `pipeline.py`, `app/`, `evaluation/`, `docs/produit/`, `docs/pitch/` |
+| **Hors MVP (P1, P2)** | contenu reformulé (D3lta), ressemblance visuelle, score V1, étage 2, STIX et DISARM, corpus RSS, assistant | `indices/contenu.py`, `indices/visuel.py`, `coordination/`, `conformite/` (D03), `export/`, `reference/flux_rss.csv` |
+
+**Données de démo :** une journée Afnic (≈ 4 200 à 4 600 domaines) et un extrait de certstream rejoué (≈ un million de certificats par heure : chronométrer B01 tôt).
+
+**Revue de l'analyste :** l'interface écrit les décisions (confirmer, écarter, indéterminé) dans `data/out/revues.csv`, séparé des sorties calculées : relancer le pipeline ne les efface jamais. Le format des colonnes relève de T01.
+
 ## Le flux en une image
 
 ```
@@ -83,7 +104,7 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | E01 parcours analyste, maquette | `docs/produit/` | NT |
 | E02 choix du front, squelette | `app/` | T |
 | E03 file d'alertes | `app/` | T |
-| E04 fiche domaine | `app/` | T |
+| E04 fiche domaine et revue | `app/` ; décisions de revue → `data/out/revues.csv` | T |
 | E05 vue infrastructure | `app/` | M |
 | E06 vue propagation | `app/` | M |
 | E07 export STIX | `src/eidolon/export/stix.py` | T |
@@ -130,7 +151,7 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | [docs/pitch/](pitch/) | F03, F04, F06 | exemples sourcés, positionnement, deck |
 | [docs/data/](data/) | A02, A04, B02 | documentation des référentiels |
 | `docs/` (racine) | F01, F02 | contexte, données, conformité, questions ouvertes |
-| `data/` (ignoré par Git) | — | copies locales de `s3://paquitop/eidolon/` et sorties `data/out/` |
+| `data/` (ignoré par Git) | — | copies locales de `s3://paquitop/eidolon/` (`make donnees`), sorties `data/out/`, revues `data/out/revues.csv` |
 
 ## Règles
 
@@ -146,12 +167,16 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 ## Installation
 
 ```bash
-make installer   # .venv + requirements*.txt + pip install -e .
-make test        # tests pytest (tests/) et unittest (scripts/)
-make refs        # reconstruit les référentiels hors ligne
+make installer                          # .venv + pip install -e . (dépendances lues dans requirements*.txt)
+make donnees                            # référentiels, Afnic quotidien, crt.sh RRN, PSL (~135 Mo)
+make donnees CERTSTREAM=2026-12-02/12   # + une heure de certstream (~60 Mo) ; CERTSTREAM=tout : plus de 1 Go
+make test                               # tests pytest (tests/) et unittest (scripts/)
+make refs                               # reconstruit les référentiels hors ligne
 ```
 
-Python 3.12 ou 3.13 (3.14 ne convient pas : `pandas==2.2.3` n'y existe pas). `pip install -e .` rend importables `eidolon` (dans `src/`) et `cppap_lib` (resté dans `scripts/`), sans rien déplacer. Les scripts existants fonctionnent comme avant.
+Python 3.12 ou 3.13 (3.14 ne convient pas : `pandas==2.2.3` n'y existe pas). `pip install -e .` installe les dépendances et rend importables `eidolon` (dans `src/`) et `cppap_lib` (resté dans `scripts/`), sans rien déplacer. Les scripts existants fonctionnent comme avant.
+
+`make donnees` remet chaque fichier du S3 à l'endroit où les scripts le produisent (`reference/cppap/<version>/` → `data/processed/cppap/<version>/`, etc.), vérifie les empreintes SHA-256 des référentiels et n'écrase jamais un fichier local (le lexique annoté reste intact).
 
 Sous WSL ou Debian, si `make installer` échoue sur `ensurepip`, installer `python3-venv`, ou créer l'environnement avec `uv venv --python 3.13 .venv`.
 

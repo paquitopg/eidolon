@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Tâches** | D03 (journal, pseudonymisation), F02 (règles) |
+| **Tâches** | **Hors MVP** (P1, avec l'étage 2) : D03 (journal, pseudonymisation), F02 (règles) |
 | **Rôle** | Journal des collectes, pseudonymisation par hachage salé, durées de conservation. |
 | **Lit** | les collectes de l'étage 2 |
 | **Écrit** | le journal des collectes, des identifiants pseudonymisés |

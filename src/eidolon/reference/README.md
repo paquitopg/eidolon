@@ -12,7 +12,7 @@
 |---|---|---|---|
 | `institutions.csv` | A05 | non technique | une ligne par domaine : gouv.fr, ministères, partis, candidats ; `source` = page où le domaine a été vérifié |
 | `medias_etrangers.csv` | A06 | non technique | médias imités par RRN absents de la CPPAP (Spiegel, Bild…) |
-| `flux_rss.csv` | A08 | non technique | un flux RSS par ligne, pour les médias de référence |
+| `flux_rss.csv` | A08 (**hors MVP**, P1) | non technique | un flux RSS par ligne, pour les médias de référence |
 | `charger.py` | — | technique | lecture des référentiels |
 
 

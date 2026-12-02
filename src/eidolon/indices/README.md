@@ -10,11 +10,11 @@
 
 | Fichier | Tâche |
 |---|---|
-| `nom.py` | B01 ressemblance du nom |
-| `commune_presse.py` | B02 commune + presse (adaptateur de `cppap_lib.local_press_index`) |
-| `infra.py` | B03 infrastructure |
-| `contenu.py` | B04 contenu reformulé (D3lta) |
-| `visuel.py` | B05 ressemblance visuelle (bonus) |
+| `nom.py` | B01 ressemblance du nom (MVP) |
+| `commune_presse.py` | B02 commune + presse, adaptateur de `cppap_lib.local_press_index` (MVP) |
+| `infra.py` | B03 infrastructure (MVP) |
+| `contenu.py` | B04 contenu reformulé, D3lta (**hors MVP**, P1) |
+| `visuel.py` | B05 ressemblance visuelle (**hors MVP**, P2) |
 
 
 Responsables et statuts : [TODO.md](../../../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../../../docs/architecture-repo.md).

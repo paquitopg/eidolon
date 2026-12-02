@@ -17,6 +17,7 @@
 | `14_eval_local_press_index.py` | B02 | [local-press-index.md](../docs/data/local-press-index.md) |
 | `20_prepare_s3_export.py` | A03 | [cppap.md](../docs/data/cppap.md) |
 | `run_cppap.sh` | A02, A03 | reconstruit tout hors ligne |
+| `telecharger_donnees.py` | — | `make donnees` : S3 → `data/`, sans identifiants |
 | `inventaire_donnees_viginum.py` | — | inventaire des données VIGINUM |
 | `cppap_lib/` | A02, B02 | PSL, URL, normalisation, noms de lieux, indice commune + presse (importable : `pip install -e .`) |
 | `test_*.py` | — | tests unittest de la collecte |

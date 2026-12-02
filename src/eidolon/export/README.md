@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Tâches** | E07 (STIX), E08 (table DISARM-FR) |
+| **Tâches** | **Hors MVP** (P1) : E07 (STIX), E08 (table DISARM-FR) |
 | **Rôle** | Produire un bundle STIX 2.1 importable dans OpenCTI. |
 | **Lit** | des `Alert` |
 | **Écrit** | un bundle STIX |

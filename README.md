@@ -173,6 +173,9 @@ tests/                            tests pytest (make installer ; make test) ; fi
 ## Démarrage rapide
 
 ```bash
+make installer && make donnees && make test   # environnement, données de l'équipe, tests
+
+# inventaire des données VIGINUM (vérité terrain)
 git clone https://github.com/VIGINUM-FR/Rapports-Techniques.git data/viginum
 python scripts/inventaire_donnees_viginum.py data/viginum
 ```

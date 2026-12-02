@@ -7,11 +7,13 @@ Règles d'équipe pour Claude Code sur eidolon. Préférences personnelles : `CL
 2. Trouver où elle se fait dans [docs/architecture-repo.md](docs/architecture-repo.md) (table « J'ai une tâche → où j'écris ? »).
 3. **Lire le `README.md` du dossier concerné** avant de le modifier : il donne les tâches, le rôle, les entrées, les sorties et la règle du dossier.
 4. Rester dans les fichiers de sa tâche. Si une autre brique doit changer, le signaler au lieu de la modifier.
+5. Vérifier le périmètre : un fichier marqué « HORS MVP » attend que la chaîne MVP (T02) tourne.
 
 Ce que fait le produit : [docs/architecture.md](docs/architecture.md).
 
 ## Commandes
-- `make installer` : `.venv` (Python 3.12 ou 3.13), `requirements*.txt`, `pip install -e .`
+- `make installer` : `.venv` (Python 3.12 ou 3.13) et `pip install -e .` (dépendances lues dans `requirements*.txt`)
+- `make donnees` : télécharge les données du S3 dans `data/` (sans identifiants ; `CERTSTREAM=2026-12-02/12` pour une heure de certstream)
 - `make test` : pytest sur `tests/`, unittest sur `scripts/test_*.py`
 - `make refs` : référentiels hors ligne (`scripts/run_cppap.sh`)
 - Les scripts se lancent avec `.venv/bin/python -I scripts/<script>.py`.
