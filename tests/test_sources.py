@@ -6,6 +6,7 @@ Les tests sur données réelles sont sautés si `make donnees` n'a pas été lan
 import gzip
 import json
 import random
+import warnings
 from pathlib import Path
 
 import pytest
@@ -51,6 +52,26 @@ def test_afnic_lire(tmp_path):
     assert vues[0].ref_brute == "afnic/quotidien/20261130_CREA_fr.txt:4"
     with pytest.raises(ValueError):
         list(afnic.lire(tmp_path / "liste.txt"))
+
+
+def test_afnic_encodage_douteux_signale(tmp_path):
+    """Un fichier Afnic partiellement non-UTF8 ne perd rien silencieusement : un avertissement le dit
+    (trouvé en explorant la chaîne : jusqu'à 80% d'un fichier peut sinon disparaître sans trace)."""
+    f = tmp_path / "20261210_CREA_fr.txt"
+    contenu = "#BOF\n".encode() + "café-brûlé.fr\n".encode("latin-1") + "exemple-fictif.fr\n".encode() + "#EOF\n".encode()
+    f.write_bytes(contenu)
+    with pytest.warns(afnic.EncodageDouteux, match="1 ligne"):
+        vues = list(afnic.lire(f))
+    assert [v.nom_brut for v in vues] == ["café-brûlé.fr".encode("latin-1").decode("utf-8", "replace"),
+                                           "exemple-fictif.fr"]
+
+
+def test_afnic_sans_probleme_d_encodage_ne_declenche_rien(tmp_path):
+    f = tmp_path / "20261210_CREA_fr.txt"
+    f.write_text("#BOF\nexemple-fictif.fr\n#EOF\n", encoding="utf-8")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", afnic.EncodageDouteux)
+        list(afnic.lire(f))  # ne lève rien
 
 
 def test_certstream_lire(tmp_path):
