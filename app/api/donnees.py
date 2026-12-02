@@ -124,12 +124,16 @@ class Donnees:
     candidats: dict[str, Candidate] = field(default_factory=dict)
     evidence: dict[str, Evidence] = field(default_factory=dict)
     problemes: list[str] = field(default_factory=list)  # fichiers écartés, affichés par l'interface
+    # Empreinte de tous les fichiers lus (alertes, candidats, evidence, revues) : identique entre deux
+    # appels de `charger()` tant que rien n'a changé sur disque. Sert à l'interface à mettre en cache
+    # ce qu'elle calcule à partir de `Donnees` (la file complète), sans jamais relire les fichiers ici.
+    empreinte: tuple = ()
     _revues: list[Revue] | None = None
 
     def revues(self) -> list[Revue]:
         """Toutes les revues (historique : on ajoute à la suite, on n'efface jamais)."""
         if self._revues is None:
-            chemins = ([FIXTURES / "revues.jsonl"] if self.origine == "fixtures" else []) + [self.chemin_revues]
+            chemins = chemins_revues(self.origine, self.chemin_revues)
             self._revues = []
             for chemin in chemins:
                 if chemin.exists():
@@ -170,13 +174,20 @@ def charger(choix: str | None = None) -> Donnees:
         chemin_revues = Path(os.environ.get("EIDOLON_REVUES", config.REVUES))
     d = Donnees(origine=choix, chemin_revues=chemin_revues)
     d.revues()  # charge les revues tout de suite : leurs problèmes éventuels sont signalés partout
+    empreintes = [_empreinte(c) if c.exists() else None for c in chemins_revues(choix, chemin_revues)]
     for cls, cible, cle in ((Alert, d.alertes, "id_alerte"), (Candidate, d.candidats, "id_candidat"),
                             (Evidence, d.evidence, "id_evidence")):
         for chemin in sources[cls]:
             enregistrements, pbs = _lire(chemin, cls)
             d.problemes += pbs
             cible.update({getattr(r, cle): r for r in enregistrements})
+            empreintes.append(_empreinte(chemin) if chemin.exists() else None)
+    d.empreinte = tuple(empreintes)
     return d
+
+
+def chemins_revues(choix: str, chemin_revues: Path) -> list[Path]:
+    return ([FIXTURES / "revues.jsonl"] if choix == "fixtures" else []) + [chemin_revues]
 
 
 def maintenant_utc() -> str:
