@@ -1,0 +1,22 @@
+# Score V0 de la sentinelle : seuil et poids réglables.
+# Les sous-scores sont calculés ailleurs :
+#   - ressemblance du nom : note de name_min à name_max (1 à 3) ;
+#   - ressemblance visuelle et contenu reformulé : dans [0, 1].
+# Les valeurs sont posées a priori : à recalibrer sur les domaines RRN.
+# Lecture : scripts/score/score_v0.py (load_config). Doc : docs/score.md.
+
+version = "score-v0.5.0"
+
+suspect_at_or_above = 0.90   # score combiné ≥ ce seuil → suspect, sinon non suspect
+
+# Échelle de la note de nom. Elle entre dans le score normalisée :
+# (note - name_min) / (name_max - name_min), soit 1 → 0, 2 → 0,5, 3 → 1.
+name_min = 1
+name_max = 3
+
+# Poids du score combiné : leur somme doit valoir 1.
+# Un indice de poids > 0 est obligatoire : s'il n'est pas fourni, la décision est « incomplet ».
+[weights]
+name    = 0.40
+visual  = 0.40
+content = 0.20    
