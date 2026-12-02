@@ -1,0 +1,21 @@
+# Rend importables, sans rien déplacer :
+#   - eidolon    (src/eidolon/, le produit)
+#   - cppap_lib  (scripts/cppap_lib/, la bibliothèque des référentiels, utilisée telle quelle)
+# Installation : pip install -e .   (après les requirements*.txt, qui restent la référence des dépendances)
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eidolon"
+version = "0.0.1"
+description = "Détection précoce des sites qui usurpent l'identité de médias"
+requires-python = ">=3.12"  # scripts/archiver_afnic.py utilise une syntaxe 3.12
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src", "scripts"]
+include = ["eidolon*", "cppap_lib*"]
+
+[tool.setuptools.package-data]
+eidolon = ["**/*.csv"]

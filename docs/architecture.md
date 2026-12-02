@@ -2,6 +2,10 @@
 
 Deux étages : la sentinelle (cœur du projet) et le module de coordination (deuxième étage, déclenché par la sentinelle). Chaque étage produit un **score expliqué indice par indice** et des **objets STIX 2.1**.
 
+**Périmètre du MVP** ([TODO.md](../TODO.md)) : la sentinelle, une file d'alertes expliquées et une revue humaine (confirmer / écarter / indéterminé). L'étage 2, l'export STIX et la ressemblance visuelle viennent ensuite (P1, P2). Aucun verdict automatique : une alerte est un **indice d'usurpation** soumis à un analyste.
+
+Cette page décrit ce que fait le produit. Pour savoir où se trouve le code et qui écrit quoi : [architecture-repo.md](architecture-repo.md).
+
 ## Étage 1 : la sentinelle des faux médias
 
 ### Entrées
@@ -19,12 +23,16 @@ Deux étages : la sentinelle (cœur du projet) et le module de coordination (deu
 | 3 | **Contenu reformulé** | Articles du site suspect comparés au corpus RSS avec **D3lta** (modes reformulation et traduction) : un site qui republie la presse locale en la réécrivant est un signal fort | T0084.002 *Plagiarize Content*, T0085.003 *Develop Inauthentic News Articles* |
 | 4 | **Infrastructure** | Domaines créés en rafale (cf. les dates de création RRN), même hébergeur ou même bureau d'enregistrement, mêmes certificats | T0098.001 *Create Inauthentic News Sites*, T0013 *Create Inauthentic Websites* |
 
+S'y ajoute un **drapeau « commune + vocabulaire de presse »** (`lejournaldemontreuil.fr`), déjà implémenté dans `scripts/cppap_lib/local_press_index.py` ([résultats](data/local-press-index.md)). Il explique une alerte, mais ne la déclenche jamais seul : de vrais journaux locaux portent ce type de nom.
+
 Le **filtrage est séquentiel** pour rester léger : l'indice 1, peu coûteux, filtre le flux ; les indices 2 à 4 ne sont calculés que pour les candidats retenus.
 
 ### Score
 
 1. Version 0 : règles pondérées et lisibles (chaque indice contribue de façon explicite).
-2. Version 1 : régression logistique calibrée, entraînée avec les domaines RRN comme positifs et des domaines tirés au hasard du flux de certificats comme négatifs. L'objectif reste l'**explicabilité** : on affiche la contribution de chaque indice.
+2. Version 1 : régression logistique calibrée, entraînée avec les domaines RRN comme positifs et des domaines tirés au hasard du flux de certificats (présentés comme non étiquetés, pas comme des négatifs vérifiés). L'objectif reste l'**explicabilité** : on affiche la contribution de chaque indice.
+
+Un indice peut être calculé, absent (rien trouvé), non calculé (filtré avant, hors budget) ou en erreur : ces quatre cas sont affichés tels quels, jamais confondus avec un zéro.
 
 **Portal Kombat ne convient pas comme positifs de l'étage 1.** Ses domaines n'imitent aucun média existant (`pravda-pt.com`, `altay-news.net`) : la ressemblance du nom ne les verrait pas, et le score apprendrait un autre phénomène. Une bonne partie des domaines datés a été créée dès 2013 ou 2018, bien avant la campagne : il n'y a pas d'enregistrement récent à détecter. Enfin, 140 des 371 entrées sont des sous-domaines, que les certificats génériques (*wildcard*) masquent dans les journaux Certificate Transparency. Portal Kombat reste la vérité terrain de l'**étage 2** (chaînes Telegram) et du bonus « narratifs traduits ».
 
@@ -77,5 +85,5 @@ Uniquement à partir d'un **domaine signalé** par l'étage 1 (ou d'une liste fo
 | Duplication | `d3lta` | Brique VIGINUM |
 | Graphe | `networkx` ou `igraph` | — |
 | Export | `stix2` (OASIS) | Vérifier l'import dans une instance OpenCTI de test |
-| Interface | Streamlit (rapide) ou FastAPI + front léger | À trancher selon l'équipe |
-| Déploiement | Docker Compose | Démo reproductible sur place |
+| Interface | Streamlit (rapide) ou FastAPI + front léger | À trancher selon l'équipe (E02) |
+| Déploiement | Docker Compose | Reporté jusqu'à ce que la chaîne T02 tourne ; nécessaire pour la démo hors ligne (T04) |
