@@ -8,6 +8,15 @@ import {
 } from './commun.jsx'
 
 const DECISIONS = ['confirmé', 'à approfondir', 'écarté', 'indéterminé']
+// Libellé des boutons (maquette E01 V0.6, à l'impératif) ; la valeur envoyée à l'API reste celle du contrat.
+const LIBELLE_BOUTON_DECISION = { confirmé: 'Confirmer', 'à approfondir': 'À approfondir', écarté: 'Écarter', indéterminé: 'Indéterminé' }
+// Légende de l'historique (maquette E01 V0.6) : à quoi correspond chaque qualification humaine.
+const DEFINITION_DECISION = {
+  confirmé: 'ingérence prouvée.',
+  'à approfondir': 'action identifiée, il manque des éléments.',
+  écarté: 'fausse alerte, explication légitime trouvée.',
+  indéterminé: 'éléments insuffisants pour trancher.',
+}
 
 // Navigue dans l'ordre d'affichage de la page de file ouverte avant d'entrer sur la fiche.
 // Désactivé en bout de page ou si on arrive directement sur la fiche (lien, rechargement) sans
@@ -95,11 +104,28 @@ export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrece
         <p className="bandeau">Données en partie fictives : {resume.notes_provenance.join(' ')}</p>
       )}
       <Problemes liste={fiche.problemes} />
+      <p className="bandeau">Le score priorise les alertes, il ne constitue pas un verdict.</p>
       <p>{alerte.explication ?? 'Pas encore passé par le score.'}</p>
-      <p className="meta">
-        Score de priorité : {alerte.indice_usurpation ?? 'pas encore scoré'} · observé le {dateLisible(resume.observe_le)} ·
-        revue : {libelleStatut(resume.statut_revue)}
-      </p>
+      <div className="cartes-score">
+        <div className="carte">
+          <p className="carte-titre">Score de priorité <span className="carte-origine">· automatique</span></p>
+          {alerte.indice_usurpation == null ? (
+            <p className="carte-valeur meta">Pas encore scoré</p>
+          ) : (
+            <>
+              <p className="carte-valeur">{Math.round(alerte.indice_usurpation)} <span className="carte-unite">/ 100</span></p>
+              <p className="meta">observé le {dateLisible(resume.observe_le)}</p>
+            </>
+          )}
+        </div>
+        <div className="carte">
+          <p className="carte-titre">Statut de revue <span className="carte-origine">· humain</span></p>
+          <p className="carte-valeur">{libelleStatut(resume.statut_revue)}</p>
+          <p className="meta">
+            {revues.length === 0 ? 'Aucune revue enregistrée' : `dernière revue le ${dateLisible(revues[revues.length - 1].revu_le)}`}
+          </p>
+        </div>
+      </div>
       {fiche.autres_alertes.length > 0 && (
         <p className="meta">Autres alertes pour ce domaine (autres versions du score) : {fiche.autres_alertes.join(', ')}</p>
       )}
@@ -137,32 +163,42 @@ export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrece
         </ul>
       ) : <p className="erreur">Candidat introuvable dans les données.</p>}
 
-      <h3>Revue</h3>
+      <h3>Revue analyste</h3>
+      <p className="meta">Identifiant requis · note et éléments manquants facultatifs.</p>
       <div className="revue">
-        <input aria-label="Auteur" placeholder="auteur" value={auteur} onChange={(e) => setAuteur(e.target.value)} />
-        <input aria-label="Note" placeholder="note (facultative)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <input aria-label="Identifiant analyste" placeholder="identifiant analyste" value={auteur} onChange={(e) => setAuteur(e.target.value)} />
+        <input aria-label="Note de revue" placeholder="note de revue (facultative)" value={note} onChange={(e) => setNote(e.target.value)} />
         <input
           aria-label="Éléments manquants"
-          placeholder="éléments manquants (surtout pour « à approfondir »)"
+          placeholder="éléments manquants (si nécessaire)"
           value={elementsManquants}
           onChange={(e) => setElementsManquants(e.target.value)}
         />
         {DECISIONS.map((d) => (
-          <button key={d} disabled={!auteur.trim() || envoi} onClick={() => revoir(d)}>{libelleStatut(d)}</button>
+          <button key={d} disabled={!auteur.trim() || envoi} onClick={() => revoir(d)}>{LIBELLE_BOUTON_DECISION[d]}</button>
         ))}
       </div>
+      <p className="meta">Une qualification humaine ne modifie pas le score.</p>
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
-      {revues.length === 0 ? <p className="meta">Pas encore revu.</p> : (
-        <ul>
-          {revues.map((r, i) => (
-            <li key={i}>
-              {dateLisible(r.revu_le)} · {r.auteur} : {libelleStatut(r.decision)}{r.note ? `, « ${r.note} »` : ''}
-              {r.elements_manquants && <span className="meta"> — manque : {r.elements_manquants}</span>}
-              {r.id_alerte !== alerte.id_alerte && <span className="meta"> (sur une version précédente du score)</span>}
-            </li>
+      <h3>Historique des revues</h3>
+      <div className="historique-revues">
+        {revues.length === 0 ? <p className="meta">Aucune revue enregistrée.</p> : (
+          <ul>
+            {revues.map((r, i) => (
+              <li key={i}>
+                {dateLisible(r.revu_le)} · {r.auteur} : {libelleStatut(r.decision)}{r.note ? `, « ${r.note} »` : ''}
+                {r.elements_manquants && <span className="meta"> — manque : {r.elements_manquants}</span>}
+                {r.id_alerte !== alerte.id_alerte && <span className="meta"> (sur une version précédente du score)</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <ul className="legende-decisions meta">
+          {DECISIONS.map((d) => (
+            <li key={d}>{libelleStatut(d)} : {DEFINITION_DECISION[d]}</li>
           ))}
         </ul>
-      )}
+      </div>
     </section>
   )
 }

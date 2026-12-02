@@ -11,14 +11,16 @@ export const FILTRES_INITIAUX = {
   tri: 'indice_usurpation', ordre: 'desc', page: 1, par_page: 50,
 }
 
-// Colonnes de la maquette E01. « Score de priorité » = indice_usurpation du contrat.
+// Colonnes de la maquette E01 (V0.6) : domaine, puis le score pour scanner la priorité d'un coup
+// d'œil, puis ce qui l'explique (motifs, référence), puis la provenance (source, date), le statut.
+// « Score de priorité » = indice_usurpation du contrat.
 const COLONNES = [
   { cle: 'domaine', titre: 'Domaine', triable: true },
-  { cle: 'observe_le', titre: 'Observé le', triable: true },
-  { cle: 'sources', titre: 'Source' },
-  { cle: 'references', titre: 'Référence rapprochée' },
-  { cle: 'motifs', titre: 'Principaux motifs' },
   { cle: 'indice_usurpation', titre: 'Score de priorité', triable: true },
+  { cle: 'motifs', titre: 'Principaux motifs' },
+  { cle: 'references', titre: 'Référence rapprochée' },
+  { cle: 'sources', titre: 'Source' },
+  { cle: 'observe_le', titre: 'Observé le', triable: true },
   { cle: 'statut_revue', titre: 'Statut de revue' },
 ]
 
@@ -217,11 +219,11 @@ export default function File({ filtres, setFiltres, onOuvrir, onPageChargee }) {
                       className={a.alerte ? 'levee' : ''}
                     >
                       <td className="domaine">{nomAffiche(a)} <Fictif oui={a.fictif} notes={a.notes_provenance} /></td>
-                      <td className="nowrap">{dateLisible(a.observe_le)}</td>
-                      <td>{a.sources.map(libelleSource).join(', ') || '—'}</td>
-                      <td>{a.references.map(sansPrefixe).join(', ') || <span className="meta">aucune connue</span>}</td>
-                      <td><Motifs motifs={a.motifs} /></td>
                       <td><Score valeur={a.indice_usurpation} /></td>
+                      <td><Motifs motifs={a.motifs} /></td>
+                      <td>{a.references.map(sansPrefixe).join(', ') || <span className="meta">aucune connue</span>}</td>
+                      <td>{a.sources.map(libelleSource).join(', ') || '—'}</td>
+                      <td className="nowrap">{dateLisible(a.observe_le)}</td>
                       <td><span className={`statut statut-${a.statut_revue.replaceAll(' ', '-')}`}>{libelleStatut(a.statut_revue)}</span></td>
                     </tr>
                   ))}
