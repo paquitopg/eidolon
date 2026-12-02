@@ -1,37 +1,95 @@
-# Conformité et éthique
+# F02 — Conformité et éthique : règles opérationnelles
 
-Les ressources fournies par la CNIL indiquent que la protection des données et des libertés sera regardée. Cette page fait le lien entre la **délibération CNIL n° 2025-108 du 6 novembre 2025** (avis sur le projet de décret consolidant les missions de VIGINUM) et les choix d'eidolon. Elle doit servir de base à une diapositive du pitch.
+Version 1 — 2 décembre 2026. Cadrage du prototype de hackathon, à valider avec les organisateurs et le responsable du traitement avant toute collecte personnelle réelle. Ce document n'est ni un avis juridique ni une certification CNIL.
 
-Texte : https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053459708
+## 1. Finalité et cadre applicable
 
-## Ce que dit la délibération (résumé)
+EIDOLON aide un analyste à repérer des domaines ressemblant à des références officielles. Un score indique une priorité d'examen, pas une preuve d'usurpation, d'ingérence ou de fausseté. Le MVP repose sur les métadonnées de domaines et une revue humaine ; la coordination sociale et le contenu sont des extensions conditionnelles.
 
-- VIGINUM collecte et analyse de façon automatisée des contenus **publiquement accessibles** et les comptes qui les diffusent.
-- La minimisation des données s'applique **tout au long du traitement**, y compris pour la réutilisation des données afin d'entraîner des outils d'IA.
-- Les outils automatisés doivent **filtrer la collecte selon des critères précis**, et leur usage doit être couvert par une analyse de risques.
-- Les modèles destinés à être publiés doivent d'abord être **testés contre l'extraction de données personnelles et contre les biais**.
-- Durées de conservation encadrées : les données collectées sont conservées un an au maximum.
-- Le comité d'éthique et scientifique (CES) reçoit **chaque semaine les journaux de collecte**.
+La [délibération CNIL 2025-108 du 6 novembre 2025](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053459708) est un avis sur le projet de texte relatif à VIGINUM. Le [décret 2026-70 du 11 février 2026](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053458618) constitue le texte adopté. Ces textes concernent VIGINUM, pas une habilitation de l'équipe EIDOLON ; leurs durées et obligations institutionnelles ne sont pas transposées automatiquement au prototype.
 
-## Comment eidolon s'y conforme
+Pour tout traitement personnel, appliquer le [RGPD](https://eur-lex.europa.eu/eli/reg/2016/679/oj/fra) : finalité, minimisation et conservation (art. 5), base légale (6), catégories sensibles (9), information et droits (12–22), protection dès la conception (25), registre lorsque applicable (30), sécurité (32), analyse d'impact si risque élevé (35). Un domaine peut lui-même identifier une personne. La disponibilité publique ne dispense pas de ces exigences. Voir les [recommandations CNIL sur les données publiées sur Internet](https://www.cnil.fr/fr/recommandations-reutilisateurs-donnees-internet).
 
-| Exigence | Mise en œuvre dans eidolon |
+Avant tout traitement personnel réel : identifier le responsable, documenter la base légale et, si intérêt légitime envisagé, la nécessité et la mise en balance ; définir l'information (art. 13/14 et exceptions motivées), un contact pour les droits, les destinataires, sous-traitants, hébergement et transferts ; examiner la nécessité d'une AIPD. Aucune base légale n'est présumée acquise. Ne pas collecter ni inférer des opinions politiques, données sensibles ou profils individuels. Si ces données apparaissent incidemment, exclure l'enregistrement plutôt que le conserver. En l'absence de validation, utiliser des fixtures fictives.
+
+## 2. Matrice des sources et décisions de collecte
+
+Les décisions ci-dessous sont des règles de projet prudentes, non des autorisations juridiques générales. Distinguer licence des données, conditions du service, droit d'auteur et RGPD.
+
+| Source / tâche | Décision pour le MVP | Données et conditions |
+|---|---|---|
+| Afnic Open Data (A01/A07) | Conditionnel, voie privilégiée | Liste quotidienne de domaines et date ; licence ouverte annoncée par l'Afnic, crédit et date de mise à jour ; pas de noms de titulaires WHOIS. Données personnelles éventuelles : validation préalable ou exclusion. |
+| CT / crt.sh / certstream (A01/A07) | Conditionnel | Hôtes, date, provenance et métadonnées techniques strictement nécessaires ; exclure les champs de sujet identifiants ; vérifier conditions de chaque fournisseur, limites de débit et droits de redistribution. Journaux publics ≠ licence universelle. |
+| CPPAP (A02) | Utilisable sous conditions de licence | Licence Ouverte 2.0 indiquée sur la fiche ; extraire titres/domaines utiles, citer producteur et date ; ne pas assimiler inscription à un label de fiabilité. |
+| COG Insee (A02) | Conditionnel | Noms et codes géographiques ; vérifier la licence de l'édition exacte avant redistribution, citer millésime et Insee. |
+| PSL et référentiels A04–A06 | Conditionnel | Respecter licences/amonts et attributions ; conserver noms organisationnels, hôtes, sources, dates ; pas de candidats individuels avant arbitrage. Vérifier la provenance des corpus dérivés. |
+| RRN / Portal Kombat / bundles VIGINUM (C01/D02) | Conditionnel | Vérifier les droits du jeu exact et les champs personnels ; domaines et agrégats minimisés ; pas de réutilisation des identifiants de comptes réels dans la démo ; données historiques signalées comme telles. |
+| RSS (A08) / D3lta (B04) | Fixtures ou corpus expressément autorisé par défaut | URL canonique, titre, date et extraits strictement nécessaires ; aucune archive intégrale par défaut. Vérifier licence, accès licite, réserves à la fouille, CGU et droits des éditeurs avant automatisation. Pas de contournement de paywall. Vérifier séparément la licence du logiciel et des modèles D3lta. |
+| Telegram (D01/D02/D03) | Collecte réelle suspendue | CGU et conditions de licence limitent le scraping et les usages IA. Aucune collecte des 27 chaînes sans autorisation et validation du traitement ; graphe et journaux sur événements synthétiques. Pas de messages privés, abonnés, photos ni interactions. |
+| Bluesky / Jetstream (D04) | Collecte réelle suspendue jusqu'à validation | API publique ne signifie pas réutilisation illimitée. Si autorisée ultérieurement, filtre de domaines signalés, fenêtre bornée, suppression des événements hors cible et respect des suppressions ; pas de stockage du flux entier. |
+| Captures / visuel (B05) | Fixtures ou sites de test autorisés | Environnement isolé, sans compte ni cookies personnels ; vérifier droits sur contenus/logos, restrictions d'accès, minimisation et diffusion ; pas de publication de captures réelles par défaut. |
+| RDAP / DNS (B03, P1) | Conditionnel | Métadonnées techniques nécessaires seulement ; ne pas collecter contacts, emails, adresses ou titulaires ; respecter conditions et quotas du fournisseur. |
+
+Sources (consultées le 02/12/2026) :
+- [Afnic — données partagées](https://www.afnic.fr/produits-services/services-associes/donnees-partagees/), [CT — journaux](https://certificate.transparency.dev/logs/).
+- [CPPAP — données ouvertes](https://www.data.gouv.fr/datasets/liste-des-publications-de-presse-et-des-services-de-presse-en-ligne), [COG 2026 — Insee](https://www.insee.fr/fr/information/8740222).
+- [CPI L122-5-3 — fouille de textes et de données](https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000044363192/2023-04-10). L'exception de fouille générale suppose notamment l'accès licite et l'absence de réserve appropriée des titulaires ; ne pas présumer que l'équipe relève de l'exception de recherche scientifique. L'analyse n'autorise pas automatiquement la republication des œuvres.
+- [Telegram — CGU](https://telegram.org/tos), [licence et IA](https://telegram.org/tos/content-licensing), [API](https://core.telegram.org/api/terms).
+- [Bluesky — CGU](https://bsky.social/about/support/tos), [documentation API](https://docs.bsky.app/docs/api/app-bsky-feed-get-feed).
+- [CNIL — moissonnage et intérêt légitime](https://www.cnil.fr/fr/focus-interet-legitime-collecte-par-moissonnage), [minimisation](https://www.cnil.fr/fr/minimiser-les-donnees-collectees), [pseudonymisation et anonymisation](https://www.cnil.fr/fr/recherche-scientifique-hors-sante-enjeux-et-avantages-de-lanonymisation-et-de-la-pseudonymisation).
+
+## 3. Minimisation et sécurité
+
+- Étage 1 : domaine normalisé, horodatage, source, référence comparée et valeurs des indices. Pas de WHOIS nominatif, IP de visiteurs, identifiants personnels ou profilage.
+- Étage 2 : uniquement après validation, déclencheur documenté (domaine signalé ou liste analyste autorisée), fenêtre et volume bornés. Ne conserver que les événements strictement nécessaires au calcul ; retirer paramètres d'URL identifiants, texte intégral, biographies et identifiants directs. Dans le prototype, uniquement événements fictifs.
+- Pour une future collecte autorisée : pseudonyme HMAC-SHA-256 avec clé secrète distincte par projet, hors Git ; accès restreint, pas de table de réidentification par défaut. La pseudonymisation n'est pas une anonymisation ; les données demeurent soumises au RGPD.
+- Accès selon rôle, chiffrement en transit et au repos, secrets dans environnement sécurisé, journaux sans contenu personnel, aucune donnée brute dans Git ni bucket public. Auditer immédiatement les artefacts déjà publiés sur S3 et Drive ; retirer ou restreindre ce qui n'est pas publiable.
+- Captures : navigateur jetable non privilégié, réseau limité, blocage des IP privées/localhost et redirections dangereuses, aucun téléchargement ou formulaire, aucune navigation directe depuis l'interface analyste. Ne pas contourner les protections des sites.
+- Incident : suspendre la collecte, isoler les données, prévenir le responsable désigné ; évaluer les obligations de notification RGPD (art. 33–34).
+
+## 4. Conservation proposée (plafonds internes, pas des durées légales)
+
+| Donnée | Plafond prototype proposé | Sortie |
+|---|---|---|
+| Flux domaine brut autorisé | 7 jours maximum, purge à fin du hackathon si plus tôt | Suppression, agrégats non identifiants seulement |
+| Candidats et preuves techniques autorisés | 30 jours maximum, purge à fin du hackathon sauf validation explicite de prolongation | Suppression ou agrégation réellement anonyme |
+| Texte RSS / capture autorisés | Durée du test, au plus 24 h sauf licence/nécessité documentée | Suppression des copies, résultats minimisés |
+| Événements sociaux réels | Aucune collecte dans le prototype actuel | Pas de stockage |
+| Fixtures synthétiques et référentiels non personnels licenciés | Durée du projet, révision à chaque version | Archivage versionné si droits confirmés |
+| Journaux techniques minimisés | 30 jours maximum sauf obligation documentée | Purge des logs et sauvegardes |
+
+Ces plafonds sont proposés à l'équipe ; ils n'établissent aucune autorisation de collecte. En cas de demande d'effacement applicable ou d'incident, traiter sans attendre le délai maximal. Implémenter une date d'expiration par lot, une purge testable (y compris copies et sauvegardes), et une preuve de purge sans réintroduire les données supprimées. Aucun mécanisme de purge n'est déclaré opérationnel sans test.
+
+## 5. Journal de collecte et critères d'acceptation
+
+Schéma minimal de journal : run_id, source, version/licence, déclencheur, fenêtre UTC, volume reçu/retenu/rejeté, version du filtre, statut, expiration_utc, résultat de purge. Pas de texte de publication ni identifiant de personne dans ce journal. Contrôle avant export : droits, absence d'identifiants, provenance, distinction synthétique/réel. La journalisation s'inspire de la traçabilité VIGINUM sans revendiquer l'existence d'un CES pour EIDOLON.
+
+| Tâche | Critère de passage |
 |---|---|
-| Collecte filtrée par critères précis | Étage 1 : domaines et sites web, quasiment aucune donnée personnelle. Étage 2 : collecte **déclenchée uniquement** par un domaine signalé, limitée aux publications qui contiennent ses URL |
-| Minimisation | On conserve uniquement ce qui sert aux indices : identifiant, horodatage, URL, texte. Pas de photo de profil, pas de liste d'abonnés. Flux de certificats : uniquement les noms de domaine et des métadonnées techniques ; un nom de domaine peut contenir le nom d'une personne, d'où une conservation limitée (voir [certificats.md](certificats.md)) |
-| Pseudonymisation | Identifiants de comptes hachés (avec sel) dans l'interface et les exports de démonstration ; la réidentification reste réservée à l'analyste habilité |
-| Journal des collectes | Chaque collecte est tracée (déclencheur, période, plateforme, volume), dans un format exportable pour un contrôle de type CES |
-| Conservation | Durée paramétrable, purge automatique |
-| Entraînement de modèles | Le score de la sentinelle est entraîné sur des **domaines**, pas sur des données personnelles |
-| Pas de décision automatique | Le score est une aide à l'analyste ; aucune action (signalement, retrait) n'est déclenchée automatiquement |
+| A08 | Corpus fictif ou éditeurs autorisés ; registre des flux et conditions |
+| B04 | Corpus et modèles autorisés, pas de republication d'articles |
+| B05 | Sandbox et fixtures autorisées, pas de captures réelles diffusées |
+| D01 | Développement sur fixtures ; collecte réelle uniquement après autorisation écrite/documentée et validation du traitement |
+| D02 | Graphe synthétique étiqueté ; aucune inférence politique/personnelle |
+| D03 | Journal minimal, test de purge et pseudonymisation sur fixtures |
+| D04 | Désactivé par défaut ; mêmes exigences de validation avant collecte réelle |
 
-## Neutralité
+Les développeurs peuvent avancer sur fixtures dès maintenant. F02 ne valide pas les licences non contrôlées ni n'autorise les collectes réelles suspendues.
 
-- eidolon **ne juge pas la véracité des contenus** ni les opinions exprimées : il caractérise l'**usurpation d'identité** (faux médias) et la **diffusion artificielle** (coordination).
-- Pas de profilage de citoyens : les opinions politiques sont des données sensibles (RGPD, article 9).
-- Les seuils et la liste de référence des médias doivent être **documentés et publics**, pour éviter tout soupçon de ciblage politique, a fortiori avant la présidentielle 2027.
+## 6. Neutralité et revue humaine
 
-## Sécurité opérationnelle
+Même règle de sélection pour tous les partis ; couverture non exhaustive documentée, pas de ciblage d'opinion. Pas de qualification automatique « faux média », « ingérence » ou « compte malveillant ». Montrer les indices, leurs sources, dates, limites et états manquant/non calculé/erreur ; permettre une revue indéterminée. Pas de retrait, signalement, prise de contact ni publication automatique. Vérifier les faux positifs et les biais de couverture avant toute revendication de performance.
 
-- Les sites suspects sont visités dans un environnement isolé (conteneur jetable, sans identifiants).
-- Aucune interaction avec les comptes observés (ni abonnement, ni réponse).
+## 7. Diapositive jury — texte prêt à intégrer
+
+**Protection des données dès la conception**
+- MVP centré sur les domaines et les preuves techniques minimisées.
+- Collectes sociales et contenus réels conditionnés aux droits et à la validation RGPD ; démo synthétique si nécessaire.
+- Accès restreints, pseudonymisation, journaux et purge : exigences à tester.
+- Alerte explicable, décision humaine, aucun profilage politique.
+
+*Cadre : RGPD, avis CNIL 2025-108 et décret VIGINUM 2026-70 (références, pas habilitation du prototype).*
+
+## 8. État de validation
+
+Document de cadrage livré. Restent à confirmer : responsable du traitement, licences précises des fournisseurs/archives existants, AIPD si nécessaire, accès/hébergement, procédures de droits et purge, contrôle des données déjà exportées et tests des garanties. Ne pas présenter ces mesures comme implémentées ni le produit comme certifié conforme. Validation collective avec les mentors avant activation des collectes personnelles réelles.
