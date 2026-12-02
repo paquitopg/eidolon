@@ -8,6 +8,11 @@ Ce que lit le score, pour chaque indice d'un candidat (contrat T01) :
 - statut « non_calculé » ou « erreur » → ne compte pas : son poids sort du total,
   l'indice est cité dans l'explication. Jamais lu comme un zéro.
 
+Indices d'appoint (`appoint` dans regles_v0.toml, aujourd'hui l'infrastructure) : fréquents chez des
+sites légitimes, et leur absence ne prouve rien (RRN 2023-2025 n'a aucun groupe d'infrastructure).
+Ils renforcent un indice quand ils trouvent quelque chose ; « absent » (valeur 0) les sort du total ;
+seuls, ils ne déclenchent jamais d'alerte.
+
     indice_usurpation = 100 × Σ poids·valeur / Σ poids     (sur les indices qui comptent)
     alerte            = indice_usurpation ≥ seuil_alerte
 
@@ -38,6 +43,9 @@ def charger_config(chemin: str | Path = CONFIG) -> dict:
     p = cfg["poids"]
     if any(v < 0 for v in p.values()) or abs(sum(p.values()) - 1) > 1e-9:
         raise ValueError(f"poids : positifs et de somme 1 (somme = {sum(p.values())})")
+    cfg.setdefault("appoint", [])
+    if set(cfg["appoint"]) - set(p):
+        raise ValueError(f"appoint : indices sans poids {sorted(set(cfg['appoint']) - set(p))}")
     return cfg
 
 
@@ -58,22 +66,26 @@ def calculer(valeurs: dict[str, float | None], cfg: dict | None = None) -> dict:
     """Cœur du score, sans le contrat.
 
     `valeurs` : par indice, un nombre de 0 à 1 (calculé, ou 0 pour absent), ou None pour un indice
-    qui ne compte pas (non calculé, erreur). Un indice sans poids est ignoré.
-    Renvoie indice_usurpation (None si aucun indice pondéré ne compte), contributions, alerte."""
+    qui ne compte pas (non calculé, erreur). Un indice sans poids est ignoré. Un indice d'appoint à 0
+    ne compte pas. Renvoie indice_usurpation (None si aucun indice pondéré ne compte), contributions,
+    alerte (jamais vraie quand seuls des indices d'appoint comptent)."""
     cfg = _cfg(cfg)
     for k, v in valeurs.items():
         if v is not None and not 0 <= v <= 1:
             raise ValueError(f"valeur de {k} hors de [0, 1] : {v}")
     poids = {k: w for k, w in cfg["poids"].items() if w > 0}
-    comptes = {k: valeurs[k] for k in poids if valeurs.get(k) is not None}
+    appoint = set(cfg.get("appoint", []))
+    comptes = {k: valeurs[k] for k in poids
+               if valeurs.get(k) is not None and not (k in appoint and valeurs[k] == 0)}
     total_poids = sum(poids[k] for k in comptes)
     if not total_poids:
         return {"indice_usurpation": None, "contributions": {}, "alerte": False, "comptes": [],
                 "seuil": cfg["seuil_alerte"]}
     contributions = {k: round(100 * poids[k] * v / total_poids, 1) for k, v in comptes.items()}
     indice = round(100 * sum(poids[k] * v for k, v in comptes.items()) / total_poids, 1)
+    alerte = indice >= cfg["seuil_alerte"] and any(k not in appoint for k in comptes)
     return {"indice_usurpation": indice, "contributions": contributions,
-            "alerte": indice >= cfg["seuil_alerte"], "comptes": sorted(comptes), "seuil": cfg["seuil_alerte"]}
+            "alerte": alerte, "comptes": sorted(comptes), "seuil": cfg["seuil_alerte"]}
 
 
 # ---------------------------------------------------------------- branchement sur le contrat
@@ -110,6 +122,8 @@ def _explication(res: dict, choix: dict[str, Evidence], cfg: dict) -> str:
         e = choix[k]
         if e.statut == Statut.CALCULE:
             parts.append(f"{k} {e.valeur:.2f} → {res['contributions'][k]:.0f} pts : {e.explication.rstrip('. ')}")
+        elif e.statut == Statut.ABSENT and k in cfg.get("appoint", []):
+            parts.append(f"{k} absent (indice d'appoint), hors du total")
         elif e.statut == Statut.ABSENT:
             parts.append(f"{k} absent → 0 pt")
         elif e.statut == Statut.NON_CALCULE:

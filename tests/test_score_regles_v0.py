@@ -45,6 +45,14 @@ def _cand(cand="cand:x-fictif.fr"):
 def test_config_par_defaut(cfg):
     assert cfg["poids"] == {"nom": 0.25, "visuel": 0.25, "contenu": 0.25, "infra": 0.25}
     assert cfg["seuil_alerte"] == 90
+    assert cfg["appoint"] == ["infra"]
+
+
+def test_config_refuse_appoint_sans_poids(tmp_path):
+    p = tmp_path / "c.toml"
+    p.write_text(CONFIG.read_text().replace('appoint = ["infra"]', 'appoint = ["commune_presse"]'))
+    with pytest.raises(ValueError, match="appoint"):
+        charger_config(p)
 
 
 def test_config_refuse_poids_faux(tmp_path):
@@ -56,9 +64,9 @@ def test_config_refuse_poids_faux(tmp_path):
 
 # ---------- cœur du calcul
 def test_calculer_tous_les_indices(cfg):
-    r = calculer({"nom": 1.0, "visuel": 0.8, "contenu": 0.4, "infra": 0.0}, cfg)
-    assert r["indice_usurpation"] == pytest.approx(55)
-    assert r["contributions"] == {"nom": 25, "visuel": 20, "contenu": 10, "infra": 0}
+    r = calculer({"nom": 1.0, "visuel": 0.8, "contenu": 0.4, "infra": 0.6}, cfg)
+    assert r["indice_usurpation"] == pytest.approx(70)
+    assert r["contributions"] == {"nom": 25, "visuel": 20, "contenu": 10, "infra": 15}
     assert r["alerte"] is False
 
 
@@ -70,8 +78,27 @@ def test_non_compte_sort_du_total(cfg):
 
 
 def test_absent_compte_pour_zero(cfg):
-    r = calculer({"nom": 0.9, "infra": 0.0}, cfg)
+    r = calculer({"nom": 0.9, "visuel": 0.0}, cfg)
     assert r["indice_usurpation"] == pytest.approx(45)
+
+
+def test_appoint_absent_ne_compte_pas(cfg):
+    # pas de groupe d'infrastructure ne prouve rien (RRN 2023-2025 n'en a pas) : hors du total
+    r = calculer({"nom": 0.9, "infra": 0.0}, cfg)
+    assert r["indice_usurpation"] == pytest.approx(90) and r["alerte"] is True
+    assert r["comptes"] == ["nom"]
+
+
+def test_appoint_qui_trouve_renforce(cfg):
+    r = calculer({"nom": 0.9, "infra": 0.6, "visuel": 1.0}, cfg)
+    assert r["indice_usurpation"] == pytest.approx(83.3, abs=0.1)
+
+
+def test_appoint_seul_ne_declenche_jamais(cfg):
+    r = calculer({"infra": 1.0}, cfg)
+    assert r["indice_usurpation"] == pytest.approx(100) and r["alerte"] is False
+    r = calculer({"infra": 1.0, "nom": None, "visuel": 0.0}, cfg)
+    assert r["alerte"] is False
 
 
 def test_rien_ne_compte(cfg):
