@@ -9,6 +9,37 @@ Les responsables et les statuts sont **uniquement** dans [TODO.md](../TODO.md), 
 
 Chaque dossier a un `README.md` au même format : **Tâches, Rôle, Lit, Écrit, Règle**.
 
+## Qui possède quoi
+
+Chaque dossier du code appartient à une équipe : elle y écrit librement ; les autres le lisent et l'importent, sans le modifier (sinon : PR relue par l'équipe propriétaire). Membres et tâches : [TODO.md](../TODO.md).
+
+```mermaid
+flowchart TB
+    classDef tech stroke:#3b82f6,stroke-width:2px
+    classDef ds stroke:#ea580c,stroke-width:2px
+    classDef ana stroke:#16a34a,stroke-width:2px
+    COL["Collecte · scripts/<br/>A01 Paco : Afnic, certstream, crt.sh"]:::tech
+    REF["Référentiels · reference/*.csv<br/>CPPAP, COG, lexique (Rose, fait)<br/>institutions A05 · médias étrangers A06"]:::ana
+    SRC["sources/ → Candidate<br/>A07 Omar"]:::tech
+    CHG["reference/charger.py<br/>charge les référentiels une fois"]:::tech
+    subgraph IND["indices/ → Evidence · un fichier par indice"]
+        NOM["nom.py · B01 Rose"]:::tech
+        CP["commune_presse.py · B02 Rose"]:::tech
+        INF["infra.py · B03 Paco"]:::tech
+        CON["contenu.py · B04 Dan"]:::ds
+        VIS["visuel.py · B05 bonus"]:::ds
+    end
+    SCO["score/ → Alert<br/>B06 Dan, Zoé : règles V0 lisibles"]:::ds
+    APP["app/ · interface<br/>E03, E04 Kays, Omar"]:::tech
+    EXP["export/ · STIX<br/>E07 Kays · E08 DISARM Arthur, Chiara"]:::tech
+    EVA["evaluation/<br/>C03 Dan · C04 Rose · C01, C05 Arthur, Chiara"]:::ds
+    COL --> SRC -->|Candidate| IND
+    REF --> CHG -->|Referentiels| IND
+    IND -->|Evidence| SCO -->|data/out/| APP & EXP & EVA
+```
+
+Bleu : Tech (Kays, Omar, Paco, Rose) · orange : Data science (Dan, Zoé) · vert : Analyse et référentiels (Arthur, Chiara). **`contract.py` (T01) fixe `Candidate`, `Evidence`, `Alert` et `Revue` : il ne change que par une PR relue par un membre de chaque équipe.**
+
 ## Démarrer en 3 commandes
 
 ```bash
@@ -155,8 +186,8 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 
 ## Règles
 
-1. **Un fichier, une personne.** Deux personnes ne modifient pas le même fichier en parallèle. Exception : `contract.py`, qui ne change que par une PR relue.
-2. **Tant que T01 n'est pas livré, on ne définit pas les champs du contrat chacun de son côté.** On travaille avec un dictionnaire local et on le signale ; T01 tranchera.
+1. **Un dossier, une équipe ; un fichier, une personne.** Chaque équipe possède ses dossiers (voir « Qui possède quoi ») ; deux personnes ne modifient pas le même fichier en parallèle. Exception : `contract.py`, qui ne change que par une PR relue par un membre de chaque équipe.
+2. **Le contrat est livré (T01) : on code contre lui.** Champs et règles : [data/contrat.md](data/contrat.md) ; fixtures communes : `tests/fixtures/contract/`. Un besoin de champ nouveau passe par une PR sur `contract.py`, pas par un dictionnaire local.
 3. **On enveloppe `cppap_lib`, on ne le réécrit pas.** La PSL, le parsing d'URL et l'indice commune + presse existent déjà : `sources/normalisation.py` et `indices/commune_presse.py` les appellent.
 4. **La vérité terrain ne sert qu'à l'évaluation.** RRN, CopyCop et Portal Kombat sont lus dans `evaluation/` uniquement. `evaluation/` importe `eidolon`, jamais l'inverse. La CPPAP décrit le légitime : ce n'est pas une liste de négatifs vérifiés.
 5. **Un indice qui plante n'arrête rien.** Il produit une `Evidence` au statut `erreur` ; le score continue et l'interface l'affiche.

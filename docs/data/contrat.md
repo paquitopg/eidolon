@@ -1,4 +1,4 @@
-# Contrat de données de l'étage 1 : Candidate → Evidence → Alert, et Revue (v0.2.0)
+# Contrat de données de l'étage 1 : Candidate → Evidence → Alert, et Revue (v0.3.0)
 
 Le format commun à toutes les briques de l'étage 1 : indices, score, chaîne de bout en bout, interface et évaluation. Chaque équipe produit ou lit ces enregistrements, et peut tester son travail sur les fixtures communes sans attendre les autres.
 
@@ -25,8 +25,9 @@ erDiagram
 | `domaine_enregistrable` | domaine réduit par la liste des suffixes publics (`gouv.fm`) |
 | `noms_hote` | noms d'hôte réellement observés (`diplomatie.gouv.fm`). La réduction fait perdre l'imitation : les indices travaillent sur ces noms |
 | `observations` | au moins une ; voir ci-dessous |
+| `domaine_unicode` | forme lisible quand le domaine a des accents (`éclair-fictif.fr` pour `xn--clair-fictif-ceb.fr`), sinon vide |
 | `provenance` | `nature` = `réel` ou `fictif`, et une `note` (obligatoire si fictif) |
-| `version_contrat` | `contrat-0.2.0` |
+| `version_contrat` | `contrat-0.3.0` |
 
 Une **observation** : `source` (`certstream`, `afnic_quotidien`, `afnic_mensuel`, `crtsh`), `observe_le`, `precision_date` (`seconde` ou `jour`), `nom_hote`, `ref_brute` (fichier et ligne de l'enregistrement brut), et `certificat` facultatif (`emetteur`, `serie`, `valide_des`) pour relier les domaines d'un même certificat.
 
@@ -40,20 +41,22 @@ Une Evidence par Candidate, nom d'hôte, indice et version : `id_evidence` = `ev
 | `indice`, `version_indice` | `NOM` et `VERSION` du fichier de l'indice, par exemple `commune_presse`, `local-press-index-0.1.0` |
 | `statut` | `calculé`, `absent`, `non_calculé` ou `erreur` |
 | `raison` | pourquoi l'indice n'a pas tourné : `filtré`, `entrée_manquante`, `entrée_invalide`, `pas_construit` |
-| `force` | échelle commune : `aucune`, `faible`, `moyenne`, `forte` |
+| `force` | échelle commune, pour l'analyste : `aucune`, `faible`, `moyenne`, `forte` |
+| `valeur` | nombre de 0 à 1, pour le score |
+| `cible` | la référence imitée, avec son identifiant du référentiel (`dom:lemonde.fr`), quand l'indice en désigne une |
 | `explication` | phrase en français, lisible par l'analyste ; pour une erreur, le message d'erreur |
-| `valeur` | détail propre à l'indice ; le score lit `statut` et `force`, pas `valeur` |
+| `details` | dictionnaire libre, propre à l'indice (distance d'édition, mots trouvés…) ; le score ne le lit pas |
 | `candidats_lies` | autres Candidates concernés par un fait de groupe (même certificat, rafale) |
 | `calcule_le`, `provenance`, `version_contrat` | |
 
 Règle de cohérence, vérifiée par la validation :
 
-| `statut` | `raison` | `force` | `explication` |
-|---|---|---|---|
-| `calculé` | vide | `faible`, `moyenne` ou `forte` | obligatoire |
-| `absent` | vide | `aucune` | obligatoire |
-| `non_calculé` | obligatoire | vide | facultative |
-| `erreur` | vide | vide | obligatoire (message d'erreur) |
+| `statut` | `raison` | `force` | `valeur` | `explication` |
+|---|---|---|---|---|
+| `calculé` | vide | `faible`, `moyenne` ou `forte` | de 0 à 1, obligatoire | obligatoire |
+| `absent` | vide | `aucune` | vide ou 0 | obligatoire |
+| `non_calculé` | obligatoire | vide | vide | facultative |
+| `erreur` | vide | vide | vide | obligatoire (message d'erreur) |
 
 **Quatre cas, jamais confondus.** « absent » : l'indice a tourné et n'a rien trouvé. « non_calculé » : il n'a pas tourné, et la raison dit pourquoi (un filtrage n'est pas une entrée manquante). « erreur » : il a planté ; le pipeline l'attrape, le score continue sans lui et l'interface l'affiche. Aucun des trois derniers ne compte comme un zéro.
 
@@ -61,11 +64,14 @@ Règle de cohérence, vérifiée par la validation :
 
 | Champ | Sens |
 |---|---|
-| `id_alerte` | `alert:<domaine>:<version du score>` |
+| `id_alerte` | `alert:<domaine>:<version du score>`, ou `:none` avant le score |
 | `jour_alerte` | jour UTC de la plus ancienne observation du Candidate (fonction `jour_alerte`) : c'est le jour qui compte pour les alertes par jour |
 | `alerte` | le score a-t-il franchi le seuil ? |
 | `ids_evidence` | les Evidence utilisées, donc leurs versions |
-| `score`, `version_score`, `contributions` | vides tant que le score V0 n'existe pas ; contribution de chaque indice ensuite |
+| `indice_usurpation` | de 0 à 100 ; « indice » plutôt que « score », pour ne pas confondre avec Vigiscore. Vide tant que le score V0 n'existe pas |
+| `contributions` | part de chaque indice dans le total (`{"nom": 50, "infra": 22}`) |
+| `explication` | résumé lisible, obligatoire dès qu'il y a un indice d'usurpation ; jamais « faux média » |
+| `versions` | versions du score (obligatoire avec un indice d'usurpation), des indices et des référentiels, pour reproduire le résultat |
 | `provenance` | remonte jusqu'à l'écran : une Alert fictive s'affiche comme telle |
 
 ### Revue : la décision de l'analyste
@@ -81,18 +87,22 @@ L'interface écrit les revues dans un fichier séparé, `data/out/revues.jsonl` 
 
 Une alerte sans revue n'a pas été revue. Si une alerte a plusieurs revues, la plus récente (`revu_le`) fait foi.
 
-## 2. Dates
+## 2. Où vont les sorties
+
+`pipeline.py` écrit un fichier par jour d'observation : `data/out/candidates/AAAA-MM-JJ.jsonl.gz`, `data/out/evidence/…`, `data/out/alerts/…` (`config.SORTIES_CANDIDATS`, `SORTIES_EVIDENCE`, `SORTIES_ALERTES`). Un seul format, le JSONL du contrat : `lire_jsonl` les valide, et l'interface peut aussi les lire avec `pandas.read_json(chemin, lines=True)`. Les revues restent à part dans `data/out/revues.jsonl`. L'interface ne lit que `data/out/` et ne calcule rien.
+
+## 3. Dates
 
 Toutes les dates sont en ISO 8601 UTC avec le suffixe `Z` (`2026-12-02T09:19:32Z`). `observe_le` est le moment où la source a rendu le domaine visible :
 
 - certstream : heure de réception (`recu`), précision `seconde` ;
 - Afnic quotidien : date de publication du fichier, à minuit, précision `jour`. Le fichier du jour J liste les domaines créés à J-1.
 
-## 3. Vérité terrain
+## 4. Vérité terrain
 
 Les étiquettes RRN et l'appartenance à la CPPAP ne figurent dans **aucun** champ qu'un indice ou le score peut lire. Elles vivent dans un fichier à part (`etiquettes.jsonl` pour les fixtures), lu seulement par les tests et `evaluation/`. L'indice commune + presse retire `known_media_domain`, champ comme drapeau. Les notes de provenance et de revue ne citent pas non plus ces sources : elles voyagent avec le Candidate jusqu'aux Evidence. Écarter les domaines officiels des médias relève de la normalisation des entrées (A07), pas du score.
 
-## 4. Produire et vérifier ses sorties
+## 5. Produire et vérifier ses sorties
 
 ```python
 from eidolon.contract import Evidence, lire_jsonl, ecrire_jsonl
@@ -109,9 +119,9 @@ from eidolon.indices import commune_presse
 lot = commune_presse.evaluer_lot(candidats, {"ressources": ressources, "calcule_le": "2026-12-02T10:00:00Z"})
 ```
 
-## 5. Fixtures communes
+## 6. Fixtures communes
 
-`tests/fixtures/contract/` : `candidats.jsonl`, `evidence.jsonl`, `alertes.jsonl`, `revues.jsonl`, `etiquettes.jsonl`. Chaque enregistrement dit s'il est réel ou fictif.
+`tests/fixtures/contract/` : `candidats.jsonl`, `evidence.jsonl`, `alertes.jsonl`, `revues.jsonl`, `etiquettes.jsonl`. 20 candidats, chacun réel ou fictif, avec ses Evidence, son alerte et parfois une revue.
 
 | Candidate | Provenance | Ce qu'il illustre |
 |---|---|---|
@@ -122,5 +132,10 @@ lot = commune_presse.evaluer_lot(candidats, {"ressources": ressources, "calcule_
 | `boutique-fictif.fr` | fictif | écarté par le filtre de nom ; entrée manquante ; alerte non levée |
 | `presse-a-fictif.fr`, `presse-b-fictif.fr` | fictifs | fait de groupe : même certificat, Evidence qui se désignent mutuellement ; revues « écarté » et « indéterminé » |
 | `erreur-fictif.fr` | fictif | indice en erreur |
+| `echo-de-ville-fictif.fr`, `gazette-bourg-fictif.fr`, `infos-vallee-fictif.fr`, `journal-port-fictif.fr` | fictifs | noms de presse locale vus par l'Afnic : indice commune + presse calculé, sans autre indice |
+| `quotidien-exemple-fictif.xyz`, `hebdo-exemple-fictif.ltd`, `radio-exemple-fictif.pics`, `quotidiens-exemple-fictif.online` | fictifs | imitations d'un média fictif (même nom sur une autre extension, lettre ajoutée) : indice de nom avec sa `cible`, alerte levée |
+| `xn--clair-fictif-ceb.fr` | fictif | domaine accentué avec `domaine_unicode` |
+| `plombier-fictif.fr`, `cuisine-fictif.fr` | fictifs | bruit ordinaire du flux ; candidat filtré pas encore scoré |
+| `revue-fictif.fr` | fictif | nom d'hôte joker (`*.`) conservé tel qu'observé ; indice pas encore construit |
 
 Les Evidence, Alert et Revue des fixtures portent des valeurs fictives (indices et score pas encore construits), marquées comme telles, y compris sur les deux candidats réels. `tests/test_contract_fixtures.py` vérifie les références, la provenance et l'absence de vérité terrain.

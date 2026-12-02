@@ -28,7 +28,7 @@ def candidat(**kw):
 def evidence(**kw):
     d = dict(id_evidence="ev:commune_presse:0.1.0:journal-fictif.fr", id_candidat="cand:journal-fictif.fr",
              nom_hote="journal-fictif.fr", indice="commune_presse", version_indice="0.1.0",
-             statut="calculé", force="faible", explication="« fictif » + « journal »",
+             statut="calculé", force="faible", valeur=0.4, explication="« fictif » + « journal »",
              calcule_le="2026-12-02T10:00:00Z", provenance=FICTIF)
     d.update(kw)
     return Evidence(**d)
@@ -48,14 +48,18 @@ def test_aller_retour_candidat():
 
 
 @pytest.mark.parametrize("kw, champ", [
-    (dict(statut="non_calculé", force=None), "raison"),
-    (dict(statut="absent", force="faible"), "force"),
+    (dict(statut="non_calculé", force=None, valeur=None), "raison"),
+    (dict(statut="absent", force="faible", valeur=None), "force"),
+    (dict(statut="absent", force="aucune", valeur=0.4), "valeur"),
+    (dict(valeur=None), "valeur"),
+    (dict(valeur=1.5), "valeur"),
+    (dict(statut="non_calculé", force=None, raison="filtré", valeur=0.1), "valeur"),
     (dict(statut="calculé", explication=None), "explication"),
     (dict(statut="calculé", raison="filtré"), "raison"),
-    (dict(statut="non_calculé", raison="filtré", force="aucune"), "force"),
-    (dict(statut="erreur", force=None, explication=None), "explication"),
-    (dict(statut="erreur", force="faible"), "force"),
-    (dict(statut="erreur", force=None, raison="filtré"), "raison"),
+    (dict(statut="non_calculé", raison="filtré", force="aucune", valeur=None), "force"),
+    (dict(statut="erreur", force=None, valeur=None, explication=None), "explication"),
+    (dict(statut="erreur", force="faible", valeur=None), "force"),
+    (dict(statut="erreur", force=None, valeur=None, raison="filtré"), "raison"),
     (dict(statut="peut-être"), "statut"),
 ])
 def test_regles_de_statut(kw, champ):
@@ -65,9 +69,9 @@ def test_regles_de_statut(kw, champ):
 
 def test_cas_valides():
     assert evidence().erreurs() == []
-    assert evidence(statut="absent", force="aucune", explication="aucun lieu").erreurs() == []
-    assert evidence(statut="non_calculé", force=None, raison="filtré", explication=None).erreurs() == []
-    assert evidence(statut="erreur", force=None, explication="IndexError : list index out of range").erreurs() == []
+    assert evidence(statut="absent", force="aucune", valeur=0.0, explication="aucun lieu").erreurs() == []
+    assert evidence(statut="non_calculé", force=None, valeur=None, raison="filtré", explication=None).erreurs() == []
+    assert evidence(statut="erreur", force=None, valeur=None, explication="IndexError : list index").erreurs() == []
 
 
 @pytest.mark.parametrize("ts", ["2026-12-02T09:19:32", "2026-12-02T09:19:32+01:00", "02/12/2026", "2026-12-02"])
@@ -101,13 +105,15 @@ def test_jour_alerte_est_le_jour_utc_de_la_premiere_observation():
 
 
 @pytest.mark.parametrize("kw, champ", [
-    (dict(score=0.5), "version_score"),
-    (dict(version_score="v0"), "version_score"),
+    (dict(indice_usurpation=72, explication="nom identique", versions={}), "versions"),
+    (dict(indice_usurpation=72, versions={"score": "v0"}), "explication"),
+    (dict(indice_usurpation=140, explication="x", versions={"score": "v0"}), "indice_usurpation"),
     (dict(alerte="oui"), "alerte"),
     (dict(jour_alerte="02/12/2026"), "jour_alerte"),
 ])
 def test_regles_d_alerte(kw, champ):
     assert alerte().erreurs() == []
+    assert alerte(indice_usurpation=72, explication="nom identique", versions={"score": "v0"}).erreurs() == []
     assert any(champ in e for e in alerte(**kw).erreurs())
 
 
@@ -154,7 +160,7 @@ def test_jsonl_gzip_aller_retour(tmp_path):
 
 def test_ecriture_refuse_un_enregistrement_invalide(tmp_path):
     with pytest.raises(ValueError, match="raison"):
-        ecrire_jsonl(tmp_path / "e.jsonl", [evidence(statut="non_calculé", force=None)])
+        ecrire_jsonl(tmp_path / "e.jsonl", [evidence(statut="non_calculé", force=None, valeur=None)])
     assert not (tmp_path / "e.jsonl").exists()
 
 

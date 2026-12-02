@@ -23,7 +23,7 @@ from enum import Enum
 from functools import cache
 from pathlib import Path
 
-VERSION_CONTRAT = "contrat-0.2.0"
+VERSION_CONTRAT = "contrat-0.3.0"
 
 
 class _Valeurs(str, Enum):
@@ -157,6 +157,7 @@ class Candidate(_Enregistrement):
     noms_hote: list[str]
     observations: list[Observation]
     provenance: Provenance
+    domaine_unicode: str | None = None  # forme lisible quand le domaine a des accents (xn--…)
     version_contrat: str = VERSION_CONTRAT
 
     def erreurs(self) -> list[str]:
@@ -185,10 +186,12 @@ class Evidence(_Enregistrement):
     statut: str
     calcule_le: str
     provenance: Provenance
-    force: str | None = None
+    force: str | None = None       # catégorie lisible par l'analyste
+    valeur: float | None = None    # de 0 à 1, lue par le score
+    cible: str | None = None       # la référence imitée, avec son identifiant du référentiel (dom:lemonde.fr)
     raison: str | None = None
     explication: str | None = None
-    valeur: dict = field(default_factory=dict)              # propre à l'indice ; le score lit statut et force
+    details: dict = field(default_factory=dict)              # libre, propre à l'indice ; le score ne le lit pas
     candidats_lies: list[str] = field(default_factory=list)  # faits de groupe : même certificat, rafale
     version_contrat: str = VERSION_CONTRAT
 
@@ -205,6 +208,12 @@ class Evidence(_Enregistrement):
             errs.append(f"force : « {self.force} » incompatible avec statut « absent » (aucune)")
         if self.statut == Statut.CALCULE and self.force not in _FORCES_CALCULE:
             errs.append(f"force : « {self.force} » incompatible avec statut « calculé » (faible, moyenne, forte)")
+        if self.statut == Statut.CALCULE and not (isinstance(self.valeur, (int, float)) and 0 <= self.valeur <= 1):
+            errs.append(f"valeur : « {self.valeur} », nombre de 0 à 1 obligatoire quand statut vaut calculé")
+        if self.statut == Statut.ABSENT and self.valeur not in (None, 0):
+            errs.append(f"valeur : « {self.valeur} » incompatible avec statut « absent » (vide ou 0)")
+        if self.statut in (Statut.NON_CALCULE, Statut.ERREUR) and self.valeur is not None:
+            errs.append("valeur : doit rester vide quand l'indice n'a rien calculé")
         if self.statut in (Statut.CALCULE, Statut.ABSENT, Statut.ERREUR) and not self.explication:
             errs.append("explication : phrase obligatoire (pour une erreur : le message d'erreur)")
         return errs + self.provenance.erreurs()
@@ -212,15 +221,16 @@ class Evidence(_Enregistrement):
 
 @dataclass(frozen=True)
 class Alert(_Enregistrement):
-    id_alerte: str                 # alert:<domaine>:<version du score>
+    id_alerte: str                 # alert:<domaine>:<versions["score"]>, ou :none avant le score
     id_candidat: str
     jour_alerte: str               # jour UTC de la première observation : voir jour_alerte()
     alerte: bool                   # le score a-t-il franchi le seuil ?
     ids_evidence: list[str]
     provenance: Provenance
-    score: float | None = None     # vide tant que le score n'existe pas
-    version_score: str | None = None
-    contributions: dict = field(default_factory=dict)
+    indice_usurpation: float | None = None  # de 0 à 100 ; « indice », pour ne pas confondre avec Vigiscore
+    contributions: dict = field(default_factory=dict)  # part de chaque indice dans le total
+    explication: str | None = None  # résumé lisible, jamais « faux média »
+    versions: dict = field(default_factory=dict)       # score, indices, référentiels : pour reproduire
     version_contrat: str = VERSION_CONTRAT
 
     def erreurs(self) -> list[str]:
@@ -231,8 +241,13 @@ class Alert(_Enregistrement):
             errs = [f"jour_alerte : « {self.jour_alerte} » (AAAA-MM-JJ)"]
         if not isinstance(self.alerte, bool):
             errs.append("alerte : booléen")
-        if (self.score is None) != (self.version_score is None):
-            errs.append("score et version_score : tous deux remplis ou tous deux vides")
+        if self.indice_usurpation is not None:
+            if not (isinstance(self.indice_usurpation, (int, float)) and 0 <= self.indice_usurpation <= 100):
+                errs.append(f"indice_usurpation : « {self.indice_usurpation} », nombre de 0 à 100")
+            if "score" not in self.versions:
+                errs.append("versions : « score » obligatoire dès qu'il y a un indice_usurpation")
+            if not self.explication:
+                errs.append("explication : obligatoire dès qu'il y a un indice_usurpation")
         return errs + self.provenance.erreurs()
 
 

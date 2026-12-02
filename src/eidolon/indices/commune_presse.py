@@ -31,22 +31,23 @@ def evaluer(candidat: Candidate, nom_hote: str, ressources, calcule_le: str) -> 
     if nom_hote not in candidat.noms_hote:
         raise ValueError(f"« {nom_hote} » n'est pas un nom d'hôte de {candidat.id_candidat}")
     r = assess_domain(nom_hote, ressources)
-    valeur = {k: r[k] for k in _GARDES}
-    valeur["flags"] = [f for f in r["flags"] if f != "known_media_domain"]
+    details = {k: r[k] for k in _GARDES}
+    details["flags"] = [f for f in r["flags"] if f != "known_media_domain"]
     base = dict(id_evidence=f"ev:{NOM}:{VERSION}:{nom_hote}", id_candidat=candidat.id_candidat, nom_hote=nom_hote,
                 indice=NOM, version_indice=VERSION, calcule_le=calcule_le, provenance=candidat.provenance,
-                valeur=valeur)
+                details=details)
     if not r["parse_ok"]:
         raison, phrase = _NON_CALCULE[r["flags"][0]]
         return Evidence(statut=Statut.NON_CALCULE, raison=raison, explication=phrase, **base)
     if r["signal"]:
-        return Evidence(statut=Statut.CALCULE, force=_FORCES[r["signal_strength"]],
+        # valeur : part du nom couverte par le lieu et le mot de presse
+        return Evidence(statut=Statut.CALCULE, force=_FORCES[r["signal_strength"]], valeur=r["coverage"],
                         explication=f"{r['evidence']}. {DISCLAIMER}", **base)
     phrase = {
         "place_only": f"Lieu « {r['place_match']} » reconnu, sans mot de presse.",
         "press_only": f"Mot de presse « {r['press_match']} », sans nom de lieu.",
     }.get(r["pattern"], "Aucun nom de lieu ni mot de presse reconnu.")
-    return Evidence(statut=Statut.ABSENT, force=Force.AUCUNE, explication=phrase, **base)
+    return Evidence(statut=Statut.ABSENT, force=Force.AUCUNE, valeur=0.0, explication=phrase, **base)
 
 
 def evaluer_lot(candidats, contexte) -> list[Evidence]:

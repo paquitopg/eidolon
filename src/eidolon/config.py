@@ -21,6 +21,10 @@ PSL = DATA / "reference" / "psl"                  # scripts/01_acquire_cppap.py 
 
 # Sorties du produit, écrites par src/eidolon/pipeline.py
 SORTIES = DATA / "out"
+# Un fichier par jour d'observation : <dossier>/AAAA-MM-JJ.jsonl.gz (format : le contrat T01)
+SORTIES_CANDIDATS = SORTIES / "candidates"
+SORTIES_EVIDENCE = SORTIES / "evidence"
+SORTIES_ALERTES = SORTIES / "alerts"
 
 # Décisions de l'analyste (confirmer / écarter / indéterminé), écrites par l'interface (app/).
 # Séparées des sorties calculées : relancer le pipeline ne les efface jamais. Format : `Revue` du contrat.

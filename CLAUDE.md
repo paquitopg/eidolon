@@ -6,7 +6,7 @@ Règles d'équipe pour Claude Code sur eidolon. Préférences personnelles : `CL
 1. Trouver la tâche dans [TODO.md](TODO.md) (identifiant A01, B01…, responsable, statut). Ne pas reprendre une tâche EN COURS sans en parler à son responsable.
 2. Trouver où elle se fait dans [docs/architecture-repo.md](docs/architecture-repo.md) (table « J'ai une tâche → où j'écris ? »).
 3. **Lire le `README.md` du dossier concerné** avant de le modifier : il donne les tâches, le rôle, les entrées, les sorties et la règle du dossier.
-4. Rester dans les fichiers de sa tâche. Si une autre brique doit changer, le signaler au lieu de la modifier.
+4. Rester dans les fichiers de sa tâche et dans les dossiers de son équipe (table « Qui possède quoi » de architecture-repo.md). Si une autre brique doit changer, le signaler au lieu de la modifier.
 5. Vérifier le périmètre : un fichier marqué « HORS MVP » attend que la chaîne MVP (T02) tourne.
 
 Ce que fait le produit : [docs/architecture.md](docs/architecture.md).
@@ -19,7 +19,7 @@ Ce que fait le produit : [docs/architecture.md](docs/architecture.md).
 - Les scripts se lancent avec `.venv/bin/python -I scripts/<script>.py`.
 
 ## Contrat T01
-Livré : `src/eidolon/contract.py` définit `Candidate`, `Evidence`, `Alert` et `Revue`, leurs règles de validation et la lecture-écriture JSONL ; documentation dans [docs/data/contrat.md](docs/data/contrat.md), fixtures dans `tests/fixtures/contract/`. Il ne change que par une PR relue. Un indice produit des `Evidence` en suivant `src/eidolon/indices/base.py` ; `indices/commune_presse.py` est l'exemple de référence.
+Livré : `src/eidolon/contract.py` définit `Candidate`, `Evidence`, `Alert` et `Revue`, leurs règles de validation et la lecture-écriture JSONL ; documentation dans [docs/data/contrat.md](docs/data/contrat.md), fixtures dans `tests/fixtures/contract/`. Il ne change que par une PR relue par un membre de chaque équipe (Tech, Data science, Analyse). Un indice produit des `Evidence` en suivant `src/eidolon/indices/base.py` ; `indices/commune_presse.py` est l'exemple de référence.
 
 ## Ne jamais
 - Déplacer ou renommer `scripts/`, `scripts/cppap_lib/` ou les scripts existants (utilisés par `run_cppap.sh`, `sync_s3.sh`, les tests et la doc).

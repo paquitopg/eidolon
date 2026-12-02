@@ -36,7 +36,7 @@ def test_lieu_et_presse_donne_calcule(res):
     brut = assess_domain("infos-montreuil.fr", res)
     assert brut["signal"]
     assert (e.statut, e.force) == ("calculé", {"weak": "faible", "medium": "moyenne"}[brut["signal_strength"]])
-    assert brut["evidence"] in e.explication
+    assert brut["evidence"] in e.explication and e.valeur == brut["coverage"]
     assert e.version_indice == INDEX_VERSION and e.erreurs() == []
 
 
@@ -61,9 +61,9 @@ def test_suffixe_inconnu_donne_non_calcule_entree_manquante(res):
     assert (e.statut, e.raison) == ("non_calculé", "entrée_manquante") and e.erreurs() == []
 
 
-def test_appartenance_cppap_jamais_dans_valeur(res):
+def test_appartenance_cppap_jamais_dans_details(res):
     assert "known_media_domain" in assess_domain("journal-montreuil.fr", res)["flags"]
-    assert "known_media_domain" not in repr(ev("journal-montreuil.fr", res).valeur)
+    assert "known_media_domain" not in repr(ev("journal-montreuil.fr", res).details)
 
 
 def test_lot_une_evidence_par_nom_d_hote(res):

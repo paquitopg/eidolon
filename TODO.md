@@ -1,114 +1,114 @@
-# eidolon — TODO collectif
+# eidolon — TODO collectif, par équipe
 
-> Version consolidée du 2 décembre 2026, alignée sur `main` (`56782ac`). Complète [docs/plan.md](docs/plan.md) sans le remplacer.
-> Chaque membre inscrit son nom, met à jour le statut et cite son livrable (fichier, PR, résultat). Ne pas reprendre une tâche déjà prise sans en parler.
+> Version du 2 décembre 2026 au soir : tâches du TODO précédent, responsables du Sheet (onglet Tâches, lu le 2/12 à 17 h 25), rangement par équipe proposé dans le document « eidolon : to-do par équipe et architecture codable ».
+> Chaque membre met à jour le statut et cite son livrable (fichier, PR, résultat). Ne pas reprendre une tâche déjà prise sans en parler.
 
 **Objectif du MVP.** Une plateforme de veille pour analystes : repérer les nouveaux domaines qui imitent un média ou une institution, les classer dans une file d'alertes expliquées indice par indice, permettre une revue humaine. Graphe d'infrastructure, propagation et export STIX viennent ensuite. Aucun verdict automatique sur un média ou une personne.
 
 **Priorité :** P0 = indispensable au MVP · P1 = forte valeur ajoutée · P2 = bonus.
 **Statut :** TODO · EN COURS · À CONFIRMER · BLOQUÉ · FAIT (= livrable identifié, pas méthode validée).
-**Profil :** T = technique · NT = non technique · M = mixte.
-**Responsable :** seuls les travaux déjà livrés ou en cours sont nominatifs ; les autres sont à attribuer en équipe.
+**Responsable :** un nom suivi de * est une proposition pour une tâche sans responsable dans le Sheet, **à valider**.
+**Jalons :** J1 = 2/12, J2 = 3/12, J3 = 4/12.
 
-## Démarrer maintenant (sans dépendance)
+## Les équipes et leurs dossiers
 
-- **NT :** A04 (2 personnes), A05, A06, C01, E01, E08, F01, F03, F04
-- **T :** T01 (en premier : il débloque le reste), A07, C02, E02, B03, D01
+Chaque équipe possède ses dossiers : elle y écrit librement ; les autres les lisent et les importent, sans les modifier. Le seul fichier partagé est `src/eidolon/contract.py` : il ne change que par une PR relue par **un membre de chaque équipe**. Carte complète : [docs/architecture-repo.md](docs/architecture-repo.md).
 
-## A — Données et référentiels
+| Équipe | Membres | Ce qu'elle produit | Dossiers du code |
+|---|---|---|---|
+| **Tech / plateforme** | Kays, Omar, Paco, Rose | La chaîne de bout en bout : collecte, normalisation, contrat commun, indices de nom, commune + presse et infrastructure, application | `scripts/`, `src/eidolon/sources/`, `contract.py`, `pipeline.py`, `reference/charger.py`, `indices/nom.py`, `indices/commune_presse.py`, `indices/infra.py`, `export/stix.py`, `coordination/` (collecte), `conformite/`, `app/`, `tests/` |
+| **Data science** | Dan, Zoé | Le score, l'indice de contenu (D3lta), l'étage 2, les chiffres d'évaluation | `src/eidolon/score/`, `indices/contenu.py`, `indices/visuel.py`, `coordination/` (graphe), `evaluation/` |
+| **Analyse et référentiels** | Arthur, Chiara | Les listes de référence, l'annotation, la conformité, le parcours analyste, le pitch | `src/eidolon/reference/*.csv`, `export/disarm.csv`, `docs/`, `data/interim/lexicon/` |
 
-| ID | Prio | Profil · compétences | Tâche → livrable | Responsable | Statut | Dépend. |
-|---|---|---|---|---|---|---|
-| A01 | P0 | T · Data | Collecte Afnic (quotidien depuis le 01/10 + mensuel), crt.sh des domaines RRN, certstream 36 h → `s3://paquitop/eidolon/` | Paco | EN COURS : Afnic et crt.sh FAIT (PR #4) ; certstream jusqu'au 03/12 06:00 UTC | — |
-| A02 | P0 | T · Python | Référentiels CPPAP (2 222 domaines de médias) et COG 2026, pipeline et tests | Rose | FAIT : PR #5, #6 | — |
-| A03 | P0 | T · Data | Datasets de référence sur S3 `reference/` (24 fichiers, manifeste SHA-256). Préfixe lisible en anonyme : rien de non publiable | Rose | FAIT | A02 |
-| A04 | P0 | NT · Annotation | Annoter le lexique de presse (400 items, ~1 h par personne, [guide](docs/data/lexicon-annotation-guide.md)) ; commencer par `petit`, `mag`, `info`, `express`, `post` (~40 % des signaux) → `press_lexicon_v1` + `geo_stoplist_v1` | 2 personnes à attribuer (hors auteurs du lexique) | TODO | A02 |
-| A05 | P0 | NT · Recherche | Liste de référence **institutions, partis et candidats** : `gouv.fr`, ministères, sites de partis et de candidats → CSV nom, domaine, source | À attribuer | TODO | — |
-| A06 | P0 | NT · Recherche | Liste de référence **médias nationaux et étrangers absents de la CPPAP** et imités par RRN (Spiegel, Bild, Washington Post…) → CSV nom, domaine, source | À attribuer | TODO | — |
-| A07 | P0 | T · Python | Normaliser les entrées Afnic et certstream : domaine enregistrable (PSL, `cppap_lib/psl.py`), jokers `*.`, sous-domaines des domaines officiels écartés, doublons, provenance et date → table `Candidate` | À attribuer | TODO | A01, T01 |
-| A08 | P1 | M · Data | Corpus RSS des médias de référence pour D3lta : liste des flux (NT possible) puis archivage | À attribuer | TODO | A02 |
+Les profils d'Arthur, Chiara, Zoé et Dan sont déduits de leurs tâches : **à confirmer**.
 
-## B — Indices de détection (étage 1)
+## Tech / plateforme (Kays, Omar, Paco, Rose)
 
-| ID | Prio | Profil · compétences | Tâche → livrable | Responsable | Statut | Dépend. |
-|---|---|---|---|---|---|---|
-| B01 | P0 | T · NLP | **Indice 1, ressemblance du nom** : noms entiers, changement d'extension, distance d'édition (pas de recherche de sous-chaîne : voir [certificats.md](docs/certificats.md)). Homoglyphes et variantes dnstwist en P1. Base de départ : features M7/M8 du lab de Rose (non versionnées) | À confirmer (Sentinelle ou Rose) | EN COURS : baseline M7/M8 | A02, A05, A06, T01 |
-| B02 | P0 | T · NLP | **Indice commune + presse** (`local_press_index` v0) : relancer avec le lexique v1, réévaluer sur Afnic ; drapeau explicatif, jamais seul déclencheur | Rose | EN COURS | A04 |
-| B03 | P0 | T · Cyber/Data | **Indice 4, infrastructure** : rafales (même autorité de certification, même heure), bureau d'enregistrement (Afnic mensuel) ; RDAP et DNS en P1. Preuves horodatées | À confirmer avec Paco | À CONFIRMER | A01, A07 |
-| B04 | P1 | T · NLP | **Indice 3, contenu reformulé** : encapsuler D3lta, comparer les pages d'un candidat au corpus RSS | À attribuer | TODO | A08, T01 |
-| B05 | P2 | T · Vision | **Indice 2, ressemblance visuelle** : capture Playwright en bac à sable, comparaison au site légitime | À attribuer | TODO | T01 |
-| B06 | P0 | T · Data Science | **Score V0** : règles pondérées lisibles, contribution de chaque indice, indice absent ≠ non calculé ; tests sur fixtures | À attribuer | À CONFIRMER : prototype annoncé, non visible | T01, B01–B03 |
-| B07 | P1 | T · Data Science | Score V1 : régression logistique calibrée (RRN positifs ; échantillon du flux hors RRN et hors référence, présenté comme non étiqueté) | À attribuer | TODO | B06, C01 |
-| B08 | P2 | T · LLM | Bonus : assistant d'analyse (fiche DISARM rédigée par un modèle ouvert) ; narratifs traduits RU → FR | À attribuer | TODO | B06 |
+| ID | Prio | Tâche → livrable | Responsable | Où | Jalon | Statut | Attend |
+|---|---|---|---|---|---|---|---|
+| T01 | P0 | Contrat `Candidate → Evidence → Alert` + `Revue`, et 20 candidats d'exemple | Paco | `contract.py`, `indices/base.py`, `tests/fixtures/contract/` | J1, en premier | FAIT : [contrat.md](docs/data/contrat.md) ; reste la relecture par un membre de chaque équipe | — |
+| A01 | P0 | Collecte Afnic (quotidien depuis le 01/10 + mensuel), crt.sh des domaines RRN, certstream 36 h → `s3://paquitop/eidolon/` | Paco | `scripts/` | fin le 3/12 à 7 h | EN COURS : Afnic et crt.sh FAIT (PR #4) ; certstream jusqu'au 3/12 06:00 UTC | — |
+| A02 | P0 | Référentiels CPPAP (2 222 domaines de médias) et COG 2026, pipeline et tests | Rose | `scripts/`, `scripts/cppap_lib/` | — | FAIT : PR #5, #6 | — |
+| A03 | P0 | Datasets de référence sur S3 `reference/` (manifeste SHA-256), lisibles en anonyme : rien de non publiable | Rose | `scripts/20_prepare_s3_export.py` | — | FAIT | A02 |
+| E02 | P0 | Choisir Streamlit ou FastAPI, squelette de l'application qui démarre en une commande | Kays, Omar | `app/` | J1 | À CONFIRMER | — |
+| C02 | P0 | Part des domaines RRN avec certificat TLS et en `.fr` : plafond de couverture de l'étage 1 | Paco | `evaluation/c02_couverture.py` | J1 | TODO | A01 |
+| A07 | P0 | Afnic et certstream → `Candidate` normalisés : domaine enregistrable (`cppap_lib.psl`), jokers, doublons, sous-domaines des domaines officiels écartés, provenance et date | Omar | `sources/` | J1-J2 | TODO | T01 |
+| B01 | P0 | **Indice 1, ressemblance du nom** : noms entiers, changement d'extension, distance d'édition (pas de sous-chaîne : voir [certificats.md](docs/certificats.md)) ; homoglyphes et variantes dnstwist en P1. Temps de calcul mesuré | Rose | `indices/nom.py` | J2 | EN COURS : baseline M7/M8 | T01, A05, A06 |
+| B02 | P0 | **Indice commune + presse** : adaptateur de `cppap_lib` (fait avec T01), à relancer avec le lexique v1 ; explique une alerte, ne la déclenche jamais seul | Rose | `indices/commune_presse.py` | J2 | EN COURS : adaptateur FAIT, lexique v1 à brancher | A04, T01 |
+| B03 | P0 | **Indice 4, infrastructure** : rafales (même autorité, même heure), bureau d'enregistrement ; RDAP et DNS en P1. Preuves horodatées | Paco | `indices/infra.py` | J2 | À CONFIRMER | A01, A07 |
+| C04 | P0 | **Chiffre 2** : alertes par jour sur données réelles (Afnic, une journée certstream), par indice et recouvrements | Rose | `evaluation/c04_volume.py` | J2-J3 | EN COURS : Afnic fait pour M1–M8 | B01-B03, B06 |
+| T02 | P0 | Chaîne de bout en bout sur une journée Afnic : une commande remplit `data/out/`, l'interface affiche les alertes | Omar*, Paco* | `pipeline.py` | J2 | TODO | T01, A07, B01, B06, E03 |
+| E03 | P0 | File d'alertes filtrable (par indice, source, statut de revue), d'abord sur les fixtures | Kays* | `app/` | J2 | TODO | E02, T01 |
+| E04 | P0 | Fiche domaine : indices, phrase d'explication, sources, dates, boutons de revue (`data/out/revues.jsonl`) | Kays*, Omar* | `app/` | J2 | TODO | E01, T01 |
+| T03 | P0 | Tests d'intégration : provenance, erreurs, aucune vérité terrain utilisée comme indice | Kays* | `tests/` | J3 | TODO | T02 |
+| T04 | P0 | Démo hors ligne reproductible (rejeu certstream + Afnic) et plan de secours (captures, vidéo) ; gel des fonctionnalités | Paco* | `scripts/`, `app/`, `Makefile` | J3 | TODO | T02, T03 |
+| D01 | P1 | Identifiants Telegram (dans `.env`, jamais dans Git) ; collecte test sur les 27 chaînes Portal Kombat, tracée | Omar | `coordination/` | J2 | TODO | F02 |
+| D03 | P1 | Journal des collectes et identifiants pseudonymisés (hachage salé), exigés par la délibération CNIL 2025-108 | Omar* | `conformite/` | J2 | TODO | D01, F02 |
+| E05 | P1 | Vue infrastructure (domaine ↔ autorité, bureau d'enregistrement, rafale) ; distinguer observé, documenté et inféré | Paco* | `app/` | J3 | TODO | B03, E03 |
+| E07 | P1 | Export STIX 2.1 validé (`domain-name`, `indicator`, `infrastructure`, `attack-pattern` DISARM) ; import OpenCTI si possible | Kays* | `export/stix.py` | J3 | TODO | B06, E08 |
+| T05 | P1 | Déploiement sur Onyxia / SSPCloud : argument de souveraineté devant la DINUM | Omar* | racine | J3 | TODO | E02, T02 |
 
-## C — Évaluation
+## Data science (Dan, Zoé)
 
-| ID | Prio | Profil · compétences | Tâche → livrable | Responsable | Statut | Dépend. |
-|---|---|---|---|---|---|---|
-| C01 | P0 | M · Recherche | Classer les 637 domaines RRN dans les catégories du plan : marque réelle sur extension exotique, mutation de slogan, média inventé, institution, indéterminé → CSV + règles de classement | À attribuer (NT possible avec un guide) | TODO | — |
-| C02 | P0 | T · Data | Part des domaines RRN avec certificat TLS et en `.fr` (`rrn_certificats.csv`) : plafond de couverture de l'étage 1 | À attribuer | TODO | A01 |
-| C03 | P0 | T · Data Science | **Chiffre 1** : rappel sur RRN par catégorie (indice 1 puis score), sans ajuster les seuils sur RRN | À attribuer | TODO | C01, B01 |
-| C04 | P0 | T · Data Science | **Chiffre 2** : alertes par jour sur données réelles (Afnic 61 jours, une journée certstream complète), par indice et recouvrements | Rose (Afnic fait pour M1–M8) | EN COURS | A01, A07, B01–B03 |
-| C05 | P0 | M · Annotation | Revue manuelle d'un échantillon d'alertes et d'un échantillon non retenu selon un guide commun ; garder « indéterminé » ; aucun label négatif automatique | À attribuer (NT possible) | TODO | C04 |
-| C06 | P1 | T · Data Science | Comparer indices seuls et fusion à budget d'alertes égal, avec incertitude | À attribuer | TODO | C03–C05 |
+| ID | Prio | Tâche → livrable | Responsable | Où | Jalon | Statut | Attend |
+|---|---|---|---|---|---|---|---|
+| B06 | P0 | **Score V0** : règles pondérées lisibles, `indice_usurpation` de 0 à 100 et contribution de chaque indice ; un indice absent, non calculé ou en erreur n'est jamais compté comme zéro | Dan, Zoé | `score/regles_v0.py` | J2 | À CONFIRMER : prototype annoncé, non visible | T01 (les fixtures suffisent pour commencer) |
+| C03 | P0 | **Chiffre 1** : rappel sur RRN par catégorie (indice 1 puis score), sans ajuster les seuils sur RRN | Dan* | `evaluation/c03_rappel.py` | J3 | TODO | C01, B01, B06 |
+| A08 | P1 | Corpus RSS des médias de référence pour D3lta : liste des flux puis archivage | Zoé | `reference/flux_rss.csv`, `scripts/` | J2 | TODO | A02, F02 |
+| B04 | P1 | **Indice 3, contenu reformulé** : encapsuler D3lta, comparer les pages d'un candidat au corpus RSS | Dan | `indices/contenu.py` | J2-J3 | TODO | A08, T01 |
+| D02 | P1 | Graphe de co-partage hors ligne : fenêtre estimée sur les données, comparaison à un modèle nul (horodatages permutés). Démo synthétique autorisée si étiquetée comme telle | Zoé, Dan | `coordination/` | J2-J3 | À CONFIRMER | D01 |
+| E06 | P1 | Vue propagation (graphe des comptes pseudonymisés, chronologie) | Zoé* | `app/` | J3 | TODO | D02, E03 |
+| B07 | P1 | Score V1 : régression logistique calibrée (RRN positifs ; échantillon du flux présenté comme non étiqueté) | Dan | `score/` | J3 | TODO | B06, C01, C05 |
+| C06 | P1 | Indices seuls ou fusionnés, à budget d'alertes égal, avec incertitude | Dan* | `evaluation/` | J3 | TODO | C03-C05 |
+| B05 | P2 | **Indice 2, ressemblance visuelle** (bonus, si autorisé) : capture en bac à sable, comparaison au site légitime | Zoé, Dan | `indices/visuel.py` | si temps | TODO | T01, F02 |
 
-## D — Coordination et propagation (étage 2)
+## Analyse et référentiels (Arthur, Chiara)
 
-| ID | Prio | Profil · compétences | Tâche → livrable | Responsable | Statut | Dépend. |
-|---|---|---|---|---|---|---|
-| D01 | P1 | M · Dev | Identifiants API Telegram (dans `.env`, jamais dans Git) ; test de collecte sur les 27 chaînes Portal Kombat | À attribuer | TODO | — |
-| D02 | P1 | T · Graphes | Graphe de co-partage hors ligne : fenêtre estimée sur les données, comparaison à un modèle nul (horodatages permutés). Démo synthétique autorisée si étiquetée comme telle | À confirmer (équipe propagation) | À CONFIRMER | D01 |
-| D03 | P1 | M · Conformité/Dev | Journal des collectes + identifiants pseudonymisés (hachage salé) | À attribuer | TODO | D01 |
-| D04 | P2 | T · Data | Bluesky Jetstream filtré sur les URL signalées ; indices copier-coller, rafales de comptes, centralité | À attribuer | TODO | D02 |
+| ID | Prio | Tâche → livrable | Responsable | Où | Jalon | Statut | Attend |
+|---|---|---|---|---|---|---|---|
+| A05 | P0 | Liste de référence **institutions, partis et candidats** : nom, domaine, type, source, date de vérification ; tous les partis couverts, pour rester neutre | Arthur* (le Sheet met les deux) | `reference/institutions.csv` | J1 | TODO | — |
+| A06 | P0 | **Médias nationaux et étrangers absents de la CPPAP** et imités par RRN (Spiegel, Bild, Washington Post…), chaque ligne sourcée | Chiara* (le Sheet met les deux) | `reference/medias_etrangers.csv` | J1 | TODO | — |
+| A04 | P0 | Annoter les 400 mots du lexique de presse, chacun de son côté (~1 h, [guide](docs/data/lexicon-annotation-guide.md)) ; accord calculé par `13_lexicon_agreement.py` | Arthur, Chiara | `data/interim/lexicon/` | J1 | TODO | A02 |
+| C01 | P0 | Classer les 637 domaines RRN : vraie marque sur extension exotique, slogan déformé, média inventé, institution, indéterminé → CSV + règle de classement | Arthur, Chiara | `evaluation/rrn_categories.csv` | J1 | TODO | — |
+| F02 | P0 | Licences des sources, minimisation, conservation ; ce qui est autorisé (RSS, Telegram, captures) ; diapositive CNIL. **Bloque A08, B04, B05, D01, D02, D03, D04** | Chiara* | `docs/conformite-cnil.md` | J1 | TODO | — |
+| E01 | P0 | Parcours analyste et maquette : file d'alertes, fiche domaine, revue ; mots des alertes (« indice », jamais « faux média ») ; validée par Kays et Omar | Arthur, Chiara | `docs/produit/` | J1 | TODO | — |
+| F01 | P0 | Questions aux organisateurs et mentors : critères, durée du pitch, GPU et réseau, échange avec VIGINUM, liste CopyCop | Arthur, Chiara | `docs/questions-ouvertes.md` | J1 | TODO | — |
+| C05 | P0 | Revue manuelle d'un échantillon d'alertes et d'un échantillon non retenu, selon un guide commun ; garder « indéterminé » ; aucun label négatif automatique | Arthur*, Chiara* | `evaluation/revue.csv` | J3 | TODO | C04 |
+| F03, F04 | P0 | Exemples exacts et sourcés (RRN, Matriochka, CopyCop, `diplomatie.gouv.fm`) ; diapositives de positionnement (« eidolon détecte, Vigiscore évalue l'impact », souveraineté, DSA art. 40) | Arthur, Chiara | `docs/pitch/` | J2 | TODO | — |
+| F05 | P0 | Scénario de démo de 5 minutes, testé avec erreurs et données manquantes | Arthur*, Kays* | `docs/produit/` | J3 | TODO | E01, T02 |
+| F06 | P0 | Présentation finale avec chiffres vérifiés et limites ; répétition chronométrée | Arthur*, Chiara* | hors dépôt | J3 | TODO | C03, C04, F03, F04 |
+| E08 | P1 | Table indices → techniques DISARM-FR, intitulés unifiés entre bundles (T0099…) | Arthur, Chiara, Zoé | `export/disarm.csv` | J2 | TODO | — |
+| F07 | P1 | README à jour : statut « cadrage » obsolète, section Équipe | Arthur, Chiara | `README.md` | J3 | TODO | — |
 
-## E — Produit et interface
+**Bonus sans responsable :** B08 (assistant d'analyse : fiche DISARM rédigée par un modèle ouvert) et D04 (extension à Bluesky).
 
-| ID | Prio | Profil · compétences | Tâche → livrable | Responsable | Statut | Dépend. |
-|---|---|---|---|---|---|---|
-| E01 | P0 | NT · Produit/UX | Parcours analyste et maquette : file d'alertes, fiche domaine, revue (confirmer / écarter / indéterminé) ; formulation des alertes (« indice », jamais verdict) | À attribuer | TODO | — |
-| E02 | P0 | T · Architecture | Trancher Streamlit ou FastAPI + front ; squelette et Docker Compose | À attribuer | À CONFIRMER | — |
-| E03 | P0 | T · Frontend | File d'alertes filtrable, d'abord sur fixtures | À attribuer | TODO | E02, T01 |
-| E04 | P0 | T · Frontend | Fiche domaine : indices, phrase d'explication, sources, dates, couverture, statut de revue | À attribuer | TODO | E01, T01 |
-| E05 | P1 | M · Frontend/Data | Vue infrastructure (domaine ↔ autorité, bureau d'enregistrement, rafale) ; distinguer observé, documenté et inféré | À attribuer | TODO | B03, E03 |
-| E06 | P1 | M · Frontend/Graphes | Vue propagation (graphe des comptes pseudonymisés, chronologie) | À attribuer | TODO | D02, E03 |
-| E07 | P1 | T · Python/STIX | Export STIX 2.1 validé (`domain-name`, `indicator`, `infrastructure`, `attack-pattern` DISARM, `x_opencti_score`) ; import OpenCTI si faisable | À attribuer | TODO | B06, E08 |
-| E08 | P1 | NT · Documentation | Table indices → techniques DISARM-FR, en normalisant les intitulés qui varient entre bundles (T0099…) | À attribuer | TODO | — |
+## Ordre de travail
 
-## F — Pitch, conformité et relations
+**Ce soir (J1), dans cet ordre :**
+1. Fusionner la PR de consolidation (squelette d'Omar + contrat T01) : tout le monde travaille ensuite dans la même arborescence.
+2. Relire le contrat T01 : un membre de chaque équipe.
+3. Kays et Omar tranchent Streamlit ou FastAPI (E02).
+4. En parallèle, sans attendre personne : Arthur et Chiara lancent A05, A06, C01 et F02 ; Dan et Zoé écrivent le score V0 sur les fixtures.
 
-| ID | Prio | Profil · compétences | Tâche → livrable | Responsable | Statut | Dépend. |
-|---|---|---|---|---|---|---|
-| F01 | P0 | NT · Relations | Questions aux organisateurs et mentors : critères d'évaluation, format du rendu, durée du pitch, GPU et réseau, échange avec VIGINUM, liste CopyCop ; budget de revue d'un analyste → mettre à jour [questions-ouvertes.md](docs/questions-ouvertes.md) | À attribuer | TODO | — |
-| F02 | P0 | NT/M · Conformité | Licences des sources, minimisation, conservation ; diapositive CNIL et réponses prêtes (pseudonymisation, réidentification, journal) | À attribuer | TODO | — |
-| F03 | P0 | NT · Recherche | Exemples exacts et sourcés : RRN/Doppelgänger, Matriochka, CopyCop ; exemple de démo `diplomatie.gouv.fm` | À attribuer | TODO | — |
-| F04 | P0 | NT · Pitch | Diapositives de positionnement : « eidolon détecte, Vigiscore évalue l'impact », nouveauté face au typosquatting, souveraineté (Onyxia, EUPL), DSA art. 40, deepfake audio écarté | À attribuer | TODO | — |
-| F05 | P0 | M · QA/Produit | Scénario de démo de 5 min ; tester le parcours, les erreurs et les données manquantes | À attribuer | TODO | E01, T02 |
-| F06 | P0 | NT/M · Pitch | Deck final avec chiffres vérifiés et limites ; répétition chronométrée | À attribuer | TODO | C03, C04, F03, F04 |
-| F07 | P1 | NT · Documentation | README à jour (statut « cadrage » obsolète, section Équipe) | À attribuer | TODO | — |
+**Chemin critique :** T01 et A05/A06 → B01 (nom) → B06 (score) → T02 (chaîne complète) → E03/E04 (application) → F05 (démo).
 
-## T — Intégration
-
-| ID | Prio | Profil · compétences | Tâche → livrable | Responsable | Statut | Dépend. |
-|---|---|---|---|---|---|---|
-| T01 | P0 | T · Architecture | Contrat minimal `Candidate → Evidence → Alert` + `Revue` (domaine, source, date, indice, valeur, explication, version, statut calculé / absent / non calculé / erreur) + fixtures communes | Paco | FAIT : [docs/data/contrat.md](docs/data/contrat.md), `src/eidolon/contract.py`, `src/eidolon/indices/commune_presse.py`, `tests/fixtures/contract/` | — |
-| T02 | P0 | T · Backend | Chaîne de bout en bout sur une journée Afnic : source → indices → score → interface | À attribuer | TODO | T01, A07, B01, B06, E03 |
-| T03 | P0 | M · QA | Tests d'intégration : provenance, erreurs, aucune vérité terrain (RRN, CPPAP) utilisée comme feature | À attribuer | TODO | T02 |
-| T04 | P0 | M · Dev/Produit | Démo hors ligne reproductible (rejeu de la fenêtre certstream de 36 h + Afnic) et plan de secours (captures, vidéo) ; gel des fonctionnalités | À attribuer | TODO | T02, T03 |
-| T05 | P1 | T · DevOps | Déploiement sur Onyxia / SSPCloud | À attribuer | TODO | E02 |
-
-## Jalons
-
-- **J1, 2/12 :** T01 et fixtures ; A04, A05, A06, C01 lancés ; chaîne Afnic → alertes → file d'alertes, même rudimentaire.
-- **J2, 3/12 :** fin de l'enregistrement certstream (06:00 UTC) → C04 ; score V0, fiche domaine, vue infrastructure ; STIX si possible.
+**Jalons :**
+- **J1, 2/12 :** T01 et fixtures ; A04, A05, A06, C01, F02 lancés ; E02 tranché.
+- **J2, 3/12 :** fin de l'enregistrement certstream (06:00 UTC) → C04 ; indices B01-B03, score V0, chaîne T02, file d'alertes et fiche domaine.
 - **J3, 4/12 :** gel des fonctionnalités, chiffres C03/C04, démo de secours, répétition. À caler sur les horaires officiels.
 
-## Décisions à prendre en équipe
+## À trancher en équipe
 
-- Responsables, budget de revue d'un analyste, périmètre de l'étage 2 (module complet ou bonus).
-- Qui porte l'indice 1 (B01) et l'infrastructure (B03), pour éviter les doublons.
-- Interface : Streamlit ou FastAPI (E02). Nom des sorties : « indice d'usurpation » plutôt que « score ». Licence (EUPL ?) et visibilité du dépôt.
-- Ne pas traiter la CPPAP comme des négatifs vérifiés, Afnic comme une population bénigne, ni RRN comme une classe unique. Ne jamais présenter de données synthétiques comme réelles.
+- [ ] Confirmer les profils d'Arthur, Chiara, Zoé et Dan (data analyst, data consultant, data scientist).
+- [ ] Valider les répartitions marquées * (tâches sans responsable dans le Sheet).
+- [ ] Relire le contrat T01 (un membre de chaque équipe).
+- [ ] Candidats aux municipales : dans `reference/institutions.csv` dans Git, ou ailleurs ? C'est une donnée personnelle, et le dépôt pourrait redevenir public.
+- [ ] F02 bloque sept tâches : confirmer Chiara* ce soir.
+- [ ] Docker : reporté par le squelette, alors que E02 le demandait. À acter (voir « Reporté » dans [architecture-repo.md](docs/architecture-repo.md)).
+- [ ] Garder ce TODO.md et le Sheet en accord (noms, phases).
+- [ ] Budget de revue d'un analyste (combien d'alertes par jour) ; licence (EUPL ?) et visibilité du dépôt.
+- Rappels : ne pas traiter la CPPAP comme des négatifs vérifiés, Afnic comme une population bénigne, ni RRN comme une classe unique ; ne jamais présenter de données synthétiques comme réelles.
 
 ## Git
 
-Une branche par contribution, revue avant fusion ; ni secrets ni données dans Git (datasets sur S3).
+Une branche par tâche, avec son identifiant (`feat/b01-indice-nom`), revue avant fusion ; ni secrets ni données dans Git (datasets sur S3).
