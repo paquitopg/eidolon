@@ -19,7 +19,13 @@ evidences = nom.evaluer_lot(candidats, {"b01": ctx, "calcule_le": "2026-12-03T10
 ```
 
 - **Référentiels lus sous `data/`** (S3 `reference/`) : CPPAP, COG 2026, PSL, lexique de presse.
-- **Dictionnaires facultatifs** : `data/reference/wordlists/web2/words.txt` et `data/reference/wordlists/lexique383/mots_courants_fr.txt`. Sans eux, l'indice tourne, mais moins de marques-mots sont signalées comme ambiguës.
+- **Dictionnaires** : `data/reference/wordlists/web2/words.txt` et `data/reference/wordlists/lexique383/mots_courants_fr.txt`, partagés avec B02.
+  - `make donnees` installe la liste française depuis le S3. Le script `scripts/recuperer_ressources_b01.py` reconstruit web2, qui n'est pas republié pour des raisons de droits.
+  - Sans eux, l'indice tourne en **mode dégradé** : avertissement `RuntimeWarning`, et `absent` dans `details.versions_referentiels`. Les résultats diffèrent alors de l'évaluation : +64 % de candidats sur Afnic sans aucun dictionnaire.
+- **Mode strict, obligatoire pour les benchmarks** : `EIDOLON_RESSOURCES_STRICTES=1`. Un dictionnaire absent ou d'empreinte différente lève `RessourcesNonConformes` (`src/eidolon/reference/dictionnaires.py`).
+- **Vérifier toute la configuration évaluée** : `python -I scripts/recuperer_ressources_b01.py --verifier`. Le script contrôle PSL, CPPAP, COG, A05, les dictionnaires et les dépendances, et renvoie le code 1 en cas d'écart.
+  - B01 lit le dernier instantané PSL et CPPAP par ordre alphabétique.
+  - L'évaluation v0.3.0 chargeait A05 seulement ; la chaîne T02 charge aussi A06, vide à ce jour.
 - **Performances** : contexte construit en ~2 à 5 s ; ~150 µs par nom d'hôte et par processus ; ~0,5 Go de mémoire.
 - **Domaines officiels** : A07 les écarte déjà (`reference/charger.domaines_officiels()`, mêmes sources CPPAP + A05). Si l'un d'eux arrive quand même, l'indice rend `absent`, sans mentionner le référentiel (contrat §4).
 
