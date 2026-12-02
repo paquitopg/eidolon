@@ -141,6 +141,7 @@ README.md                      ce fichier
 TODO.md                        tâches, responsables, statuts
 CLAUDE.md                      règles d'équipe pour Claude Code
 src/eidolon/                   le produit : sources → indices → score → alertes (squelette)
+  score/regles_v0.{py,toml}    score V0 (B06) : Evidence → Alert, et sa configuration (poids, seuil)
 evaluation/                    chiffres d'évaluation, seul endroit où la vérité terrain est lue
 app/                           interface analyste (vide tant que le front n'est pas choisi)
 docs/

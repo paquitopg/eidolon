@@ -28,7 +28,7 @@ Pour chaque indice d'un candidat, le score retient une seule `Evidence` : celle 
 | `absent` | compte pour 0, avec son poids : l'indice a tourné et n'a rien trouvé |
 | `non_calculé`, `erreur` | **ne compte pas** : son poids sort du total ; l'explication le cite avec sa raison |
 
-Un indice qui n'est pas dans la table des poids, comme `commune_presse` aujourd'hui, n'entre pas dans le calcul. Ses `Evidence` restent listées dans `ids_evidence` et `versions`.
+Un indice qui n'est pas dans la table des poids n'entre pas dans le calcul. Ses `Evidence` restent listées dans `ids_evidence` et `versions`.
 
 ## 3. Calcul
 
@@ -64,4 +64,3 @@ PYTHONPATH=src .venv/bin/python -m eidolon.score.regles_v0   # démonstration su
 
 - **Un indice seul peut déclencher une alerte.** Comme les indices non calculés sortent du total, un nom à 0,90 sans autre indice donne 90/100. C'est voulu : le filtrage séquentiel ne calcule pas les indices coûteux pour tous les candidats. L'explication indique alors ce qui manque.
 - **Les poids et le seuil sont posés a priori.** À recalibrer, mais pas sur RRN, qui sert à l'évaluation (C03). La V1 (B07), une régression logistique, gardera la contribution de chaque indice.
-- `commune_presse` n'a pas de poids : c'est à décider en équipe.

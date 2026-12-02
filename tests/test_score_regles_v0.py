@@ -75,7 +75,7 @@ def test_absent_compte_pour_zero(cfg):
 
 
 def test_rien_ne_compte(cfg):
-    r = calculer({"nom": None, "commune_presse": 1.0}, cfg)
+    r = calculer({"nom": None, "indice_sans_poids": 1.0}, cfg)
     assert r["indice_usurpation"] is None and r["alerte"] is False
 
 
@@ -126,7 +126,7 @@ def test_fixtures_valeurs(alertes):
     assert alertes["cand:quotidiens-exemple-fictif.online"].alerte is False
     # nom absent (0) + infra filtrée (hors total)
     assert alertes["cand:cuisine-fictif.fr"].indice_usurpation == 0
-    # seul indice : commune_presse, sans poids ; nom non calculé
+    # nom non calculé, aucun autre indice pondéré
     assert alertes["cand:actu-ville-fictif.fr"].indice_usurpation is None
     assert alertes["cand:lanouvellerepublique.fr"].indice_usurpation is None
 
