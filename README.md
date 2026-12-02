@@ -27,7 +27,7 @@ Une **sentinelle** qui surveille l'apparition de nouveaux domaines, repère ceux
 
 ## Les briques du projet
 
-> **Version interactive : https://paquitopg.github.io/eidolon/architecture-interactive.html** (lien n'est pas valide quand le repo est en privé : aller voir **docs/architecture-interactive.htlm**). Survol pour voir les liens, clic pour le détail de chaque brique (outils, techniques DISARM, moment de préparation), filtres par étage. Source : [`docs/architecture-interactive.html`](docs/architecture-interactive.html).
+> **Version interactive : https://paquitopg.github.io/eidolon/architecture-interactive.html** (lien n'est pas valide quand le repo est en privé : aller voir [`docs/architecture-interactive.html`](docs/architecture-interactive.html)). Survol pour voir les liens, clic pour le détail de chaque brique (outils, techniques DISARM, moment de préparation), filtres par étage. Source : [`docs/architecture-interactive.html`](docs/architecture-interactive.html).
 
 ```mermaid
 flowchart TB
