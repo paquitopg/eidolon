@@ -141,7 +141,7 @@ README.md                      ce fichier
 TODO.md                        tâches, responsables, statuts
 CLAUDE.md                      règles d'équipe pour Claude Code
 src/eidolon/                   le produit : sources → indices → score → alertes (squelette)
-  score/regles_v0.{py,toml}    score V0 (B06) : Evidence → Alert, et sa configuration (poids, seuil)
+  score/regles_v0.{py,toml}    score V0 (B06) : Evidence → Alert, et sa configuration (indices, seuil)
 evaluation/                    chiffres d'évaluation, seul endroit où la vérité terrain est lue
 app/                           interface analyste (vide tant que le front n'est pas choisi)
 docs/
@@ -156,7 +156,7 @@ docs/
   data/contrat.md              contrat de données Candidate → Evidence → Alert et fixtures communes
   architecture.md              les deux étages, indices, sorties, choix techniques
   architecture-repo.md         carte du dépôt : tâche → dossier, dossier → tâches, règles
-  score.md                     score V0 (B06) : Evidence → Alert, poids et seuil configurables
+  score.md                     score V0 (B06) : Evidence → Alert, poids égaux entre indices disponibles, seuil configurable
   architecture-interactive.html  diagramme interactif des briques (publié sur GitHub Pages)
   index.md                     page d'accueil du site GitHub Pages
   rapport-municipales-2026.md  lecture du rapport VIGINUM : Vigiscore, campagne CopyCop, conséquences

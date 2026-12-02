@@ -43,14 +43,14 @@ def _cand(cand="cand:x-fictif.fr"):
 
 # ---------- configuration
 def test_config_par_defaut(cfg):
-    assert cfg["poids"] == {"nom": 0.25, "visuel": 0.25, "contenu": 0.25, "infra": 0.25}
+    assert cfg["indices"] == ["nom", "visuel", "contenu", "infra"]
     assert cfg["seuil_alerte"] == 90
 
 
-def test_config_refuse_poids_faux(tmp_path):
+def test_config_refuse_indices_en_double(tmp_path):
     p = tmp_path / "c.toml"
-    p.write_text(CONFIG.read_text().replace("nom     = 0.25", "nom     = 0.50"))
-    with pytest.raises(ValueError, match="somme 1"):
+    p.write_text(CONFIG.read_text().replace('indices = ["nom", "visuel"', 'indices = ["nom", "nom"'))
+    with pytest.raises(ValueError, match="noms distincts"):
         charger_config(p)
 
 
@@ -63,10 +63,22 @@ def test_calculer_tous_les_indices(cfg):
 
 
 def test_non_compte_sort_du_total(cfg):
-    # nom seul compte : son poids devient tout le total
+    # nom seul disponible : il pèse 1/1
     r = calculer({"nom": 0.9, "visuel": None, "contenu": None}, cfg)
     assert r["indice_usurpation"] == pytest.approx(90)
     assert r["alerte"] is True
+
+
+@pytest.mark.parametrize("valeurs,attendu", [
+    ({"nom": 0.8, "visuel": 0.6}, 70),                              # 2 disponibles : 1/2 chacun
+    ({"nom": 0.9, "visuel": 0.6, "infra": 0.0}, 50),                # 3 disponibles : 1/3 chacun
+    ({"nom": 0.9, "visuel": 0.6, "contenu": None, "infra": 0.3}, 60),  # non calculé : hors du compte
+])
+def test_poids_egaux_entre_disponibles(cfg, valeurs, attendu):
+    r = calculer(valeurs, cfg)
+    assert r["indice_usurpation"] == pytest.approx(attendu)
+    n = sum(v is not None for v in valeurs.values())
+    assert all(c == pytest.approx(100 * valeurs[k] / n, abs=0.05) for k, c in r["contributions"].items())
 
 
 def test_absent_compte_pour_zero(cfg):

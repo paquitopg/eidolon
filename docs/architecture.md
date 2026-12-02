@@ -29,7 +29,7 @@ Le **filtrage est séquentiel** pour rester léger : l'indice 1, peu coûteux, f
 
 ### Score
 
-1. Version 0 : règles pondérées et lisibles. Nom, visuel, contenu reformulé et infrastructure pèsent 25 % chacun ; un indice non calculé ou en erreur sort du total, un indice absent compte pour 0. L'`indice_usurpation` (0 à 100) déclenche une alerte au-dessus d'un seuil, et chaque indice affiche sa contribution. Détail : [score.md](score.md).
+1. Version 0 : règles lisibles. Nom, visuel, contenu reformulé et infrastructure pèsent autant : parmi les n indices disponibles (calculés ou absents), chacun compte pour 1/n. Un indice non calculé ou en erreur ne compte pas, un indice absent compte pour 0. L'`indice_usurpation` (0 à 100) déclenche une alerte au-dessus d'un seuil, et chaque indice affiche sa contribution. Détail : [score.md](score.md).
 2. Version 1 : régression logistique calibrée, entraînée avec les domaines RRN comme positifs et des domaines tirés au hasard du flux de certificats (présentés comme non étiquetés, pas comme des négatifs vérifiés). L'objectif reste l'**explicabilité** : on affiche la contribution de chaque indice.
 
 Un indice peut être calculé, absent (rien trouvé), non calculé (filtré avant, hors budget) ou en erreur : ces quatre cas sont affichés tels quels, jamais confondus avec un zéro.

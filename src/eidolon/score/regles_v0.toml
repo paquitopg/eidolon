@@ -1,16 +1,14 @@
-# B06 : score V0, règles pondérées. Seuil et poids réglables.
+# B06 : score V0. Seuil et liste des indices réglables.
 # Lecture : src/eidolon/score/regles_v0.py (charger_config). Doc : docs/score.md.
 # Changer une valeur = changer la version : elle part dans Alert.versions["score"] et Alert.id_alerte.
 
-version = "score-v0.6.0"
+version = "score-v0.7.0"
 
 seuil_alerte = 90          # indice_usurpation ≥ seuil (sur 100) → alerte = vrai
 
-# Poids par indice (Evidence.indice). Leur somme doit valoir 1.
-# Un indice qui n'est pas dans cette table n'entre pas dans le calcul :
+# Indices qui entrent dans le score (Evidence.indice). Ils pèsent tous autant : parmi ceux qui
+# sont disponibles pour un candidat (calculé ou absent), chacun compte pour 1/n.
+# Ex. : nom et visuel disponibles → 1/2 chacun ; trois disponibles → 1/3 chacun.
+# Un indice qui n'est pas dans cette liste n'entre pas dans le calcul :
 # ses Evidence restent listées dans l'alerte, sans contribution.
-[poids]
-nom     = 0.25
-visuel  = 0.25
-contenu = 0.25
-infra   = 0.25
+indices = ["nom", "visuel", "contenu", "infra"]

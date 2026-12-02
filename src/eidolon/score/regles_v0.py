@@ -1,14 +1,16 @@
 """B06 : règles pondérées lisibles, contribution de chaque indice. Evidence → Alert.
 
-Périmètre : MVP (P0). Seuil et poids : regles_v0.toml. Documentation : docs/score.md.
+Périmètre : MVP (P0). Seuil et liste des indices : regles_v0.toml. Documentation : docs/score.md.
 
 Ce que lit le score, pour chaque indice d'un candidat (contrat T01) :
-- statut « calculé »               → sa valeur (0 à 1) compte, avec son poids ;
-- statut « absent »                → compte pour 0, avec son poids ;
-- statut « non_calculé » ou « erreur » → ne compte pas : son poids sort du total,
+- statut « calculé »               → disponible : sa valeur (0 à 1) compte ;
+- statut « absent »                → disponible : compte pour 0 ;
+- statut « non_calculé » ou « erreur » → pas disponible : ne compte pas,
   l'indice est cité dans l'explication. Jamais lu comme un zéro.
 
-    indice_usurpation = 100 × Σ poids·valeur / Σ poids     (sur les indices qui comptent)
+Les indices disponibles pèsent tous autant (1/n) :
+
+    indice_usurpation = 100 × moyenne des valeurs des n indices disponibles
     alerte            = indice_usurpation ≥ seuil_alerte
 
 Les contributions (en points sur 100) s'additionnent pour donner l'indice d'usurpation.
@@ -35,9 +37,9 @@ def charger_config(chemin: str | Path = CONFIG) -> dict:
         cfg = tomllib.load(f)
     if not 0 <= cfg["seuil_alerte"] <= 100:
         raise ValueError("seuil_alerte doit être dans [0, 100]")
-    p = cfg["poids"]
-    if any(v < 0 for v in p.values()) or abs(sum(p.values()) - 1) > 1e-9:
-        raise ValueError(f"poids : positifs et de somme 1 (somme = {sum(p.values())})")
+    ind = cfg["indices"]
+    if not ind or len(set(ind)) != len(ind) or not all(isinstance(k, str) and k for k in ind):
+        raise ValueError(f"indices : liste non vide de noms distincts attendue, pas {ind!r}")
     return cfg
 
 
@@ -58,20 +60,20 @@ def calculer(valeurs: dict[str, float | None], cfg: dict | None = None) -> dict:
     """Cœur du score, sans le contrat.
 
     `valeurs` : par indice, un nombre de 0 à 1 (calculé, ou 0 pour absent), ou None pour un indice
-    qui ne compte pas (non calculé, erreur). Un indice sans poids est ignoré.
-    Renvoie indice_usurpation (None si aucun indice pondéré ne compte), contributions, alerte."""
+    qui ne compte pas (non calculé, erreur). Un indice hors de la liste `indices` est ignoré.
+    Chaque indice disponible pèse 1/n. Renvoie indice_usurpation (None si aucun indice
+    n'est disponible), contributions, alerte."""
     cfg = _cfg(cfg)
     for k, v in valeurs.items():
         if v is not None and not 0 <= v <= 1:
             raise ValueError(f"valeur de {k} hors de [0, 1] : {v}")
-    poids = {k: w for k, w in cfg["poids"].items() if w > 0}
-    comptes = {k: valeurs[k] for k in poids if valeurs.get(k) is not None}
-    total_poids = sum(poids[k] for k in comptes)
-    if not total_poids:
+    comptes = {k: valeurs[k] for k in cfg["indices"] if valeurs.get(k) is not None}
+    n = len(comptes)
+    if not n:
         return {"indice_usurpation": None, "contributions": {}, "alerte": False, "comptes": [],
                 "seuil": cfg["seuil_alerte"]}
-    contributions = {k: round(100 * poids[k] * v / total_poids, 1) for k, v in comptes.items()}
-    indice = round(100 * sum(poids[k] * v for k, v in comptes.items()) / total_poids, 1)
+    contributions = {k: round(100 * v / n, 1) for k, v in comptes.items()}
+    indice = round(100 * sum(comptes.values()) / n, 1)
     return {"indice_usurpation": indice, "contributions": contributions,
             "alerte": indice >= cfg["seuil_alerte"], "comptes": sorted(comptes), "seuil": cfg["seuil_alerte"]}
 
@@ -99,24 +101,25 @@ def _valeur(e: Evidence) -> float | None:
 def _explication(res: dict, choix: dict[str, Evidence], cfg: dict) -> str:
     seuil = cfg["seuil_alerte"]
     if res["indice_usurpation"] is None:
-        tete = "pas d'indice d'usurpation : aucun indice pondéré n'a été calculé"
+        tete = "pas d'indice d'usurpation : aucun indice disponible"
     else:
         etat = "alerte" if res["alerte"] else "sous le seuil"
         tete = f"{etat} : indice d'usurpation {res['indice_usurpation']:.0f}/100 (seuil {seuil})"
     parts = []
-    for k in cfg["poids"]:
-        if cfg["poids"][k] <= 0 or k not in choix:
+    n = len(res["comptes"])
+    for k in cfg["indices"]:
+        if k not in choix:
             continue
         e = choix[k]
         if e.statut == Statut.CALCULE:
-            parts.append(f"{k} {e.valeur:.2f} → {res['contributions'][k]:.0f} pts : {e.explication.rstrip('. ')}")
+            parts.append(f"{k} {e.valeur:.2f} × 1/{n} → {res['contributions'][k]:.0f} pts : {e.explication.rstrip('. ')}")
         elif e.statut == Statut.ABSENT:
-            parts.append(f"{k} absent → 0 pt")
+            parts.append(f"{k} absent × 1/{n} → 0 pt")
         elif e.statut == Statut.NON_CALCULE:
             parts.append(f"{k} non calculé ({e.raison}), hors du total")
         else:
             parts.append(f"{k} en erreur, hors du total")
-    manquants = [k for k, w in cfg["poids"].items() if w > 0 and k not in choix]
+    manquants = [k for k in cfg["indices"] if k not in choix]
     if manquants:
         parts.append(f"sans Evidence : {', '.join(manquants)}")
     return tete + (". " + " ; ".join(parts) if parts else "") + "."
