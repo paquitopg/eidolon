@@ -18,3 +18,8 @@ __pycache__/
 
 # Binaire certstream-server-go (téléchargé par scripts/certstream.sh)
 tools/certstream/certstream-server-go_*
+
+# Sorties générées par les scripts des référentiels
+/reports/
+/export_s3/
+.DS_Store

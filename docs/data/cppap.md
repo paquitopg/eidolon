@@ -36,7 +36,7 @@ Le fichier mêle des titres actifs et des titres anciens (décisions de 1970 à 
 4. **Aucune ligne supprimée.** Les doublons sont regroupés (clusters de titres, table de liens titre ↔ domaine), jamais fusionnés.
 5. **Aucun label.** Les domaines CPPAP sont des *candidats* négatifs difficiles, à valider ; ils ne sont jamais étiquetés automatiquement comme légitimes.
 
-Le pipeline (Python, testé, déterministe) est pour l'instant hors dépôt. Les datasets sont destinés au S3 du projet (`s3://paquitop/eidolon/`), pas à Git.
+Le pipeline est dans `scripts/` (`01_acquire_cppap.py`, `02_build_cppap.py`, module `cppap_lib/`), testé (`tests/`) et déterministe : `scripts/run_cppap.sh` reconstruit tous les référentiels hors ligne à partir des snapshots. Les datasets sont publiés sur le S3 du projet (`s3://paquitop/eidolon/reference/`), jamais dans Git.
 
 ## 4. Datasets produits (CSV + Parquet)
 
