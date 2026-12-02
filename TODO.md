@@ -111,4 +111,4 @@
 
 ## Git
 
-Une branche par contribution, revue avant fusion ; ni secrets ni données dans Git (datasets sur S3). Les agents de Rose ne commitent, ne fusionnent et ne poussent rien sans son accord. Les règles des autres membres restent à fixer ensemble.
+Une branche par contribution, revue avant fusion ; ni secrets ni données dans Git (datasets sur S3).
