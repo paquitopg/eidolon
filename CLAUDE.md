@@ -13,7 +13,8 @@ Ce que fait le produit : [docs/architecture.md](docs/architecture.md).
 
 ## Commandes
 - `make installer` : `.venv` (Python 3.12 ou 3.13) et `pip install -e .` (dépendances lues dans `requirements*.txt`)
-- `make donnees` : télécharge les données du S3 dans `data/` (sans identifiants ; `CERTSTREAM=2026-12-02/12` pour une heure de certstream)
+- `make maj` : tout mettre à jour (git pull, dépendances, `make donnees`), à lancer après chaque fusion dans `main`
+- `make donnees` : télécharge et met à jour les données du S3 dans `data/` (sans identifiants ; `CERTSTREAM=2026-12-02/12` pour une heure de certstream)
 - `make test` : pytest sur `tests/`, unittest sur `scripts/test_*.py`
 - `make refs` : référentiels hors ligne (`scripts/run_cppap.sh`)
 - Les scripts se lancent avec `.venv/bin/python -I scripts/<script>.py`.

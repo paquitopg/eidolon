@@ -102,6 +102,22 @@ def retenir(candidats: list[Candidate], evidences: list[Evidence]) -> list[Candi
 
 
 # ------------------------------------------------------------------ la chaîne
+# Ressources facultatives : sans elles, les indices tournent en mode dégradé, sans rien dire.
+# La chaîne le signale (bilan), pour que « ça marche chez moi » ne passe plus inaperçu.
+RESSOURCES_FACULTATIVES = {
+    "data/reference/wordlists/web2/words.txt":
+        "B01 sans dictionnaire anglais : les noms de médias qui sont des mots courants ne sont pas marqués ambigus",
+    "data/reference/wordlists/lexique383/mots_courants_fr.txt":
+        "B01 sans dictionnaire français : idem pour les mots français courants",
+}
+
+
+def ressources_manquantes(racine: Path = config.RACINE) -> list[str]:
+    """Avertissements pour les ressources facultatives absentes de data/ (à récupérer avec make donnees)."""
+    return [f"{explication} ({chemin} absent : make donnees)"
+            for chemin, explication in RESSOURCES_FACULTATIVES.items() if not (racine / chemin).exists()]
+
+
 def contexte_par_defaut() -> dict:
     """Ce que les indices reçoivent, chargé une fois par passage : l'heure du calcul et leurs ressources.
 
@@ -114,7 +130,8 @@ def contexte_par_defaut() -> dict:
     ici = Path(__file__).resolve().parent / "reference"
     return {"calcule_le": maintenant_utc(), "ressources": load_resources(),
             "b01": nom.construire_contexte(config.RACINE, csv_complementaires={
-                "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"})}
+                "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"}),
+            "avertissements": ressources_manquantes()}
 
 
 def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = None) -> Resultat:
@@ -142,6 +159,7 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     alertes = scorer(evidences, candidats)
 
     bilan = dict(bilan or {})
+    bilan["avertissements"] = list(contexte.get("avertissements", []))
     bilan["durees"] = durees  # secondes par indice peu coûteux (le TODO demande de chronométrer B01)
     bilan["retenus"] = len(retenus)
     for nom in RAPIDES + COUTEUX:
@@ -193,6 +211,8 @@ def ecrire(resultat: Resultat, sortie: Path = config.SORTIES) -> list[Path]:
 
 def afficher_bilan(resultat: Resultat, duree: float) -> None:
     b, a = resultat.bilan, resultat.alertes
+    for avertissement in b.get("avertissements", []):
+        print(f"⚠ {avertissement}")
     print(f"{len(resultat.candidats)} candidats, {len(resultat.evidences)} Evidence, {len(a)} alertes en {duree:.1f} s")
     print(f"  sources : {b.get('vues', 0)} noms lus" + "".join(
         f", {n} {k}" for k, n in sorted(b.items()) if k.startswith(("rejet", "écarté", "doublon"))))

@@ -44,7 +44,7 @@ Bleu : Tech (Kays, Omar, Paco, Rose) · orange : Data science (Dan, Zoé) · ver
 
 ```bash
 make installer   # .venv + paquet eidolon et ses dépendances
-make donnees     # données de l'équipe depuis le S3 (sans identifiants, ~135 Mo) → data/
+make donnees     # données de l'équipe depuis le S3 (sans identifiants, ~145 Mo) → data/
 make test        # doit afficher ~98 tests réussis une fois les données présentes
 ```
 
@@ -201,7 +201,8 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 
 ```bash
 make installer                          # .venv + pip install -e . (dépendances lues dans requirements*.txt)
-make donnees                            # référentiels, Afnic quotidien, crt.sh RRN, PSL (~135 Mo)
+make maj                                # tout mettre à jour : git pull, dépendances, make donnees (après chaque fusion)
+make donnees                            # référentiels, Afnic quotidien, crt.sh RRN, évaluation (PROPAGIA), PSL (~145 Mo)
 make donnees CERTSTREAM=2026-12-02/12   # + une heure de certstream (~60 Mo) ; CERTSTREAM=tout : plus de 1 Go
 make test                               # tests pytest (tests/) et unittest (scripts/)
 make refs                               # reconstruit les référentiels hors ligne
@@ -209,7 +210,7 @@ make refs                               # reconstruit les référentiels hors li
 
 Python 3.12 ou 3.13 (3.14 ne convient pas : `pandas==2.2.3` n'y existe pas). `pip install -e .` installe les dépendances et rend importables `eidolon` (dans `src/`) et `cppap_lib` (resté dans `scripts/`), sans rien déplacer. Les scripts existants fonctionnent comme avant.
 
-`make donnees` remet chaque fichier du S3 à l'endroit où les scripts le produisent (`reference/cppap/<version>/` → `data/processed/cppap/<version>/`, etc.), vérifie les empreintes SHA-256 des référentiels et n'écrase jamais un fichier local (le lexique annoté reste intact).
+`make donnees` remet chaque fichier du S3 à l'endroit où les scripts le produisent (`reference/cppap/<version>/` → `data/processed/cppap/<version>/`, etc.), vérifie les empreintes SHA-256 des référentiels et **met à jour un fichier modifié sur le S3** (taille ou empreinte différente). Seul le paquet d'annotation du lexique, édité à la main, n'est jamais écrasé : le bilan signale s'il diffère du S3. Les dictionnaires de B01 (`reference/wordlists/`) et la vérité terrain d'évaluation (`evaluation/`, dont PROPAGIA) sont aussi récupérés. `make pipeline` signale par « ⚠ » une ressource facultative absente (dictionnaires de B01).
 
 Sous WSL ou Debian, si `make installer` échoue sur `ensurepip`, installer `python3-venv`, ou créer l'environnement avec `uv venv --python 3.13 .venv` puis `uv pip install --python .venv/bin/python -e .`. C'est le cas des services VSCode Onyxia : `python3` y est en 3.14 et le Python 3.12 du système n'a pas `venv`, mais `uv` est installé.
 

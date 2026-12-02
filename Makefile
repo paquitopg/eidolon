@@ -8,7 +8,8 @@ CERTSTREAM ?=
 .PHONY: aide installer donnees test refs app
 aide:
 	@echo "make installer  crée .venv et installe le paquet eidolon avec ses dépendances"
-	@echo "make donnees    télécharge les données de l'équipe (S3, sans identifiants) dans data/"
+	@echo "make maj        tout mettre à jour d'un coup : git pull, dépendances, données (make donnees)"
+	@echo "make donnees    télécharge et met à jour les données de l'équipe (S3, sans identifiants) dans data/"
 	@echo "                options : CERTSTREAM=2026-12-02/12 (une heure) ou CERTSTREAM=tout (plus de 1 Go)"
 	@echo "make pipeline   produit les alertes d'une journée Afnic dans data/out/ (T02)"
 	@echo "                option : JOUR=2026-11-30 (défaut : la dernière journée téléchargée)"
@@ -23,6 +24,17 @@ installer:
 
 donnees:
 	$(PY) -I scripts/telecharger_donnees.py $(if $(CERTSTREAM),--certstream $(CERTSTREAM))
+
+# Tout mettre à jour d'un coup, à lancer après chaque fusion dans main (ou en début de journée).
+.PHONY: maj
+maj:
+	@if git rev-parse --abbrev-ref @{u} >/dev/null 2>&1; then \
+	   git pull --ff-only || { echo "git pull impossible (modifications locales ?) : le faire à la main, puis make maj"; exit 1; }; \
+	 else echo "branche locale sans équivalent sur GitHub : pas de git pull"; fi
+	@# pip si .venv vient de make installer ; uv si .venv a été créé avec uv (pas de pip dedans)
+	@if $(PY) -m pip --version >/dev/null 2>&1; then $(PY) -m pip install -q -e ".[app]"; \
+	 else uv pip install -q --python $(PY) -e ".[app]"; fi
+	$(MAKE) --no-print-directory donnees
 
 # T02 : fichiers bruts → Candidate → indices → score → data/out/ (lu par l'interface).
 # Par défaut, la dernière journée Afnic présente dans data/ ; pour certstream : python -m eidolon.pipeline --help
