@@ -45,6 +45,11 @@ def domaines_officiels() -> frozenset[str]:
     md = pd.read_parquet(_dernier(config.PROCESSED / "cppap", "Référentiel CPPAP") / "media_domains.parquet",
                          columns=["registrable_domain", "use_as_domain_reference"])
     domaines = set(md.loc[md["use_as_domain_reference"], "registrable_domain"])
+    # Même normalisation qu'A07 : « www.exemple.fr » ou « Exemple.FR » donnent « exemple.fr ».
+    from eidolon.sources.normalisation import normaliser_nom
     with open(ICI / "institutions.csv", encoding="utf-8") as f:
-        domaines |= {l["domaine"].strip().lower() for l in csv.DictReader(f) if (l.get("domaine") or "").strip()}
+        for ligne in csv.DictReader(f):
+            res = normaliser_nom((ligne.get("domaine") or "").strip(), psl())
+            if isinstance(res, tuple):
+                domaines.add(res[1])
     return frozenset(domaines)
