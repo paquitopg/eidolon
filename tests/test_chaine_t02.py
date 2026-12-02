@@ -142,7 +142,8 @@ def test_une_journee_afnic_reelle(tmp_path):
     jours = sorted((LAB / "data" / "afnic" / "quotidien").glob("*_CREA_fr.txt"))
     if not jours or not any((LAB / "data" / "processed" / "cog").glob("*/geo_variants.parquet")):
         pytest.skip("données absentes : lancer `make donnees`")
-    r = pipeline.executer(afnic=[jours[-1]])
+    # sans corpus RSS : le contenu (B04) reste « non calculé » au lieu de lire les sites réels pendant les tests
+    r = pipeline.executer(afnic=[jours[-1]], contexte={**pipeline.contexte_par_defaut(), "corpus": []})
     pipeline.ecrire(r, tmp_path)
     assert r.candidats and len(r.alertes) == len(r.candidats)
     assert all(x.erreurs() == [] for x in [*r.evidences, *r.alertes])

@@ -20,7 +20,7 @@ Cette page décrit ce que fait le produit. Pour savoir où se trouve le code et 
 |---|---|---|---|
 | 1 | **Ressemblance du nom** | Distance d'édition, homoglyphes, changement d'extension (`.ltd`, `.pics`, `.co.com`…), ajout de lettres (`spiegelr`, `20minuts`), génération des variantes à la manière de dnstwist. Comparer des **noms entiers**, pas des sous-chaînes : une recherche naïve donne 28 fausses alertes en une heure de flux (voir [certificats.md](certificats.md)) | T0099.004 *Impersonate Existing Media Outlet*, T0099.002 *Spoof/Parody Account/Site* |
 | 2 | **Ressemblance visuelle** | Capture d'écran (navigateur sans interface), comparaison au site légitime ; modèle de vision ouvert pour détecter un logo ou une charte imités | T0099.004 |
-| 3 | **Contenu reformulé** | Articles du site suspect comparés au corpus RSS avec **D3lta** (modes reformulation et traduction) : un site qui republie la presse locale en la réécrivant est un signal fort | T0084.002 *Plagiarize Content*, T0085.003 *Develop Inauthentic News Articles* |
+| 3 | **Contenu reformulé** | Titres du site suspect comparés au corpus RSS des 7 derniers jours avec la **méthode de D3lta** (copier-coller, reformulation ; traduction reportée), modèle `multilingual-e5-base`. Les médias se reprennent entre eux : seule une part de titres repris au-dessus de celle des médias légitimes est un indice ([réglage](../evaluation/b04_seuils.md)) | T0084.002 *Plagiarize Content*, T0085.003 *Develop Inauthentic News Articles* |
 | 4 | **Infrastructure** | Domaines créés en rafale (cf. les dates de création RRN), même hébergeur ou même bureau d'enregistrement, mêmes certificats | T0098.001 *Create Inauthentic News Sites*, T0013 *Create Inauthentic Websites* |
 
 S'y ajoute un **drapeau « commune + vocabulaire de presse »** (`lejournaldemontreuil.fr`), déjà implémenté dans `scripts/cppap_lib/local_press_index.py` ([résultats](data/local-press-index.md)). Il explique une alerte, mais ne la déclenche jamais seul : de vrais journaux locaux portent ce type de nom.
@@ -89,8 +89,8 @@ Uniquement à partir d'un **domaine signalé** par l'étage 1 (ou d'une liste fo
 | Ressemblance de noms | `rapidfuzz`, génération de variantes à la dnstwist | — |
 | Captures d'écran | Playwright (Chromium sans interface) | Sandboxer les visites de sites suspects |
 | Modèle de vision / langage | Modèles ouverts exécutables sur place (ex. famille Mistral) | Argument de souveraineté |
-| Plongements multilingues | `sentence-transformers` (ex. `paraphrase-multilingual-mpnet-base-v2`, cité par D3lta) | — |
-| Duplication | `d3lta` | Brique VIGINUM |
+| Plongements multilingues | `sentence-transformers` avec `intfloat/multilingual-e5-base` (MIT, CPU) | Extra `[contenu]` |
+| Duplication | Méthode de `d3lta` (VIGINUM) reprise dans `indices/contenu.py` | D3lta 1.0.2 exige Python ≤ 3.12 (TensorFlow 2.18) |
 | Graphe | `networkx` ou `igraph` | — |
 | Export | `stix2` (OASIS) | Vérifier l'import dans une instance OpenCTI de test |
 | Interface | Streamlit (rapide) ou FastAPI + front léger | À trancher selon l'équipe (E02) |

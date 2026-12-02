@@ -26,7 +26,7 @@ flowchart TB
         NOM["nom.py · B01 Rose"]:::tech
         CP["commune_presse.py · B02 Rose"]:::tech
         INF["infra.py · B03 Paco"]:::tech
-        CON["contenu.py · B04 Dan"]:::ds
+        CON["contenu.py · B04 Paco"]:::ds
         VIS["visuel.py · B05 bonus"]:::ds
     end
     SCO["score/ → Alert<br/>B06 Dan, Zoé : règles V0 lisibles"]:::ds

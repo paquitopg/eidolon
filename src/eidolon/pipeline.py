@@ -107,12 +107,15 @@ def contexte_par_defaut() -> dict:
 
     - « ressources » : commune + presse (B02), noms de lieux et lexique de cppap_lib ;
     - « b01 » : références de l'indice de nom (B01), avec les institutions (A05) et les médias étrangers (A06) ;
+    - « corpus » : titres des médias de référence des 7 derniers jours (A08), pour le contenu (B04) ;
     - « fenetre » : ajoutée par analyser() (tous les candidats du passage, pour les groupes de B03).
     """
     from cppap_lib.local_press_index import load_resources
     from eidolon.indices import nom
+    from eidolon.reference.charger import corpus_rss
     ici = Path(__file__).resolve().parent / "reference"
-    return {"calcule_le": maintenant_utc(), "ressources": load_resources(),
+    calcule_le = maintenant_utc()
+    return {"calcule_le": calcule_le, "ressources": load_resources(), "corpus": corpus_rss(calcule_le),
             "b01": nom.construire_contexte(config.RACINE, csv_complementaires={
                 "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"})}
 
