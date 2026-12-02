@@ -12,6 +12,7 @@ Détection précoce des sites qui usurpent l'identité de médias, et des résea
 
 - [Contexte](contexte.md) : challenge, cadre institutionnel, menace observée
 - [Données](donnees.md) : ressources fournies et sources externes
+  - [Référentiel CPPAP](data/cppap.md) : médias de presse inscrits, méthode et résultats ([qualité](data/cppap-quality.md), [vocabulaire journalistique](data/press-lexicon.md))
 - [Architecture](architecture.md) : les deux étages, indices, sorties, choix techniques
 - [Rapport municipales 2026](rapport-municipales-2026.md) : Vigiscore, campagne CopyCop et conséquences pour eidolon
 - [Jury](jury.md) : composition et conséquences pour le pitch
