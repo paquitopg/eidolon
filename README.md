@@ -152,6 +152,7 @@ docs/
   data/press-lexicon.md        vocabulaire journalistique tiré des titres CPPAP
   data/lexicon-annotation-guide.md  guide d'annotation du lexique journalistique
   data/local-press-index.md    indice « commune + vocabulaire de presse » : interface et premiers résultats
+  data/contrat.md              contrat de données Candidate → Evidence → Alert et fixtures communes
   architecture.md              les deux étages, indices, sorties, choix techniques
   architecture-repo.md         carte du dépôt : tâche → dossier, dossier → tâches, règles
   architecture-interactive.html  diagramme interactif des briques (publié sur GitHub Pages)
@@ -167,7 +168,7 @@ scripts/
   01_acquire_cppap.py ... 14_eval_local_press_index.py   référentiels : CPPAP, COG, lexique, indice commune + presse (voir docs/data/cppap.md)
   cppap_lib/                      normalisation, URL et PSL, noms de lieux, indice commune + presse
   run_cppap.sh                    reconstruit les référentiels hors ligne et lance les tests
-tests/                            tests pytest (make installer ; make test) ; fixtures/ : petits jeux communs versionnés
+tests/                            tests pytest (make installer ; make test) ; fixtures/ : petits jeux communs versionnés (contrat : fixtures/contract/)
 ```
 
 ## Démarrage rapide
