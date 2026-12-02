@@ -191,3 +191,11 @@ def test_contexte_recoit_la_fenetre(indices):
     indices([("t_espion", espion)])
     pipeline.analyser(CANDIDATS, CONTEXTE)
     assert vus["fenetre"] == len(CANDIDATS)
+
+
+def test_ressources_manquantes_signalees(tmp_path, indices):
+    """Une ressource facultative absente (dictionnaires de B01) est signalée dans le bilan, pas ignorée."""
+    assert len(pipeline.ressources_manquantes(tmp_path)) == len(pipeline.RESSOURCES_FACULTATIVES)
+    indices([("t_ok", _ok("t_ok"))])
+    r = pipeline.analyser(CANDIDATS, {**CONTEXTE, "avertissements": ["exemple"]})
+    assert r.bilan["avertissements"] == ["exemple"]
