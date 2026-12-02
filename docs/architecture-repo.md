@@ -133,7 +133,7 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | Tâche | Où | Profil |
 |---|---|---|
 | E01 parcours analyste, maquette | `docs/produit/` | NT |
-| E02 choix du front, squelette | `app/` | T |
+| E02 choix du front, squelette | `app/api/` (FastAPI), `app/web/` (React) | T |
 | E03 file d'alertes | `app/` | T |
 | E04 fiche domaine et revue | `app/` ; décisions de revue → `data/out/revues.jsonl` | T |
 | E05 vue infrastructure | `app/` | M |
@@ -175,7 +175,9 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | [src/eidolon/export/](../src/eidolon/export/) | E07, E08 | STIX 2.1 et DISARM-FR |
 | [src/eidolon/coordination/](../src/eidolon/coordination/) | D01, D02, D04 | étage 2 |
 | [src/eidolon/conformite/](../src/eidolon/conformite/) | D03, F02 | journal des collectes, pseudonymisation |
-| [app/](../app/) | E02 à E06 | interface analyste (vide jusqu'à E02) |
+| [app/](../app/) | E02 à E06 | interface analyste : `make app` |
+| [app/api/](../app/api/) | E02, E03, E04 | API FastAPI : lit `data/out/` (ou les fixtures), écrit les revues |
+| [app/web/](../app/web/) | E02 à E06 | front React : file d'alertes, fiche domaine, revue |
 | [evaluation/](../evaluation/) | C01 à C06 | chiffres ; seul endroit où la vérité terrain est lue |
 | [tests/](../tests/) | T03 | tests ; [fixtures/](../tests/fixtures/) : jeux communs (T01) |
 | [docs/produit/](produit/) | E01, F05 | parcours analyste, maquettes, scénario de démo |
@@ -217,5 +219,4 @@ Sous WSL ou Debian, si `make installer` échoue sur `ensurepip`, installer `pyth
 |---|---|---|
 | Dockerfile, docker-compose (T05) | Rien à lancer tant que T02 ne tourne pas ; l'image dépend du choix du front et des dépendances lourdes (D3lta, Playwright) | Quand T02 tourne et E02 est tranché, avant la démo hors ligne (T04) |
 | `uv` et `uv.lock` | Décision séparée : `requirements*.txt` et `.venv` restent la référence | À décider en équipe |
-| Contenu de `app/` | Streamlit, ou FastAPI + front (`app/api/`, `app/web/`) : E02 | Après la décision E02 |
 | Déplacer `cppap_lib` dans `src/` | Casserait les scripts, les tests et les liens de la doc | Plus tard, par sa responsable, ou jamais |

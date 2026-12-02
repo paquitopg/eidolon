@@ -1,0 +1,47 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f8; color: #1d1d1f; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+h1 small { font-weight: normal; color: #666; font-size: 0.6em; }
+table { width: 100%; border-collapse: collapse; background: white; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e5e5; font-size: 14px; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: #f0f4ff; }
+tr.levee td:first-child { border-left: 4px solid #c0392b; }
+.filtres, .revue { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+.meta { color: #666; font-size: 13px; }
+.erreur { color: #c0392b; }
+.badge { font-size: 11px; padding: 1px 6px; border-radius: 8px; }
+.fictif { background: #fff3cd; color: #7a5b00; }
+button.lien { background: none; border: none; padding: 0; font: inherit; font-weight: bold; cursor: pointer; color: inherit; }
+tbody tr:focus { outline: 2px solid #3b6fd8; outline-offset: -2px; }
+table.attente { opacity: 0.6; }
+.pagination { display: flex; gap: 12px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.vide { padding: 24px; background: white; text-align: center; color: #666; }
+.problemes { background: #fdecea; color: #7a1f16; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 13px; }
+.statut { font-size: 12px; padding: 1px 6px; border-radius: 8px; background: #eee; }
+.statut-confirmé { background: #fde2e0; }
+.statut-écarté { background: #e3f1e5; }
+.statut-indéterminé { background: #fff3cd; }
+@media (max-width: 700px) {
+  table { display: block; overflow-x: auto; }
+}
+.domaine { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.nowrap { white-space: nowrap; }
+.champ { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #555; }
+.case { font-size: 14px; }
+.filtres { align-items: flex-end; }
+.bandeau { background: #eef3fb; border: 1px solid #c9d8f0; color: #1f3b6b; padding: 6px 10px; border-radius: 4px; font-size: 13px; }
+.note { color: #666; font-size: 12px; max-width: 760px; }
+.motifs { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid #b9c6dd; background: #f3f6fb; white-space: nowrap; }
+.chip-nc { border-style: dashed; background: white; color: #666; }
+.score { display: inline-flex; align-items: center; gap: 8px; }
+.barre { display: inline-block; width: 60px; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+.barre i { display: block; height: 100%; background: #3b6fd8; }
+.statut-à-examiner { background: #e8eefb; }
+.statut-à-approfondir { background: #fde9cc; }
+.navigation-fiche { display: flex; gap: 8px; }
+.indice-calculé { background: #fde2e0; }
+.indice-absent { background: #e3f1e5; }
+.indice-non_calculé { background: white; border: 1px dashed #999; }
+.indice-erreur { background: #fff3cd; }
+.vide h2 { margin-top: 0; font-size: 18px; color: #1d1d1f; }

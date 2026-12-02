@@ -28,3 +28,7 @@ tools/certstream/certstream-server-go_*
 /reports/
 /export_s3/
 .DS_Store
+
+# Front de l'interface (E02) : dépendances et build, regénérés par make app
+app/web/node_modules/
+app/web/dist/
