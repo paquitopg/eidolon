@@ -111,4 +111,4 @@
 
 ## Git
 
-Une branche par contribution, revue avant fusion ; ni secrets ni données dans Git (datasets sur S3). 
+Une branche par contribution, revue avant fusion ; ni secrets ni données dans Git (datasets sur S3).
