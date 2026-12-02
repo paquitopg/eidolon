@@ -23,7 +23,7 @@ from enum import Enum
 from functools import cache
 from pathlib import Path
 
-VERSION_CONTRAT = "contrat-0.4.0"
+VERSION_CONTRAT = "contrat-0.5.0"
 
 
 class _Valeurs(str, Enum):
@@ -69,7 +69,11 @@ class Force(_Valeurs):
 
 
 class Decision(_Valeurs):
+    """Qualification proposée par l'analyste, jamais un verdict sur la véracité ni une attribution.
+    Un candidat sans revue est « à examiner » (maquette E01) : ce n'est pas une valeur, c'est l'absence de Revue."""
+
     CONFIRME = "confirmé"
+    A_APPROFONDIR = "à approfondir"  # 0.5 : piste à creuser, il manque des éléments (voir elements_manquants)
     ECARTE = "écarté"
     INDETERMINE = "indéterminé"
 
@@ -263,7 +267,8 @@ class Revue(_Enregistrement):
     decision: str
     auteur: str
     revu_le: str
-    note: str = ""
+    note: str = ""                 # justification courte
+    elements_manquants: str = ""   # 0.5 : ce qu'il faudrait pour trancher (maquette E01)
     version_contrat: str = VERSION_CONTRAT
 
     def erreurs(self) -> list[str]:

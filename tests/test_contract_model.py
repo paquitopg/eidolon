@@ -146,6 +146,18 @@ def test_revue():
                                                revu_le="2026-12-02T11:00:00Z").erreurs())
 
 
+def test_revue_a_approfondir_avec_elements_manquants(tmp_path):
+    """0.5 : statut de la maquette E01 ; une revue 0.4 (sans elements_manquants) se relit toujours."""
+    r = revue(decision="à approfondir", elements_manquants="Contenu du site non collecté.")
+    assert r.erreurs() == []
+    p = tmp_path / "revues.jsonl"
+    ancienne = {k: v for k, v in revue().vers_dict().items() if k != "elements_manquants"} | {"version_contrat": "contrat-0.4.0"}
+    p.write_text(__import__("json").dumps(ancienne, ensure_ascii=False) + "\n", encoding="utf-8")
+    ecrire_jsonl(p, [r], ajouter=True)
+    lues = lire_jsonl(p, Revue)
+    assert [x.decision for x in lues] == ["écarté", "à approfondir"] and lues[0].elements_manquants == ""
+
+
 def test_revues_ajoutees_a_la_suite(tmp_path):
     p = tmp_path / "revues.jsonl"
     r1 = Revue(id_alerte="alert:x:v0", id_candidat="cand:x", decision="indéterminé", auteur="a", revu_le="2026-12-02T11:00:00Z")
