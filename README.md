@@ -139,6 +139,11 @@ README.md                      ce fichier
 docs/
   contexte.md                  challenge, cadre juridique et institutionnel, menace observée
   donnees.md                   inventaire des ressources fournies et des sources externes
+  data/cppap.md                référentiel CPPAP des médias inscrits : provenance, méthode, résultats, limites
+  data/cppap-quality.md        qualité du référentiel CPPAP
+  data/press-lexicon.md        vocabulaire journalistique tiré des titres CPPAP
+  data/lexicon-annotation-guide.md  guide d'annotation du lexique journalistique
+  data/local-press-index.md    indice « commune + vocabulaire de presse » : interface et premiers résultats
   architecture.md              les deux étages, indices, sorties, choix techniques
   architecture-interactive.html  diagramme interactif des briques (publié sur GitHub Pages)
   index.md                     page d'accueil du site GitHub Pages
@@ -150,6 +155,10 @@ docs/
   questions-ouvertes.md        ce qu'il reste à trancher
 scripts/
   inventaire_donnees_viginum.py   compte les domaines, comptes et techniques DISARM des rapports VIGINUM
+  01_acquire_cppap.py ... 14_eval_local_press_index.py   référentiels : CPPAP, COG, lexique, indice commune + presse (voir docs/data/cppap.md)
+  cppap_lib/                      normalisation, URL et PSL, noms de lieux, indice commune + presse
+  run_cppap.sh                    reconstruit les référentiels hors ligne et lance les tests
+tests/                            tests pytest des référentiels (pip install -r requirements-referentiel.txt ; python -m pytest tests)
 ```
 
 ## Démarrage rapide

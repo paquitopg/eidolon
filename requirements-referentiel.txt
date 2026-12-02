@@ -1,0 +1,6 @@
+# Pipeline des référentiels (CPPAP, COG, lexique, indice commune + presse) — Python ≥ 3.11
+# Installation : pip install -r requirements-referentiel.txt
+pandas==2.2.3
+pyarrow==18.1.0
+idna==3.10
+pytest==8.3.4
