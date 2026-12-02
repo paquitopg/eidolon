@@ -31,10 +31,10 @@ from datetime import datetime
 from eidolon.contract import Candidate, Evidence, Force, Statut
 
 NOM = "infra"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
-# Seuils posés a priori (fixtures, pas RRN : C03 doit rester honnête).
-CERTIFICAT_MUTUALISE = 10   # au-delà, certificat d'hébergeur : pas un indice
+# Seuils réglés sur RRN 2022 seulement (evaluation/b03_reglage.md) ; RRN 2023-2025 reste réservé à la mesure.
+CERTIFICAT_MUTUALISE = 5    # au-delà, certificat d'hébergeur : pas un indice
 ETIQUETTE_MIN = 4           # étiquettes plus courtes ignorées pour « même nom sur plusieurs extensions »
 RAFALE_SECONDES = 3600      # même nom vu sur une autre extension à moins d'une heure d'écart
 VALEURS = {Force.FAIBLE: 0.3, Force.MOYENNE: 0.6}
