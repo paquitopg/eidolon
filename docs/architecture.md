@@ -25,7 +25,13 @@ Cette page décrit ce que fait le produit. Pour savoir où se trouve le code et 
 
 S'y ajoute un **drapeau « commune + vocabulaire de presse »** (`lejournaldemontreuil.fr`), déjà implémenté dans `scripts/cppap_lib/local_press_index.py` ([résultats](data/local-press-index.md)). Il explique une alerte, mais ne la déclenche jamais seul : de vrais journaux locaux portent ce type de nom.
 
-Le **filtrage est séquentiel** pour rester léger : l'indice 1, peu coûteux, filtre le flux ; les indices 2 à 4 ne sont calculés que pour les candidats retenus.
+**Le calcul est échelonné, le score est parallèle** (décidé en équipe le 2/12) :
+
+1. **Indices peu coûteux, sur tout le flux :** ressemblance du nom (B01), commune + presse (B02), infrastructure (B03 : 31 s pour une heure de certstream).
+2. **Passage aux indices coûteux si au moins un indice peu coûteux signale le candidat** (un OU, pas le nom seul) : contenu reformulé (B04) et ressemblance visuelle (B05). Pour les autres candidats, ces indices sont « non calculé (filtré) », jamais « absent ». Pour la liste Afnic (~4 600 domaines par jour), le passage peut être plus large.
+3. **Le score combine en parallèle tous les indices calculés**, poids renormalisés sur ceux qui comptent ([score.md](score.md)).
+
+Pourquoi pas le nom seul comme filtre : une partie des campagnes n'imite aucun nom de média (médias inventés de RRN, slogans déformés, faux journaux locaux de CopyCop) ; elles passent par l'infrastructure, l'indice commune + presse ou le contenu. Garde-fou : un indice fréquent chez des sites légitimes ne doit pas déclencher une alerte seul. C'est le cas de l'infrastructure (~5 % d'une heure de certstream, valeur au plus 0,6, donc 60/100 sous le seuil de 90) et de commune + presse (de vrais journaux locaux portent ce type de nom).
 
 ### Score
 
