@@ -1,4 +1,4 @@
-# Contrat de données de l'étage 1 : Candidate → Evidence → Alert, et Revue (v0.4.0)
+# Contrat de données de l'étage 1 : Candidate → Evidence → Alert, et Revue (v0.5.0)
 
 Le format commun à toutes les briques de l'étage 1 : indices, score, chaîne de bout en bout, interface et évaluation. Chaque équipe produit ou lit ces enregistrements, et peut tester son travail sur les fixtures communes sans attendre les autres.
 
@@ -28,7 +28,7 @@ erDiagram
 | `observations` | au moins une ; voir ci-dessous |
 | `domaine_unicode` | forme lisible quand le domaine a des accents (`éclair-fictif.fr` pour `xn--clair-fictif-ceb.fr`), sinon vide |
 | `provenance` | `nature` = `réel` ou `fictif`, et une `note` (obligatoire si fictif) |
-| `version_contrat` | `contrat-0.4.0` |
+| `version_contrat` | `contrat-0.5.0` |
 
 Une **observation** : `source` (`certstream`, `afnic_quotidien`, `afnic_mensuel`, `crtsh`), `observe_le`, `precision_date` (`seconde` ou `jour`), `nom_hote`, `ref_brute` (fichier et ligne de l'enregistrement brut), et `certificat` facultatif (`emetteur`, `serie`, `valide_des`) pour relier les domaines d'un même certificat.
 
@@ -83,11 +83,12 @@ L'interface écrit les revues dans un fichier séparé, `data/out/revues.jsonl` 
 |---|---|
 | `id_candidat` | le domaine jugé (`cand:<domaine>`) : la décision s'y rattache |
 | `id_alerte` | l'alerte que l'analyste avait sous les yeux, avec sa version du score |
-| `decision` | `confirmé`, `écarté` ou `indéterminé` |
+| `decision` | `confirmé`, `à approfondir`, `écarté` ou `indéterminé` ; une qualification proposée, jamais un verdict |
 | `auteur`, `revu_le` | qui, quand (ISO 8601 UTC) |
-| `note` | commentaire libre ; **sans mention de vérité terrain** |
+| `note` | justification courte ; **sans mention de vérité terrain** |
+| `elements_manquants` | facultatif (0.5) : ce qu'il manque pour trancher, surtout avec `à approfondir` |
 
-**L'analyste juge un domaine, pas une version du score.** Un candidat sans revue n'a pas été revu. S'il a plusieurs revues, la plus récente (`revu_le`) fait foi, quelle que soit l'alerte : `revues_courantes(revues)` renvoie cette décision pour chaque `id_candidat`. Une décision prise sur une alerte du score V0 reste donc valable après le passage au V1 ; l'interface peut signaler qu'elle porte sur une version précédente du score (`id_alerte`).
+**L'analyste juge un domaine, pas une version du score.** Un candidat sans revue n'a pas été revu : l'interface l'affiche « à examiner » (maquette E01), qui n'est pas une valeur de `decision`. S'il a plusieurs revues, la plus récente (`revu_le`) fait foi, quelle que soit l'alerte : `revues_courantes(revues)` renvoie cette décision pour chaque `id_candidat`. Une décision prise sur une alerte du score V0 reste donc valable après le passage au V1 ; l'interface peut signaler qu'elle porte sur une version précédente du score (`id_alerte`).
 
 ## 2. Où vont les sorties
 
@@ -144,7 +145,7 @@ lot = commune_presse.evaluer_lot(candidats, {"ressources": ressources, "calcule_
 | `presse-a-fictif.fr`, `presse-b-fictif.fr` | fictifs | fait de groupe : même certificat, Evidence qui se désignent mutuellement ; revues « écarté » et « indéterminé » |
 | `erreur-fictif.fr` | fictif | indice en erreur |
 | `echo-de-ville-fictif.fr`, `gazette-bourg-fictif.fr`, `infos-vallee-fictif.fr`, `journal-port-fictif.fr` | fictifs | noms de presse locale vus par l'Afnic : indice commune + presse calculé, sans autre indice |
-| `quotidien-exemple-fictif.xyz`, `hebdo-exemple-fictif.ltd`, `radio-exemple-fictif.pics`, `quotidiens-exemple-fictif.online` | fictifs | imitations d'un média fictif (même nom sur une autre extension, lettre ajoutée) : indice de nom avec sa `cible`, alerte levée |
+| `quotidien-exemple-fictif.xyz`, `hebdo-exemple-fictif.ltd`, `radio-exemple-fictif.pics`, `quotidiens-exemple-fictif.online` | fictifs | imitations d'un média fictif (même nom sur une autre extension, lettre ajoutée) : indice de nom avec sa `cible`, alerte levée ; revue « à approfondir » avec ses éléments manquants sur `quotidiens-exemple-fictif.online` |
 | `xn--clair-fictif-ceb.fr` | fictif | domaine accentué avec `domaine_unicode` |
 | `plombier-fictif.fr`, `cuisine-fictif.fr` | fictifs | bruit ordinaire du flux ; candidat filtré pas encore scoré |
 | `revue-fictif.fr` | fictif | nom d'hôte joker (`*.`) conservé tel qu'observé ; indice pas encore construit |
