@@ -1,0 +1,168 @@
+// E04 (première version) : fiche d'un domaine, ses indices, ses observations et sa revue.
+// Sera alignée en entier sur la maquette E01 (Chiara, Arthur). Domaines neutralisés en [.], sans lien.
+// Montée avec key={id} (App.jsx) : changer d'alerte repart d'un état vide, jamais de l'ancienne fiche.
+import { useEffect, useState } from 'react'
+import { enregistrerRevue, lireFiche } from './api.js'
+import {
+  Fictif, LIBELLE_STATUT_INDICE, Problemes, dateLisible, libelleIndice, libelleSource, libelleStatut, neutraliser, nomAffiche,
+} from './commun.jsx'
+
+const DECISIONS = ['confirmé', 'à approfondir', 'écarté', 'indéterminé']
+
+// Navigue dans l'ordre d'affichage de la page de file ouverte avant d'entrer sur la fiche.
+// Désactivé en bout de page ou si on arrive directement sur la fiche (lien, rechargement) sans
+// être passé par la file : le titre (lu aussi par les lecteurs d'écran) dit toujours pourquoi.
+function Navigation({ onRetour, idPrecedent, idSuivant, titrePrecedent, titreSuivant, onNaviguer }) {
+  return (
+    <p className="navigation-fiche">
+      <button onClick={onRetour}>← File d'alertes</button>
+      <button
+        aria-label="Alerte précédente"
+        disabled={!idPrecedent}
+        title={titrePrecedent}
+        onClick={() => onNaviguer(idPrecedent)}
+      >
+        ← Précédente
+      </button>
+      <button
+        aria-label="Alerte suivante"
+        disabled={!idSuivant}
+        title={titreSuivant}
+        onClick={() => onNaviguer(idSuivant)}
+      >
+        Suivante →
+      </button>
+    </p>
+  )
+}
+
+export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrecedent, titreSuivant, onNaviguer }) {
+  const [fiche, setFiche] = useState(null)
+  const [erreur, setErreur] = useState(null)
+  const [auteur, setAuteur] = useState(() => {
+    try { return localStorage.getItem('eidolon.auteur') ?? '' } catch { return '' }
+  })
+  const [note, setNote] = useState('')
+  const [elementsManquants, setElementsManquants] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [version, setVersion] = useState(0) // incrémenté pour relire la fiche après une revue
+
+  useEffect(() => {
+    const controle = new AbortController()
+    lireFiche(id, controle.signal).then(
+      (f) => { setFiche(f); setErreur(null) },
+      (e) => { if (e.name !== 'AbortError') setErreur(e.message) },
+    )
+    return () => controle.abort()
+  }, [id, version])
+
+  const revoir = (decision) => {
+    setEnvoi(true)
+    try { localStorage.setItem('eidolon.auteur', auteur.trim()) } catch { /* stockage indisponible */ }
+    enregistrerRevue(id, { decision, auteur: auteur.trim(), note: note.trim(), elements_manquants: elementsManquants.trim() })
+      .then(() => { setNote(''); setElementsManquants(''); setErreur(null); setVersion((v) => v + 1) }, (e) => setErreur(e.message))
+      .finally(() => setEnvoi(false))
+  }
+
+  if (!fiche) {
+    return (
+      <section>
+        <Navigation
+          onRetour={onRetour}
+          idPrecedent={idPrecedent}
+          idSuivant={idSuivant}
+          titrePrecedent={titrePrecedent}
+          titreSuivant={titreSuivant}
+          onNaviguer={onNaviguer}
+        />
+        <p className={erreur ? 'erreur' : ''}>{erreur ?? 'Chargement…'}</p>
+      </section>
+    )
+  }
+  const { resume, alerte, candidat, evidence, evidence_manquantes, revues } = fiche
+  return (
+    <section>
+      <Navigation
+        onRetour={onRetour}
+        idPrecedent={idPrecedent}
+        idSuivant={idSuivant}
+        titrePrecedent={titrePrecedent}
+        titreSuivant={titreSuivant}
+        onNaviguer={onNaviguer}
+      />
+      <h2 className="domaine">{neutraliser(nomAffiche(resume))} <Fictif oui={resume.fictif} notes={resume.notes_provenance} /></h2>
+      {resume.notes_provenance.length > 0 && (
+        <p className="bandeau">Données en partie fictives : {resume.notes_provenance.join(' ')}</p>
+      )}
+      <Problemes liste={fiche.problemes} />
+      <p>{alerte.explication ?? 'Pas encore passé par le score.'}</p>
+      <p className="meta">
+        Score de priorité : {alerte.indice_usurpation ?? 'pas encore scoré'} · observé le {dateLisible(resume.observe_le)} ·
+        revue : {libelleStatut(resume.statut_revue)}
+      </p>
+      {fiche.autres_alertes.length > 0 && (
+        <p className="meta">Autres alertes pour ce domaine (autres versions du score) : {fiche.autres_alertes.join(', ')}</p>
+      )}
+
+      <h3>Indices</h3>
+      {evidence.length === 0 ? <p className="vide">Aucun indice pour ce domaine.</p> : (
+        <table>
+          <thead><tr><th>Indice</th><th>Nom d'hôte</th><th>Statut</th><th>Force</th><th>Poids</th><th>Référence</th><th>Explication</th><th>Calculé le</th></tr></thead>
+          <tbody>
+            {evidence.map((e) => (
+              <tr key={e.id_evidence}>
+                <td>{libelleIndice(e.indice)} <small>{e.version_indice}</small> <Fictif oui={e.provenance.nature === 'fictif'} notes={[e.provenance.note]} /></td>
+                <td className="domaine">{neutraliser(e.nom_hote)}</td>
+                <td><span className={`badge indice-${e.statut}`}>{LIBELLE_STATUT_INDICE[e.statut] ?? e.statut}</span>{e.raison ? ` (${e.raison})` : ''}</td>
+                <td>{e.force ?? '—'}</td>
+                <td>{alerte.contributions[e.indice] ?? 'n/a'}</td>
+                <td className="domaine">{e.cible ? neutraliser(e.cible) : '—'}</td>
+                <td>{e.explication ?? '—'}</td>
+                <td className="nowrap">{dateLisible(e.calcule_le)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {evidence_manquantes.length > 0 && (
+        <p className="erreur">{evidence_manquantes.length} indice(s) cité(s) par l'alerte mais introuvable(s).</p>
+      )}
+
+      <h3>Observations</h3>
+      {candidat ? (
+        <ul>
+          {candidat.observations.map((o, i) => (
+            <li key={i}>{libelleSource(o.source)} · {dateLisible(o.observe_le)} · <span className="domaine">{neutraliser(o.nom_hote)}</span> <small>({o.ref_brute})</small></li>
+          ))}
+        </ul>
+      ) : <p className="erreur">Candidat introuvable dans les données.</p>}
+
+      <h3>Revue</h3>
+      <div className="revue">
+        <input aria-label="Auteur" placeholder="auteur" value={auteur} onChange={(e) => setAuteur(e.target.value)} />
+        <input aria-label="Note" placeholder="note (facultative)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <input
+          aria-label="Éléments manquants"
+          placeholder="éléments manquants (surtout pour « à approfondir »)"
+          value={elementsManquants}
+          onChange={(e) => setElementsManquants(e.target.value)}
+        />
+        {DECISIONS.map((d) => (
+          <button key={d} disabled={!auteur.trim() || envoi} onClick={() => revoir(d)}>{libelleStatut(d)}</button>
+        ))}
+      </div>
+      {erreur && <p className="erreur" role="alert">{erreur}</p>}
+      {revues.length === 0 ? <p className="meta">Pas encore revu.</p> : (
+        <ul>
+          {revues.map((r, i) => (
+            <li key={i}>
+              {dateLisible(r.revu_le)} · {r.auteur} : {libelleStatut(r.decision)}{r.note ? `, « ${r.note} »` : ''}
+              {r.elements_manquants && <span className="meta"> — manque : {r.elements_manquants}</span>}
+              {r.id_alerte !== alerte.id_alerte && <span className="meta"> (sur une version précédente du score)</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

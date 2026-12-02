@@ -1,0 +1,4 @@
+# Interface analyste (E02) : API FastAPI dans app/api/, front React dans app/web/ (dépendances dans app/web/package.json)
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1  # client de test de FastAPI (tests/test_app_api.py)

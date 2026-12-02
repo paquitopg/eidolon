@@ -12,10 +12,12 @@ name = "eidolon"
 version = "0.0.1"
 description = "Détection précoce des sites qui usurpent l'identité de médias"
 requires-python = ">=3.12,<3.14"  # 3.12 : syntaxe de scripts/archiver_afnic.py ; <3.14 : pandas==2.2.3 absent en 3.14
-dynamic = ["dependencies"]
+dynamic = ["dependencies", "optional-dependencies"]
 
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt", "requirements-referentiel.txt"] }
+# Interface analyste (app/) : pip install -e ".[app]" (fait par make installer). Les collecteurs n'en ont pas besoin.
+optional-dependencies.app = { file = ["requirements-app.txt"] }
 
 [tool.setuptools.packages.find]
 where = ["src", "scripts"]
