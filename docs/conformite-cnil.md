@@ -18,7 +18,7 @@ Texte : https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053459708
 | Exigence | Mise en œuvre dans eidolon |
 |---|---|
 | Collecte filtrée par critères précis | Étage 1 : domaines et sites web, quasiment aucune donnée personnelle. Étage 2 : collecte **déclenchée uniquement** par un domaine signalé, limitée aux publications qui contiennent ses URL |
-| Minimisation | On conserve uniquement ce qui sert aux indices : identifiant, horodatage, URL, texte. Pas de photo de profil, pas de liste d'abonnés |
+| Minimisation | On conserve uniquement ce qui sert aux indices : identifiant, horodatage, URL, texte. Pas de photo de profil, pas de liste d'abonnés. Flux de certificats : uniquement les noms de domaine et des métadonnées techniques ; un nom de domaine peut contenir le nom d'une personne, d'où une conservation limitée (voir [certificats.md](certificats.md)) |
 | Pseudonymisation | Identifiants de comptes hachés (avec sel) dans l'interface et les exports de démonstration ; la réidentification reste réservée à l'analyste habilité |
 | Journal des collectes | Chaque collecte est tracée (déclencheur, période, plateforme, volume), dans un format exportable pour un contrôle de type CES |
 | Conservation | Durée paramétrable, purge automatique |

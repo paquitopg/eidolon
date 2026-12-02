@@ -139,6 +139,7 @@ README.md                      ce fichier
 docs/
   contexte.md                  challenge, cadre juridique et institutionnel, menace observée
   donnees.md                   inventaire des ressources fournies et des sources externes
+  certificats.md               certificats TLS et journaux Certificate Transparency : principe, usage, limites
   data/cppap.md                référentiel CPPAP des médias inscrits : provenance, méthode, résultats, limites
   data/cppap-quality.md        qualité du référentiel CPPAP
   data/press-lexicon.md        vocabulaire journalistique tiré des titres CPPAP

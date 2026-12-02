@@ -40,7 +40,7 @@ Cahier IP n°7 « Civic tech, données et Demos », dossiers LINC (IA et vote, r
 
 | Source | Usage | Accès | Points de vigilance |
 |---|---|---|---|
-| **Certificate Transparency** (journaux publics de certificats TLS) | Flux des nouveaux domaines (étage 1) | Historique : [crt.sh](https://crt.sh) ; temps réel : certstream | crt.sh lent → requêtes historiques **à faire avant** le hackathon ; fiabilité du serveur certstream public à tester, prévoir un serveur auto-hébergé |
+| **Certificate Transparency** (journaux publics de certificats TLS) | Flux des nouveaux domaines (étage 1) ; principe, usage et limites : [certificats.md](certificats.md) | Historique : [crt.sh](https://crt.sh) ; temps réel : certstream | crt.sh lent → requêtes historiques **à faire avant** le hackathon ; fiabilité du serveur certstream public à tester, prévoir un serveur auto-hébergé |
 | **Données ouvertes Afnic** (.fr) | Nouveaux domaines `.fr` (étage 1), dates de création et de retrait | Liste quotidienne des `.fr` créés + fichier mensuel de tous les `.fr` : voir le détail ci-dessous | Liste quotidienne en ligne 7 jours affichés (~2 mois par URL directe) → **à archiver chaque jour** |
 | **Flux RSS de la presse nationale et régionale** | Corpus de référence pour D3lta (contenu reformulé) | Public | Constituer la liste en amont |
 | **Liste de référence des médias et institutions** | Base de comparaison des noms de domaine | Médias de presse : **référentiel CPPAP constitué** (24 538 noms, 2 222 domaines, voir [data/cppap.md](data/cppap.md)). Reste à constituer : `gouv.fr`, sites de tous les partis et candidats | Travail de préparation clé |

@@ -14,7 +14,7 @@ Deux étages : la sentinelle (cœur du projet) et le module de coordination (deu
 
 | # | Indice | Méthode | Technique DISARM associée |
 |---|---|---|---|
-| 1 | **Ressemblance du nom** | Distance d'édition, homoglyphes, changement d'extension (`.ltd`, `.pics`, `.co.com`…), ajout de lettres (`spiegelr`, `20minuts`), génération des variantes à la manière de dnstwist | T0099.004 *Impersonate Existing Media Outlet*, T0099.002 *Spoof/Parody Account/Site* |
+| 1 | **Ressemblance du nom** | Distance d'édition, homoglyphes, changement d'extension (`.ltd`, `.pics`, `.co.com`…), ajout de lettres (`spiegelr`, `20minuts`), génération des variantes à la manière de dnstwist. Comparer des **noms entiers**, pas des sous-chaînes : une recherche naïve donne 28 fausses alertes en une heure de flux (voir [certificats.md](certificats.md)) | T0099.004 *Impersonate Existing Media Outlet*, T0099.002 *Spoof/Parody Account/Site* |
 | 2 | **Ressemblance visuelle** | Capture d'écran (navigateur sans interface), comparaison au site légitime ; modèle de vision ouvert pour détecter un logo ou une charte imités | T0099.004 |
 | 3 | **Contenu reformulé** | Articles du site suspect comparés au corpus RSS avec **D3lta** (modes reformulation et traduction) : un site qui republie la presse locale en la réécrivant est un signal fort | T0084.002 *Plagiarize Content*, T0085.003 *Develop Inauthentic News Articles* |
 | 4 | **Infrastructure** | Domaines créés en rafale (cf. les dates de création RRN), même hébergeur ou même bureau d'enregistrement, mêmes certificats | T0098.001 *Create Inauthentic News Sites*, T0013 *Create Inauthentic Websites* |
