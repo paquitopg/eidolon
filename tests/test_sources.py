@@ -141,3 +141,18 @@ def test_une_journee_afnic_reelle():
     candidats, bilan = construire_candidats(afnic=[f])
     assert candidats and all(c.erreurs() == [] for c in candidats)
     assert bilan["vues"] == bilan["candidats"] + sum(n for k, n in bilan.items() if k.startswith(("rejet", "écarté", "doublon")))
+
+
+def test_certstream_archive_tronquee_garde_ce_qui_est_lu(tmp_path):
+    """Arrêt brutal de l'enregistreur (cas réel : certstream/2026-12-01/17.jsonl.gz) : pas de plantage."""
+    d = tmp_path / "2026-12-01"
+    d.mkdir()
+    f = d / "17.jsonl.gz"
+    lignes = "".join(json.dumps({"recu": 1796203172 + i, "domaines": [f"site{i}-fictif.fr"], "serie": str(i)}) + "\n"
+                     for i in range(2000))
+    complet = gzip.compress(lignes.encode())
+    f.write_bytes(complet[: len(complet) // 2])  # archive coupée en plein milieu
+    with pytest.warns(certstream.FichierTronque, match="tronqué"):
+        vues = list(certstream.lire(f))
+    assert 0 < len(vues) < 2000
+    assert all(v.nom_brut.endswith("-fictif.fr") for v in vues)
