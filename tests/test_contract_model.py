@@ -6,7 +6,7 @@ import json
 import pytest
 
 from eidolon.contract import (Alert, Candidate, Evidence, Observation, Provenance, Revue, ecrire_jsonl,
-                              jour_alerte, lire_jsonl)
+                              jour_alerte, lire_jsonl, revues_courantes)
 
 FICTIF = Provenance(nature="fictif", note="exemple de test")
 
@@ -117,19 +117,39 @@ def test_regles_d_alerte(kw, champ):
     assert any(champ in e for e in alerte(**kw).erreurs())
 
 
+def revue(**kw):
+    d = dict(id_alerte="alert:journal-fictif.fr:score-exemple-0", id_candidat="cand:journal-fictif.fr",
+             decision="écarté", auteur="analyste-1", revu_le="2026-12-02T11:00:00Z")
+    d.update(kw)
+    return Revue(**d)
+
+
+def test_revue_rattachee_au_candidat():
+    assert revue().erreurs() == []
+    assert any("id_candidat" in e for e in revue(id_candidat="journal-fictif.fr").erreurs())
+    assert any("id_candidat" in e for e in revue(id_candidat="cand:autre-fictif.fr").erreurs())
+
+
+def test_revue_courante_par_candidat_survit_au_changement_de_score():
+    v0 = revue(decision="indéterminé", revu_le="2026-12-02T11:00:00Z")
+    v1 = revue(id_alerte="alert:journal-fictif.fr:score-v1", decision="confirmé", revu_le="2026-12-03T09:00:00Z")
+    autre = revue(id_alerte="alert:autre-fictif.fr:none", id_candidat="cand:autre-fictif.fr")
+    assert revues_courantes([v1, autre, v0]) == {"cand:journal-fictif.fr": v1, "cand:autre-fictif.fr": autre}
+
+
 def test_revue():
-    assert Revue(id_alerte="alert:x:v0", decision="écarté", auteur="analyste-1",
+    assert Revue(id_alerte="alert:x:v0", id_candidat="cand:x", decision="écarté", auteur="analyste-1",
                  revu_le="2026-12-02T11:00:00Z").erreurs() == []
-    assert any("auteur" in e for e in Revue(id_alerte="a", decision="écarté", auteur="",
+    assert any("auteur" in e for e in Revue(id_alerte="alert:a:v0", id_candidat="cand:a", decision="écarté", auteur="",
                                              revu_le="2026-12-02T11:00:00Z").erreurs())
-    assert any("decision" in e for e in Revue(id_alerte="a", decision="non_revue", auteur="x",
+    assert any("decision" in e for e in Revue(id_alerte="alert:a:v0", id_candidat="cand:a", decision="non_revue", auteur="x",
                                                revu_le="2026-12-02T11:00:00Z").erreurs())
 
 
 def test_revues_ajoutees_a_la_suite(tmp_path):
     p = tmp_path / "revues.jsonl"
-    r1 = Revue(id_alerte="alert:x:v0", decision="indéterminé", auteur="a", revu_le="2026-12-02T11:00:00Z")
-    r2 = Revue(id_alerte="alert:x:v0", decision="confirmé", auteur="a", revu_le="2026-12-02T12:00:00Z")
+    r1 = Revue(id_alerte="alert:x:v0", id_candidat="cand:x", decision="indéterminé", auteur="a", revu_le="2026-12-02T11:00:00Z")
+    r2 = Revue(id_alerte="alert:x:v0", id_candidat="cand:x", decision="confirmé", auteur="a", revu_le="2026-12-02T12:00:00Z")
     ecrire_jsonl(p, [r1])
     ecrire_jsonl(p, [r2], ajouter=True)
     assert lire_jsonl(p, Revue) == [r1, r2]

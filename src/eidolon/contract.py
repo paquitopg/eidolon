@@ -23,7 +23,7 @@ from enum import Enum
 from functools import cache
 from pathlib import Path
 
-VERSION_CONTRAT = "contrat-0.3.0"
+VERSION_CONTRAT = "contrat-0.4.0"
 
 
 class _Valeurs(str, Enum):
@@ -253,9 +253,13 @@ class Alert(_Enregistrement):
 
 @dataclass(frozen=True)
 class Revue(_Enregistrement):
-    """Décision de l'analyste sur une alerte. Une alerte sans revue n'a pas été revue."""
+    """Décision de l'analyste sur un domaine. Un candidat sans revue n'a pas été revu.
+
+    L'analyste juge un domaine, pas une version du score : la revue se rattache au candidat
+    (id_candidat) et garde l'alerte qu'il avait sous les yeux (id_alerte)."""
 
     id_alerte: str
+    id_candidat: str
     decision: str
     auteur: str
     revu_le: str
@@ -264,7 +268,18 @@ class Revue(_Enregistrement):
 
     def erreurs(self) -> list[str]:
         errs = _erreur_enum("decision", self.decision, Decision) + _erreur_utc("revu_le", self.revu_le)
+        domaine = self.id_alerte.split(":")[1] if self.id_alerte.count(":") >= 2 else None
+        if self.id_candidat != f"cand:{domaine}":
+            errs.append(f"id_candidat : « {self.id_candidat} » ne correspond pas à l'alerte « {self.id_alerte} »")
         return errs + ([] if self.auteur else ["auteur : obligatoire"])
+
+
+def revues_courantes(revues) -> dict[str, Revue]:
+    """La décision qui fait foi pour chaque candidat : la plus récente (revu_le), quelle que soit l'alerte."""
+    courantes: dict[str, Revue] = {}
+    for r in sorted(revues, key=lambda r: r.revu_le):
+        courantes[r.id_candidat] = r
+    return courantes
 
 
 def jour_alerte(candidat: Candidate) -> str:

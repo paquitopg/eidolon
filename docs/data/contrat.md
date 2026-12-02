@@ -1,4 +1,4 @@
-# Contrat de données de l'étage 1 : Candidate → Evidence → Alert, et Revue (v0.3.0)
+# Contrat de données de l'étage 1 : Candidate → Evidence → Alert, et Revue (v0.4.0)
 
 Le format commun à toutes les briques de l'étage 1 : indices, score, chaîne de bout en bout, interface et évaluation. Chaque équipe produit ou lit ces enregistrements, et peut tester son travail sur les fixtures communes sans attendre les autres.
 
@@ -14,7 +14,8 @@ erDiagram
     CANDIDATE ||--o{ EVIDENCE : "reçoit"
     CANDIDATE ||--o{ ALERT : "une par version du score"
     ALERT }o--|{ EVIDENCE : "ids_evidence"
-    ALERT ||--o{ REVUE : "décisions de l'analyste (fichier séparé)"
+    CANDIDATE ||--o{ REVUE : "décisions de l'analyste (fichier séparé)"
+    REVUE }o--|| ALERT : "alerte vue"
 ```
 
 ### Candidate : un domaine enregistrable et tout ce qu'on en a vu
@@ -27,7 +28,7 @@ erDiagram
 | `observations` | au moins une ; voir ci-dessous |
 | `domaine_unicode` | forme lisible quand le domaine a des accents (`éclair-fictif.fr` pour `xn--clair-fictif-ceb.fr`), sinon vide |
 | `provenance` | `nature` = `réel` ou `fictif`, et une `note` (obligatoire si fictif) |
-| `version_contrat` | `contrat-0.3.0` |
+| `version_contrat` | `contrat-0.4.0` |
 
 Une **observation** : `source` (`certstream`, `afnic_quotidien`, `afnic_mensuel`, `crtsh`), `observe_le`, `precision_date` (`seconde` ou `jour`), `nom_hote`, `ref_brute` (fichier et ligne de l'enregistrement brut), et `certificat` facultatif (`emetteur`, `serie`, `valide_des`) pour relier les domaines d'un même certificat.
 
@@ -80,29 +81,39 @@ L'interface écrit les revues dans un fichier séparé, `data/out/revues.jsonl` 
 
 | Champ | Sens |
 |---|---|
-| `id_alerte` | l'alerte revue |
+| `id_candidat` | le domaine jugé (`cand:<domaine>`) : la décision s'y rattache |
+| `id_alerte` | l'alerte que l'analyste avait sous les yeux, avec sa version du score |
 | `decision` | `confirmé`, `écarté` ou `indéterminé` |
 | `auteur`, `revu_le` | qui, quand (ISO 8601 UTC) |
 | `note` | commentaire libre ; **sans mention de vérité terrain** |
 
-Une alerte sans revue n'a pas été revue. Si une alerte a plusieurs revues, la plus récente (`revu_le`) fait foi.
+**L'analyste juge un domaine, pas une version du score.** Un candidat sans revue n'a pas été revu. S'il a plusieurs revues, la plus récente (`revu_le`) fait foi, quelle que soit l'alerte : `revues_courantes(revues)` renvoie cette décision pour chaque `id_candidat`. Une décision prise sur une alerte du score V0 reste donc valable après le passage au V1 ; l'interface peut signaler qu'elle porte sur une version précédente du score (`id_alerte`).
 
 ## 2. Où vont les sorties
 
 `pipeline.py` écrit un fichier par jour d'observation : `data/out/candidates/AAAA-MM-JJ.jsonl.gz`, `data/out/evidence/…`, `data/out/alerts/…` (`config.SORTIES_CANDIDATS`, `SORTIES_EVIDENCE`, `SORTIES_ALERTES`). Un seul format, le JSONL du contrat : `lire_jsonl` les valide, et l'interface peut aussi les lire avec `pandas.read_json(chemin, lines=True)`. Les revues restent à part dans `data/out/revues.jsonl`. L'interface ne lit que `data/out/` et ne calcule rien.
 
-## 3. Dates
+## 3. Un domaine vu par plusieurs sources (A07)
+
+Un domaine vu par l'Afnic le 1/12 puis par certstream le 2/12 donne **un seul Candidate**, avec une Observation par source. Jamais deux fichiers du jour avec le même `id_candidat`, sinon le domaine compterait deux fois dans les alertes par jour (C04).
+
+- Le Candidate va dans le fichier du jour de son `jour_alerte`, c'est-à-dire de sa plus ancienne observation. L'ordre des sources n'est pas fixé : certstream peut voir un domaine avant l'Afnic, le minimum sur `observe_le` règle le cas.
+- Les fichiers de `data/out/` sont **régénérés à partir des entrées brutes, jamais modifiés à la main**. A07 est une fonction pure : même entrée brute, même sortie. Une observation arrivée plus tard (le domaine vu par certstream le 2/12 apparaît dans la liste Afnic publiée le 3/12) régénère le fichier du jour passé ; son `jour_alerte` ne bouge pas, donc C04 ne le compte qu'une fois.
+- Rejeu (T04) : pour simuler la date D, on garde les observations dont `observe_le` est avant D.
+- Les Evidence qui dépendent de la fusion (infrastructure, certificat partagé) sont recalculées après elle. Leur identifiant ne contient pas de date, donc pas de doublon.
+
+## 4. Dates
 
 Toutes les dates sont en ISO 8601 UTC avec le suffixe `Z` (`2026-12-02T09:19:32Z`). `observe_le` est le moment où la source a rendu le domaine visible :
 
 - certstream : heure de réception (`recu`), précision `seconde` ;
-- Afnic quotidien : date de publication du fichier, à minuit, précision `jour`. Le fichier du jour J liste les domaines créés à J-1.
+- Afnic quotidien : date de publication du fichier, à minuit, précision `jour`. Le fichier du jour J liste les domaines **créés à J-1** : `observe_le` n'est donc pas la date de création. L'évaluation la retrouve, si besoin, à partir de `ref_brute` (nom du fichier).
 
-## 4. Vérité terrain
+## 5. Vérité terrain
 
 Les étiquettes RRN et l'appartenance à la CPPAP ne figurent dans **aucun** champ qu'un indice ou le score peut lire. Elles vivent dans un fichier à part (`etiquettes.jsonl` pour les fixtures), lu seulement par les tests et `evaluation/`. L'indice commune + presse retire `known_media_domain`, champ comme drapeau. Les notes de provenance et de revue ne citent pas non plus ces sources : elles voyagent avec le Candidate jusqu'aux Evidence. Écarter les domaines officiels des médias relève de la normalisation des entrées (A07), pas du score.
 
-## 5. Produire et vérifier ses sorties
+## 6. Produire et vérifier ses sorties
 
 ```python
 from eidolon.contract import Evidence, lire_jsonl, ecrire_jsonl
@@ -119,7 +130,7 @@ from eidolon.indices import commune_presse
 lot = commune_presse.evaluer_lot(candidats, {"ressources": ressources, "calcule_le": "2026-12-02T10:00:00Z"})
 ```
 
-## 6. Fixtures communes
+## 7. Fixtures communes
 
 `tests/fixtures/contract/` : `candidats.jsonl`, `evidence.jsonl`, `alertes.jsonl`, `revues.jsonl`, `etiquettes.jsonl`. 20 candidats, chacun réel ou fictif, avec ses Evidence, son alerte et parfois une revue.
 
