@@ -5,6 +5,7 @@ import pytest
 
 LAB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB / "scripts"))
+sys.path.insert(0, str(LAB / "src"))  # eidolon sans `pip install -e .`
 
 
 def _latest(parent: Path, what: str) -> Path:

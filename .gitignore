@@ -15,6 +15,11 @@ __pycache__/
 *.pyc
 .venv/
 .ipynb_checkpoints/
+*.egg-info/
+build/
+
+# Préférences Claude Code personnelles (les règles d'équipe sont dans CLAUDE.md)
+CLAUDE.local.md
 
 # Binaire certstream-server-go (téléchargé par scripts/certstream.sh)
 tools/certstream/certstream-server-go_*

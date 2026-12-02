@@ -134,8 +134,15 @@ Ce qui devrait parler à un jury institutionnel :
 
 ## Organisation du dépôt
 
+> **Pour contribuer :** [docs/architecture-repo.md](docs/architecture-repo.md) est la carte du dépôt : pour chaque tâche du [TODO](TODO.md), où écrire ; pour chaque dossier, à quoi il sert. Chaque dossier a un README au même format (Tâches, Rôle, Lit, Écrit, Règle).
+
 ```
 README.md                      ce fichier
+TODO.md                        tâches, responsables, statuts
+CLAUDE.md                      règles d'équipe pour Claude Code
+src/eidolon/                   le produit : sources → indices → score → alertes (squelette)
+evaluation/                    chiffres d'évaluation, seul endroit où la vérité terrain est lue
+app/                           interface analyste (vide tant que le front n'est pas choisi)
 docs/
   contexte.md                  challenge, cadre juridique et institutionnel, menace observée
   donnees.md                   inventaire des ressources fournies et des sources externes
@@ -145,7 +152,9 @@ docs/
   data/press-lexicon.md        vocabulaire journalistique tiré des titres CPPAP
   data/lexicon-annotation-guide.md  guide d'annotation du lexique journalistique
   data/local-press-index.md    indice « commune + vocabulaire de presse » : interface et premiers résultats
+  data/contrat.md              contrat de données Candidate → Evidence → Alert et fixtures communes
   architecture.md              les deux étages, indices, sorties, choix techniques
+  architecture-repo.md         carte du dépôt : tâche → dossier, dossier → tâches, règles
   architecture-interactive.html  diagramme interactif des briques (publié sur GitHub Pages)
   index.md                     page d'accueil du site GitHub Pages
   rapport-municipales-2026.md  lecture du rapport VIGINUM : Vigiscore, campagne CopyCop, conséquences
@@ -159,12 +168,15 @@ scripts/
   01_acquire_cppap.py ... 14_eval_local_press_index.py   référentiels : CPPAP, COG, lexique, indice commune + presse (voir docs/data/cppap.md)
   cppap_lib/                      normalisation, URL et PSL, noms de lieux, indice commune + presse
   run_cppap.sh                    reconstruit les référentiels hors ligne et lance les tests
-tests/                            tests pytest des référentiels (pip install -r requirements-referentiel.txt ; python -m pytest tests)
+tests/                            tests pytest (make installer ; make test) ; fixtures/ : petits jeux communs versionnés (contrat : fixtures/contract/)
 ```
 
 ## Démarrage rapide
 
 ```bash
+make installer && make donnees && make test   # environnement, données de l'équipe, tests
+
+# inventaire des données VIGINUM (vérité terrain)
 git clone https://github.com/VIGINUM-FR/Rapports-Techniques.git data/viginum
 python scripts/inventaire_donnees_viginum.py data/viginum
 ```
