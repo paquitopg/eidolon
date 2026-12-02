@@ -1,5 +1,7 @@
 # Données (téléchargées ou collectées) : ne jamais versionner
 data/
+# Exception : docs/data/ contient de la documentation sur les données, pas des données
+!docs/data/
 *.sqlite
 *.parquet
 pictures/
