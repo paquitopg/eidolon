@@ -93,3 +93,22 @@ Même règle de sélection pour tous les partis ; couverture non exhaustive docu
 ## 8. État de validation
 
 Document de cadrage livré. Restent à confirmer : responsable du traitement, licences précises des fournisseurs/archives existants, AIPD si nécessaire, accès/hébergement, procédures de droits et purge, contrôle des données déjà exportées et tests des garanties. Ne pas présenter ces mesures comme implémentées ni le produit comme certifié conforme. Validation collective avec les mentors avant activation des collectes personnelles réelles.
+
+## 9. Complément d'audit et maîtrise de la chaîne (2 décembre 2026)
+
+Lecture statique uniquement : [synchronisation S3](../scripts/sync_s3.sh) transfère les archives et ne purge pas à distance ; [préparation export](../scripts/20_prepare_s3_export.py) décrit le préfixe comme lisible en anonyme. Vérifier les permissions effectives, sans présumer une fuite ; séparer brut privé et référentiels publiables, contrôler les valeurs Parquet, licences et attributions. Paco/Rose : confirmer accès, chiffrement, région, administrateurs et lifecycle. Ne pas supprimer de données sans arbitrage. Les droits de redistribution CT/crt.sh et du jeu exact RRN restent à confirmer. Code D3lta sous MIT selon l'audit documentaire ; poids et corpus à vérifier séparément.
+
+| Flux | Contrôle proposé |
+|---|---|
+| Acquisition Afnic/CT/crt.sh vers archives locales/S3 | Minimisation, accès privé, droits fournisseur, expiration et purge selon section 4 |
+| Référentiels CPPAP/COG/PSL et A04–A06 | Versions, provenance, licences, contrôle avant publication |
+| Candidate → Evidence → Alert (JSONL) | Versions, états manquants, accès restreint, pas d'export brut |
+| Évaluation RRN | Labels isolés de l'inférence, couverture documentée, agrégats autorisés |
+| API/interface et revues | Séparation sorties/fixtures ; auteurs et notes minimisés, accès et durée de conservation à valider |
+| Journaux, copies, sauvegardes et exports | Pas de secrets ou contenu personnel superflu ; purge testable, contrôle avant diffusion |
+
+Le [contrat v0.5](data/contrat.md) prévoit des revues séparées ; [l'API](../app/api/donnees.py) ajoute les revues à la suite et distingue celles des fixtures par défaut. La purge effective n'est pas démontrée. Kays/Omar : vérifier accès, rétention et suppression, y compris copies. Omar/Paco : tester le rejeu autorisé et la traçabilité. Dan/Zoé : isoler labels et documenter résultats.
+
+Souveraineté : documenter données, modèles, infrastructure, plateforme et exploitation ; privilégier règles explicables, formats ouverts et composants remplaçables. Un rejeu hors réseau et un export/réimport sont des tests proposés, non des garanties acquises. Aucun LLM requis pour le MVP. Si extension LLM, traiter les contenus externes comme données non fiables, séparer données privées et outils d'action, borner temps/coût/itérations, vérifier sources et sorties, tester les injections de prompt, exclure prompts bruts et secrets des logs. Maintenir les restrictions de collecte des sections précédentes.
+
+[Documentation F02 enrichie](https://docs.google.com/document/d/1GlsBzRXB-xpoWhWrv2pqDo_tx79c-mXxt6bA0vuL57Q/edit) ; [fiche développeurs](https://docs.google.com/document/d/17V1xUMklNV_a4cFJjnDvjZfHoa-wApI3E2zb942ey5g/edit). Les recommandations inspirées des masterclasses ne constituent ni certification ni validation juridique. Contrôles techniques, droits et réception par les responsables restent à confirmer.

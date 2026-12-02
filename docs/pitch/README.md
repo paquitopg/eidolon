@@ -12,3 +12,11 @@ Fichiers suggérés : `exemples-sources.md` (F03), `positionnement.md` (F04), `d
 
 
 Responsables et statuts : [TODO.md](../../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../../docs/architecture-repo.md).
+
+## Pilotage et livrables
+
+- [F03 — exemples sourcés](exemples-sources.md) : documentation livrée.
+- [E01 — parcours analyste](../produit/parcours-analyste.md) : conception livrée, validation technique attendue.
+- [Pilotage V2 : pitch, livrables et échéances](https://docs.google.com/document/d/1zct6WKQxQJEQ6wuAMRlfQxCCZhbgg-KOfkdMZ54pYMI/edit) : six slides PPTX 16:9, cinq minutes, quatre minutes de Q&A ; dépôt de sécurité vendredi 4/12 à 10h50, nouvelle slide indique 11h00. Modalités du GIF/audio et du one-pager à confirmer.
+
+F04 et F06 restent à réaliser. Aucun document interne de masterclass ajouté au dépôt.
