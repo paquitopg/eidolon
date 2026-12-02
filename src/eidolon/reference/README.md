@@ -1,0 +1,19 @@
+# src/eidolon/reference/ : référentiels du légitime
+
+| | |
+|---|---|
+| **Tâches** | A05, A06, A08 (et chargement des sorties de A02, A04) |
+| **Rôle** | Charger ce qui est légitime : médias CPPAP, communes COG, lexique, institutions, médias étrangers, flux RSS. |
+| **Lit** | `data/processed/` (sorties de `scripts/`) et les CSV de ce dossier |
+| **Écrit** | des référentiels en mémoire |
+| **Règle** | Jamais de domaine malveillant ici : la vérité terrain va dans `evaluation/`. |
+
+| Fichier | Tâche | Profil | Comment le remplir |
+|---|---|---|---|
+| `institutions.csv` | A05 | non technique | une ligne par domaine : gouv.fr, ministères, partis, candidats ; `source` = page où le domaine a été vérifié |
+| `medias_etrangers.csv` | A06 | non technique | médias imités par RRN absents de la CPPAP (Spiegel, Bild…) |
+| `flux_rss.csv` | A08 (**hors MVP**, P1) | non technique | un flux RSS par ligne, pour les médias de référence |
+| `charger.py` | — | technique | lecture des référentiels |
+
+
+Responsables et statuts : [TODO.md](../../../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../../../docs/architecture-repo.md).
