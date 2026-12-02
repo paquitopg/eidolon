@@ -1,0 +1,8 @@
+domaine,source,cree_le,nb_certificats,premier_certificat,premier_apres_creation,emetteur_premier_apres_creation,statut
+jour-meme-fictif.com,csv,2022-06-28,3,2022-06-28T06:11:34,2022-06-28T06:11:34,"C=US, O=Let's Encrypt, CN=R3",certificats
+lendemain-fictif.fr,csv,2023-02-23,2,2023-02-24T15:45:18,2023-02-24T15:45:18,"C=US, O=Let's Encrypt, CN=R3",certificats
+tardif-fictif.online,csv,2024-01-01,1,2024-01-31T00:00:00,2024-01-31T00:00:00,"C=US, O=Let's Encrypt, CN=E5",certificats
+ancien-proprietaire-fictif.so,csv,2023-03-01,4,2019-05-01T00:00:00,,,certificats
+sans-certificat-fictif.online,csv,2024-07-23,0,,,,aucun certificat
+stix-seul-fictif.fr,stix,,5,2022-01-01T00:00:00,,,certificats
+echec-fictif.top,csv,2024-09-19,,,,,échec
