@@ -14,6 +14,7 @@ DATA = RACINE / "data"
 # Entrées, écrites par scripts/ (collecte et référentiels)
 AFNIC_QUOTIDIEN = DATA / "afnic" / "quotidien"   # scripts/archiver_afnic.py
 CERTSTREAM = DATA / "certstream"                  # scripts/enregistrer_certstream.py
+RSS = DATA / "rss"                                # scripts/archiver_rss.py : corpus de B04, 7 jours glissants
 CRTSH = DATA / "crtsh"                            # scripts/premiers_certificats.py
 RRN_CERTIFICATS = DATA / "rrn_certificats.csv"    # idem ; vérité terrain : evaluation/ uniquement
 PROCESSED = DATA / "processed"                    # scripts/02_build_cppap.py, 11_build_geo_names.py

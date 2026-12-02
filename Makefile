@@ -34,7 +34,7 @@ pipeline:
 
 test:
 	$(PY) -m pytest tests -q -p no:cacheprovider
-	cd scripts && ../$(PY) -m unittest -q test_archiver_afnic test_enregistrer_certstream test_premiers_certificats
+	cd scripts && ../$(PY) -m unittest -q test_archiver_afnic test_enregistrer_certstream test_premiers_certificats test_archiver_rss
 
 refs:
 	./scripts/run_cppap.sh
