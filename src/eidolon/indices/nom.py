@@ -39,6 +39,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import re
+import warnings
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
@@ -357,6 +358,9 @@ def construire_contexte(racine: Path, options: Options = Options(),
                         lexique: str = "seed", dictionnaire=True) -> Contexte:
     import pandas as pd
     from cppap_lib.lexicon import load_lexicon
+    if dictionnaire is True:  # dictionnaires par défaut : contrôlés d'abord (strict → exception, sinon avertissement)
+        from eidolon.reference.dictionnaires import controler
+        controler(racine, indice="B01")
     data = racine / "data"
     psl_dir = sorted((data / "reference" / "psl").iterdir())[-1]
     psl = PublicSuffixList(psl_dir / "public_suffix_list.dat")
@@ -373,13 +377,20 @@ def construire_contexte(racine: Path, options: Options = Options(),
     presse, lex_v = load_lexicon(lexique)
     version.update(cog="2026", lexique=lex_v)
     dico = []
+    defaut = dictionnaire is True
     if dictionnaire is True:   # anglais (web2) + français courant (Lexique 3.83, fréquence ≥ 1/million)
         dictionnaire = [data / "reference" / "wordlists" / "web2" / "words.txt",
                         data / "reference" / "wordlists" / "lexique383" / "mots_courants_fr.txt"]
+    absents = []
     for dp in ([dictionnaire] if isinstance(dictionnaire, (str, Path)) else (dictionnaire or [])):
         if Path(dp).exists():
             dico += Path(dp).read_text(encoding="utf-8", errors="replace").split()
             version[f"dictionnaire:{Path(dp).parent.name}"] = _sha(Path(dp))
+        else:  # tracé dans details["versions_referentiels"] de chaque Evidence
+            version[f"dictionnaire:{Path(dp).parent.name}"] = "absent"
+            absents.append(str(dp))
+    if absents and not defaut:  # chemins explicites (les chemins par défaut sont déjà contrôlés)
+        warnings.warn(f"B01 : dictionnaire(s) absent(s) {absents}", RuntimeWarning, stacklevel=2)
     return indexer(refs, psl, options, mots_ambigus=mots_ambigus, lieux=lieux, termes_presse=presse,
                    dictionnaire=dico, version=version)
 

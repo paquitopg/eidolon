@@ -24,6 +24,7 @@ installer:
 
 donnees:
 	$(PY) -I scripts/telecharger_donnees.py $(if $(CERTSTREAM),--certstream $(CERTSTREAM))
+	-$(PY) -I scripts/recuperer_ressources_b01.py  # dictionnaires B01/B02 (web2 reconstruit) + vérification, sans arrêter make
 
 # Tout mettre à jour d'un coup, à lancer après chaque fusion dans main (ou en début de journée).
 .PHONY: maj
