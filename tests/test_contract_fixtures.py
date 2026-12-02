@@ -42,7 +42,7 @@ def test_references_resolues(fx):
     for a in fx["a"]:
         assert a.jour_alerte == jour_alerte(cands[a.id_candidat]), a.id_alerte
         assert all(ev[i].id_candidat == a.id_candidat for i in a.ids_evidence), a.id_alerte
-    assert all(r.id_alerte in alertes for r in fx["r"])
+    assert all(r.id_alerte in alertes and r.id_candidat in cands for r in fx["r"])
 
 
 def test_faits_de_groupe_reciproques(fx):
