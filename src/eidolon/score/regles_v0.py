@@ -8,7 +8,7 @@ Ce que lit le score, pour chaque indice d'un candidat (contrat T01) :
 - statut « non_calculé » ou « erreur » → ne compte pas : son poids sort du total,
   l'indice est cité dans l'explication. Jamais lu comme un zéro.
 
-Indices d'appoint (`appoint` dans regles_v0.toml, aujourd'hui l'infrastructure) : fréquents chez des
+Indices d'appoint (`appoint` dans regles_v0.toml, aujourd'hui l'infrastructure et le contenu) : fréquents chez des
 sites légitimes, et leur absence ne prouve rien (RRN 2023-2025 n'a aucun groupe d'infrastructure).
 Ils renforcent un indice quand ils trouvent quelque chose ; « absent » (valeur 0) les sort du total ;
 seuls, ils ne déclenchent jamais d'alerte.

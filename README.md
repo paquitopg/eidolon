@@ -7,7 +7,7 @@
 
 Projet préparé pour le **hackathon Artefact Adopt AI « Désinformation et souveraineté démocratique »**, *Challenge 1 : Détecter et caractériser des menaces informationnelles et cyber* (3 jours sur place, préparation en amont).
 
-> **Statut :** cadrage. Ce dépôt consolide les premières pistes ; aucune ligne de code produit n'est encore écrite, en dehors d'un script d'inventaire des données.
+> **Statut :** la chaîne de l'étage 1 tourne de bout en bout sur une journée Afnic réelle (~4 600 domaines en un peu plus d'une minute) : sources → indices → score → interface analyste. L'étage 2 (coordination des comptes) est suspendu tant que la collecte n'est pas validée (voir [docs/conformite-cnil.md](docs/conformite-cnil.md)).
 
 ---
 
@@ -27,86 +27,86 @@ Une **sentinelle** qui surveille l'apparition de nouveaux domaines, repère ceux
 
 ## Les briques du projet
 
-> **Version interactive : https://paquitopg.github.io/eidolon/architecture-interactive.html** (lien n'est pas valide quand le repo est en privé : aller voir [`docs/architecture-interactive.html`](docs/architecture-interactive.html)). Survol pour voir les liens, clic pour le détail de chaque brique (outils, techniques DISARM, moment de préparation), filtres par étage. Source : [`docs/architecture-interactive.html`](docs/architecture-interactive.html).
+> **Version interactive : https://paquitopg.github.io/eidolon/architecture-interactive.html** (lien n'est pas valide quand le repo est en privé : aller voir [`docs/architecture-interactive.html`](docs/architecture-interactive.html)). Survol pour voir les liens, clic pour le détail de chaque brique (outils, techniques DISARM, moment de préparation), filtres par étage.
 
 ```mermaid
 flowchart TB
-    subgraph SRC1["Sources : domaines et presse"]
-        CT["Certificats TLS<br/>Certificate Transparency"]
-        AFNIC["Données .fr Afnic<br/>nouveaux .fr, J+1"]
-        REF["Liste de référence<br/>médias, institutions, partis"]
-        RSS["Flux RSS presse<br/>nationale et locale"]
+    subgraph SRC["① Sources"]
+        AFNIC["Afnic<br/>nouveaux .fr, J+1"]
+        CT["certstream<br/>certificats TLS, temps réel"]
+        REF["Référentiels<br/>CPPAP, médias étrangers,<br/>institutions, COG"]
+        RSS["Corpus RSS (A08)<br/>80 flux, 7 jours, S3 privé"]
     end
 
-    subgraph E1["Étage 1 · Sentinelle des faux médias"]
-        I1["Ressemblance du nom<br/>filtre rapide sur tout le flux"]
-        I3["Contenu reformulé<br/>D3lta vs flux RSS"]
-        I2["Ressemblance visuelle<br/>capture + modèle de vision"]
-        I4["Infrastructure<br/>rafales, hébergeur"]
-        S1["Score expliqué<br/>contribution de chaque indice"]
-        I1 -->|candidats| I3 & I2 & I4
-        I3 & I2 & I4 --> S1
+    CAND["Candidate (A07)<br/>un par domaine enregistrable"]
+
+    subgraph E1["② Étage 1 · indices, calcul échelonné"]
+        subgraph RAP["Peu coûteux · tout le flux"]
+            I1["Nom (B01)<br/>marques, extensions, variantes"]
+            I5["Commune + presse (B02)<br/>cppap_lib"]
+            I4["Infrastructure (B03)<br/>certificat partagé, même nom<br/>· appoint"]
+        end
+        OU{"au moins un<br/>indice signale ?"}
+        subgraph CHER["Coûteux · candidats retenus"]
+            I3["Contenu reformulé (B04)<br/>méthode D3lta, e5 · appoint"]
+            I2["Visuel (B05)<br/>capture, P2"]
+        end
+        I1 & I5 & I4 --> OU
+        OU -->|oui| I3 & I2
+        OU -.->|non : non calculé, filtré| S1
     end
 
-    subgraph SRC2["Réseaux sociaux"]
-        TG["Telegram<br/>chaînes publiques"]
-        BS["Bluesky<br/>flux Jetstream"]
+    S1["③ Score V0 (B06)<br/>indice d'usurpation 0-100, seuil 90<br/>contribution de chaque indice"]
+
+    subgraph OUT["④ Sorties"]
+        DOUT[("data/out/<br/>Candidate, Evidence, Alert")]
+        APP(["Interface analyste<br/>file d'alertes, fiche, revue<br/>FastAPI + React"])
+        STIX["Export STIX 2.1<br/>DISARM-FR, P1"]
+        OCTI[("OpenCTI")]
     end
 
-    subgraph E2["Étage 2 · Coordination des comptes"]
-        COL["Collecte ciblée<br/>posts contenant une URL signalée"]
-        J1["Co-partage<br/>URL synchronisées"]
-        J2["Copier-coller<br/>D3lta"]
-        J3["Rafales<br/>dates de création"]
-        J4["Centralité<br/>super-diffuseurs"]
-        S2["Score de coordination<br/>par groupe de comptes"]
-        COL --> J1 & J2 & J3 & J4
-        J1 & J2 & J3 & J4 --> S2
+    subgraph E2["Étage 2 · coordination des comptes (suspendu)"]
+        COL["Telegram, Bluesky<br/>posts contenant une URL signalée"]
+        S2["Co-partage, copier-coller,<br/>rafales, centralité"]
+        COL --> S2
     end
 
-    subgraph OUT["Sorties et usage"]
-        FICHE["Fiche par domaine<br/>captures, extraits comparés"]
-        GRAPHE["Graphe des comptes<br/>identifiants pseudonymisés"]
-        STIX["Export STIX 2.1<br/>techniques DISARM-FR"]
-        OCTI[("OpenCTI<br/>doctrine VIGINUM")]
-        AN(["Analyste<br/>décide, rien d'automatique"])
-        VGS["Vigiscore<br/>VIGINUM · impact, hors eidolon"]
-        AFU["Afnic<br/>piste · vérifier en priorité"]
-        STIX --> OCTI --> AN
-        OCTI -.-> VGS
-        FICHE --> AN
-        GRAPHE --> AN
-        FICHE -.-> AFU
-    end
-
-    CT -->|nouveaux domaines| I1
-    AFNIC --> I1
-    REF --> I1
+    AFNIC & CT --> CAND --> I1 & I5 & I4
+    REF --> I1 & I5
     RSS --> I3
-    S1 -->|domaine signalé| COL
-    TG & BS --> COL
-    S1 --> FICHE & STIX
-    S2 --> GRAPHE & STIX
+    I1 & I5 & I4 & I3 & I2 --> S1
+    S1 --> DOUT --> APP
+    DOUT --> STIX --> OCTI
+    S1 -.->|domaine signalé| COL
+    S2 -.-> STIX
 
     classDef viginum stroke:#e8401a,stroke-width:3px
     classDef bonus stroke-dasharray:6 4
-    class I3,J2,STIX,OCTI,VGS viginum
-    class VGS,AFU bonus
+    class I3,STIX,OCTI viginum
+    class I2,STIX,OCTI,COL,S2 bonus
 ```
 
-**Légende :** bordure vermillon = brique qui réutilise un outil ou un format de VIGINUM (D3lta, DISARM-FR, doctrine OpenCTI) ; pointillés = source à vérifier, ou usage hors eidolon. **Vigiscore** évalue l'impact d'une ingérence après sa détection : eidolon se place en amont ([analyse](docs/rapport-municipales-2026.md)). **Afnic** : piste pour lui indiquer quels `.fr` vérifier en priorité, comme lors de la campagne CopyCop des municipales 2026.
+**Comment lire le schéma :**
 
-Briques transverses et bonus, hors du schéma :
+1. **Sources** : chaque nouveau domaine (Afnic, certstream) devient un `Candidate`, un par domaine enregistrable, avec ses observations ([contrat](docs/data/contrat.md)).
+2. **Calcul échelonné** (décision d'équipe du 2/12) : les indices peu coûteux tournent sur tout le flux. Un candidat signalé par **au moins l'un d'eux** (un OU, pas le nom seul : les médias inventés n'imitent aucun nom) passe aux indices coûteux, qui lisent le site. Pour les autres, ces indices sont « non calculé (filtré) », jamais « absent ».
+3. **Score** : moyenne pondérée des indices qui comptent (25 % chacun). Un indice non calculé ou en erreur sort du total. Les **indices d'appoint** (infrastructure, contenu) renforcent quand ils trouvent quelque chose ; absents, ils sortent du total ; seuls, ils ne déclenchent jamais d'alerte ([score.md](docs/score.md)).
+4. **Sorties** : l'analyste lit une file d'alertes et une fiche par domaine (indices, explication, paires de titres mises en regard) et décide. Rien n'est automatique, et aucune sortie ne dit « faux média ».
 
-| Brique | Rôle | Statut |
+**Légende :** bordure vermillon = brique qui reprend un outil ou un format de VIGINUM (méthode D3lta, DISARM-FR, doctrine OpenCTI) ; pointillés = pas encore construit, bonus ou suspendu.
+
+| Brique | Tâche | État |
 |---|---|---|
-| Données VIGINUM (RRN, Portal Kombat, STIX) | Vérité terrain : RRN pour l'étage 1, Portal Kombat pour l'étage 2 (ses domaines n'imitent aucun média) | Disponible, voir `scripts/inventaire_donnees_viginum.py` |
-| Évaluation | Rejeu historique RRN, découpé par catégorie de domaines, et volume d'alertes par jour ; chaînes Portal Kombat retrouvées | À préparer avant le hackathon |
-| Journal des collectes | Trace de chaque collecte de l'étage 2 (délibération CNIL 2025-108) | J2 |
-| Assistant d'analyse | Fiche DISARM rédigée par un modèle ouvert à partir des sorties | Bonus |
-| Narratifs RU → FR | Mode traduction de D3lta sur les sites Portal Kombat | Bonus |
+| Sources Afnic et certstream → `Candidate` | A01, A07 | Fait |
+| Nom, commune + presse, infrastructure | B01, B02, B03 | Fait |
+| Corpus RSS et contenu reformulé | A08, B04 | Fait ([réglage](evaluation/b04_seuils.md)) |
+| Visuel | B05 | Bonus (P2), non construit |
+| Score V0 et chaîne de bout en bout | B06, T02 | Fait : `python -m eidolon.pipeline --jour AAAA-MM-JJ` |
+| Interface analyste | E02-E04 | `app/` |
+| Évaluation sur RRN (seuils réglés sur 2022, mesure sur 2023-2025) | C01-C06 | `evaluation/` |
+| Export STIX, étage 2, score V1 | E07, D01-D03, B07 | P1, après validation F02 pour l'étage 2 |
 
-Détails : [docs/architecture.md](docs/architecture.md).
+Détails : [docs/architecture.md](docs/architecture.md). Carte du dépôt : [docs/architecture-repo.md](docs/architecture-repo.md).
 
 ## Pourquoi ce projet
 
@@ -140,10 +140,14 @@ Ce qui devrait parler à un jury institutionnel :
 README.md                      ce fichier
 TODO.md                        tâches, responsables, statuts
 CLAUDE.md                      règles d'équipe pour Claude Code
-src/eidolon/                   le produit : sources → indices → score → alertes (squelette)
-  score/regles_v0.{py,toml}    score V0 (B06) : Evidence → Alert, et sa configuration (poids, seuil)
+src/eidolon/                   le produit : sources → indices → score → alertes
+  pipeline.py                  chaîne de bout en bout (T02) : python -m eidolon.pipeline --jour AAAA-MM-JJ
+  sources/                     Afnic et certstream → Candidate (A07)
+  indices/                     un fichier par indice : nom, commune_presse, infra, contenu, visuel
+  reference/                   référentiels et liste des flux RSS (A08)
+  score/regles_v0.{py,toml}    score V0 (B06) : Evidence → Alert, poids, seuil, indices d'appoint
 evaluation/                    chiffres d'évaluation, seul endroit où la vérité terrain est lue
-app/                           interface analyste (vide tant que le front n'est pas choisi)
+app/                           interface analyste : API FastAPI (app/api/) et front React (app/web/)
 docs/
   contexte.md                  challenge, cadre juridique et institutionnel, menace observée
   donnees.md                   inventaire des ressources fournies et des sources externes
