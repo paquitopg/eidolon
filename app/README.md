@@ -1,4 +1,12 @@
-# app/ : interface analyste (E02 à E06)
+# app/ : interface analyste
 
-**Vide tant que E02 n'est pas tranché** (Streamlit, ou FastAPI + front). Si FastAPI est retenu : `app/api/` et `app/web/`.
-**Règle :** l'interface lit `data/out/`, elle ne calcule rien.
+| | |
+|---|---|
+| **Tâches** | E02 (choix du front), E03 (file d'alertes), E04 (fiche domaine), E05, E06 (vues graphes) |
+| **Rôle** | Montrer les alertes à l'analyste et enregistrer sa revue (confirmer, écarter, indéterminé). |
+| **Lit** | `data/out/` |
+| **Écrit** | les décisions de revue |
+| **Règle** | L'interface lit, elle ne calcule rien. **Dossier vide tant que E02 n'est pas tranché** (Streamlit, ou FastAPI + front dans `app/api/` et `app/web/`). |
+
+
+Responsables et statuts : [TODO.md](../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../docs/architecture-repo.md).

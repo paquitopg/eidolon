@@ -7,7 +7,9 @@ Toutes les briques échangent ces trois objets, et seulement eux :
     Alert      la synthèse pour l'analyste : score, contribution de chaque indice, statut de revue
 
 SQUELETTE : les champs ne sont pas encore définis. C'est le livrable de T01.
-Ce fichier ne change que par une PR relue (tout le monde en dépend).
+En attendant T01, NE PAS ajouter de champs ici depuis une autre tâche : travailler avec
+un dictionnaire local dans son propre fichier, et le signaler.
+Une fois T01 livré, ce fichier ne change que par une PR relue (tout le monde en dépend).
 """
 from __future__ import annotations
 

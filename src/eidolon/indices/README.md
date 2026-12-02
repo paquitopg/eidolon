@@ -1,6 +1,12 @@
-# indices/ : B01 à B05
+# src/eidolon/indices/ : indices de détection
 
-**Un fichier = un indice = une personne.** Convention commune : [base.py](base.py).
+| | |
+|---|---|
+| **Tâches** | B01 à B05 |
+| **Rôle** | Chaque indice dit ce qu'il observe sur un candidat, avec une explication. |
+| **Lit** | des `Candidate` et les référentiels |
+| **Écrit** | des `Evidence` |
+| **Règle** | Un fichier = un indice = une personne. Convention commune : [base.py](base.py). Un indice ne lit jamais la vérité terrain. |
 
 | Fichier | Tâche |
 |---|---|
@@ -10,4 +16,5 @@
 | `contenu.py` | B04 contenu reformulé (D3lta) |
 | `visuel.py` | B05 ressemblance visuelle (bonus) |
 
-**Règle :** un indice ne lit jamais la vérité terrain (RRN, CopyCop, Portal Kombat).
+
+Responsables et statuts : [TODO.md](../../../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../../../docs/architecture-repo.md).

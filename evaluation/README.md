@@ -1,5 +1,12 @@
-# evaluation/ : C01 à C06
+# evaluation/ : évaluation
 
-**Rôle :** mesurer le produit : rappel sur RRN par catégorie (C03), alertes par jour (C04), revue manuelle (C05).
-**Lit :** `data/rrn_certificats.csv`, `data/crtsh/`, les sorties de `data/out/`.
-**Règle :** `evaluation/` importe `eidolon`, jamais l'inverse. C'est le seul endroit où la vérité terrain est lue.
+| | |
+|---|---|
+| **Tâches** | C01 à C06 |
+| **Rôle** | Mesurer le produit : catégories RRN (C01), couverture TLS (C02), rappel par catégorie (C03), alertes par jour (C04), revue manuelle (C05), comparaison des indices (C06). |
+| **Lit** | `data/rrn_certificats.csv`, `data/crtsh/`, `data/out/` |
+| **Écrit** | des chiffres et rapports reproductibles |
+| **Règle** | `evaluation/` importe `eidolon`, jamais l'inverse. C'est le seul endroit où la vérité terrain (RRN, CopyCop, Portal Kombat) est lue. Ne pas ajuster les seuils sur RRN. |
+
+
+Responsables et statuts : [TODO.md](../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../docs/architecture-repo.md).

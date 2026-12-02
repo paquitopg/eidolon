@@ -1,4 +1,12 @@
-# tests/fixtures/ : T01
+# tests/fixtures/ : jeux de test communs
 
-Petits jeux de données communs, **versionnés** : quelques dizaines de lignes en CSV ou JSONL (pas de parquet, ignoré par Git).
-Chacun développe et teste sa brique dessus sans attendre les autres. Jamais de données personnelles.
+| | |
+|---|---|
+| **Tâches** | T01 |
+| **Rôle** | Petits jeux de données partagés : chacun développe et teste sa brique dessus sans attendre les autres. |
+| **Lit** | — |
+| **Écrit** | quelques dizaines de lignes en CSV ou JSONL, versionnées |
+| **Règle** | Pas de parquet (ignoré par Git), jamais de données personnelles. |
+
+
+Responsables et statuts : [TODO.md](../../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../../docs/architecture-repo.md).

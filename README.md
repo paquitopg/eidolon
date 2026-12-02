@@ -134,7 +134,7 @@ Ce qui devrait parler à un jury institutionnel :
 
 ## Organisation du dépôt
 
-> **Pour contribuer :** [docs/architecture-repo.md](docs/architecture-repo.md) indique pour chaque tâche du [TODO](TODO.md) où écrire le code ; chaque dossier a un README de quelques lignes.
+> **Pour contribuer :** [docs/architecture-repo.md](docs/architecture-repo.md) est la carte du dépôt : pour chaque tâche du [TODO](TODO.md), où écrire ; pour chaque dossier, à quoi il sert. Chaque dossier a un README au même format (Tâches, Rôle, Lit, Écrit, Règle).
 
 ```
 README.md                      ce fichier
@@ -153,7 +153,7 @@ docs/
   data/lexicon-annotation-guide.md  guide d'annotation du lexique journalistique
   data/local-press-index.md    indice « commune + vocabulaire de presse » : interface et premiers résultats
   architecture.md              les deux étages, indices, sorties, choix techniques
-  architecture-repo.md         où va le code, qui écrit quoi, règles de contribution
+  architecture-repo.md         carte du dépôt : tâche → dossier, dossier → tâches, règles
   architecture-interactive.html  diagramme interactif des briques (publié sur GitHub Pages)
   index.md                     page d'accueil du site GitHub Pages
   rapport-municipales-2026.md  lecture du rapport VIGINUM : Vigiscore, campagne CopyCop, conséquences
