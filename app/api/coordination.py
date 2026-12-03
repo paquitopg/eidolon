@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from eidolon import config
+from . import donnees
 
 router = APIRouter()
 MAX_OCTETS = 5 * 1024 * 1024
@@ -29,7 +30,11 @@ def _lire(chemin):
 @router.get("/api/coordination")
 def graphe():
     # Vrai instantané calculé (démo) s'il existe, sinon l'exemple fictif par défaut.
-    brut = _lire(config.SORTIES / "coordination" / "graphe.json") or _lire(EXEMPLE_FICTIF)
+    d = donnees.charger()
+    alertes = {a.id_candidat.removeprefix("cand:"): a for a in donnees.alertes_courantes(d)
+               if a.provenance.nature == "fictif" and a.id_candidat in d.candidats
+               and (a.alerte or d.second_axe.get(a.id_alerte, {}).get("dossier") is True)}
+    brut = _lire(EXEMPLE_FICTIF) if d.origine == "fixtures" else _lire(config.SORTIES / "coordination" / "graphe.json")
     if brut is None:
         return {"statut": "non_disponible"}
     try:
@@ -44,8 +49,10 @@ def graphe():
             raise ValueError()
         if any(e["source"] not in ids or e["target"] not in ids for e in edges):
             raise ValueError()
+        if not ids.issubset(alertes):
+            return {"statut": "non_disponible", "raison": "Instantané incompatible avec la file courante."}
         # Ne pas exposer les textes, URL ou événements bruts.
-        return {"statut": g["statut"], "provenance": "fictif",
+        return {"statut": g["statut"], "provenance": "fictif", "origine": d.origine, "domaines_signales": len(alertes),
                 "nodes": [{k: n.get(k) for k in ("id", "community", "statut")} for n in nodes],
                 "edges": [{k: e.get(k) for k in ("source", "target", "weight", "contenus_synchronises",
                           "delai_moyen_secondes", "p_value_ajustee")} for e in edges],
