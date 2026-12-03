@@ -114,3 +114,27 @@ def test_redirection_vers_adresse_privee_refusee(monkeypatch):
         contenu._Redirection().redirect_request(None, None, 302, "", {}, "http://interne-fictif.fr/")
     with pytest.raises(ValueError, match="refusée"):
         contenu.telecharger("file:///etc/passwd")
+
+
+def test_connexion_se_connecte_a_l_ip_verifiee(monkeypatch):
+    """Garde anti-rebinding : connect() se connecte à l'IP résolue et vérifiée dans le même appel,
+    jamais en re-résolvant le nom (la fenêtre entre vérification et connexion est fermée)."""
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(None, None, None, "", ("93.184.216.34", 443))])
+    cibles = []
+
+    def faux_connect(addr, *a, **k):
+        cibles.append(addr)
+        return object()
+
+    monkeypatch.setattr(socket, "create_connection", faux_connect)
+    c = contenu._ConnexionVerifiee("exemple-fictif.fr", 443)
+    monkeypatch.setattr(c._context, "wrap_socket", lambda s, **k: s)  # pas de vrai TLS en test
+    c.connect()
+    assert cibles == [("93.184.216.34", 443)]  # connecté à l'IP vérifiée
+
+
+def test_connexion_refuse_une_ip_privee_dans_connect(monkeypatch):
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(None, None, None, "", ("169.254.169.254", 443))])
+    c = contenu._ConnexionVerifiee("exemple-fictif.fr", 443)
+    with pytest.raises(ValueError, match="non publique"):
+        c.connect()
