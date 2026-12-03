@@ -12,7 +12,7 @@ import pytest
 DEMO = Path(__file__).parent / "fixtures" / "demo"
 GRAPHE = DEMO / "graphe_coordination_fictif.json"
 CORPUS = DEMO / "coordination_fictif.json"
-TEMOIN = "brest-quotidien-independant.fr"
+TEMOIN = "presse-a-fictif.fr"
 
 
 def _graphe():
