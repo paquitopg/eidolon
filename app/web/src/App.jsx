@@ -1,78 +1,126 @@
-// Interface analyste : file d'alertes (E03) et fiche domaine (E04).
-// Vocabulaire : « indice », « piste ». Jamais « faux média » ni « verdict ».
-// La fiche ouverte est dans l'adresse (#/alerte/<id>) : bouton Retour du navigateur et lien partageable.
-import { useEffect, useState } from 'react'
+// Interface analyste : vue d'ensemble, file d'alertes (E03), fiche domaine (E04, E05), investigations et
+// coordination (E06), sources, méthodologie. Vocabulaire : « indice », « piste ». Jamais « faux média » ni « verdict ».
+// Routage par l'adresse (hash) : bouton Retour du navigateur et liens partageables.
+//   #/                  vue d'ensemble (accueil)        #/file            file d'alertes
+//   #/alerte/<id>       fiche d'un domaine               #/coordination    graphe de coordination E06
+//   #/investigations    investigations (dont E06)        #/sources, #/methodologie
+import { useCallback, useEffect, useState } from 'react'
+import { lireSante } from './api.js'
+import Coque from './Coque.jsx'
 import File, { FILTRES_INITIAUX } from './File.jsx'
 import Fiche from './Fiche.jsx'
-import Coordination from './Coordination.jsx'
+import VueEnsemble from './VueEnsemble.jsx'
+import Investigations from './Investigations.jsx'
+import Sources from './Sources.jsx'
+import Methodologie from './Methodologie.jsx'
 
 const PREFIXE = '#/alerte/'
+const PAGES = ['file', 'investigations', 'coordination', 'sources', 'methodologie']
 
-function alerteDansAdresse() {
+function lireRoute() {
   const h = window.location.hash
-  if (!h.startsWith(PREFIXE)) return null
-  try {
-    return decodeURIComponent(h.slice(PREFIXE.length)) || null
-  } catch {
-    return null // adresse mal formée : on revient à la file
+  if (h.startsWith(PREFIXE)) {
+    try {
+      const id = decodeURIComponent(h.slice(PREFIXE.length))
+      if (id) return { page: 'fiche', id }
+    } catch { /* adresse mal formée : on revient à la file */ }
+    return { page: 'file', id: null }
   }
+  const p = h.replace(/^#\/?/, '')
+  return { page: PAGES.includes(p) ? p : 'vue', id: null }
+}
+
+function auteurMemorise() {
+  try { return localStorage.getItem('eidolon.auteur') ?? '' } catch { return '' }
 }
 
 export default function App() {
-  const [coordination, setCoordination] = useState(() => window.location.hash === '#/coordination')
-  const [ouverte, setOuverte] = useState(alerteDansAdresse)
+  const [route, setRoute] = useState(lireRoute)
   // Les filtres vivent ici pour être retrouvés intacts en revenant de la fiche.
   const [filtres, setFiltres] = useState(FILTRES_INITIAUX)
+  const [saisie, setSaisie] = useState('')
+  const [sante, setSante] = useState(null)
+  const [santeErr, setSanteErr] = useState(null)
+  const [analyste, setAnalyste] = useState(auteurMemorise)
   // Ids de la page de file actuellement chargée, dans leur ordre d'affichage, et la pagination
-  // qui va avec : sert au précédent/suivant de la fiche, sans refaire d'appel à l'API. Reste à
-  // sa valeur initiale si on arrive directement sur une fiche par son adresse (jamais passé par
-  // la file) : précédent/suivant sont alors désactivés, avec un message qui l'explique.
+  // qui va avec : sert au précédent/suivant de la fiche, sans refaire d'appel à l'API. Reste vide si
+  // on arrive directement sur une fiche par son adresse : précédent/suivant sont alors désactivés.
   const [idsPage, setIdsPage] = useState([])
   const [pageInfo, setPageInfo] = useState({ page: null, pages: null })
 
   useEffect(() => {
-    const suivre = () => { setOuverte(alerteDansAdresse()); setCoordination(window.location.hash === '#/coordination') }
+    const suivre = () => {
+      setRoute((avant) => {
+        const r = lireRoute()
+        if (r.page !== avant.page || r.id !== avant.id) window.scrollTo(0, 0)
+        return r
+      })
+    }
     window.addEventListener('hashchange', suivre)
     return () => window.removeEventListener('hashchange', suivre)
   }, [])
 
-  const ouvrir = (id) => { window.location.hash = PREFIXE + encodeURIComponent(id) }
-  const fermer = () => { window.location.hash = '' }
+  const chargerSante = useCallback(() => {
+    const c = new AbortController()
+    lireSante(c.signal).then((s) => { setSante(s); setSanteErr(null) }, (e) => { if (e.name !== 'AbortError') setSanteErr(e.message) })
+    return () => c.abort()
+  }, [])
+  useEffect(chargerSante, [chargerSante])
 
-  const chargerPage = (ids, info) => { setIdsPage(ids); setPageInfo(info) }
+  // La recherche tapée (en-tête ou file) ne part qu'une fois la saisie terminée, et ramène à la page 1.
+  useEffect(() => {
+    const t = setTimeout(() => setFiltres((f) => (saisie === f.recherche ? f : { ...f, recherche: saisie, page: 1 })), 300)
+    return () => clearTimeout(t)
+  }, [saisie])
 
-  const position = idsPage.indexOf(ouverte)
+  const aller = (h) => { window.location.hash = h }
+  const ouvrir = (id) => aller(PREFIXE + encodeURIComponent(id))
+  // Ouvre la file avec un jeu de filtres précis (raccourcis de la vue d'ensemble).
+  const fileAvec = (patch) => { setSaisie(''); setFiltres({ ...FILTRES_INITIAUX, ...patch }); aller('#/file') }
+  const chercher = () => { setFiltres((f) => ({ ...f, recherche: saisie, page: 1 })); if (route.page !== 'file') aller('#/file') }
+  const reinitialiser = () => { setSaisie(''); setFiltres(FILTRES_INITIAUX) }
+
+  const position = idsPage.indexOf(route.id)
   const idPrecedent = position > 0 ? idsPage[position - 1] : null
   const idSuivant = position >= 0 && position < idsPage.length - 1 ? idsPage[position + 1] : null
+  const navFiche = {
+    idPrecedent, idSuivant,
+    position: position >= 0 ? `${position + 1} / ${idsPage.length} sur cette page de la file` : 'Hors du contexte de la file',
+    titrePrecedent: idPrecedent ? 'Alerte précédente de la file'
+      : position === -1 ? 'Ouvrir la fiche depuis la file pour naviguer entre les alertes.'
+      : pageInfo.page > 1 ? 'Première alerte de cette page de la file : revenir à la file pour voir la page précédente.'
+      : 'Première alerte de la file.',
+    titreSuivant: idSuivant ? 'Alerte suivante de la file'
+      : position === -1 ? 'Ouvrir la fiche depuis la file pour naviguer entre les alertes.'
+      : pageInfo.pages && pageInfo.page < pageInfo.pages ? 'Dernière alerte de cette page de la file : revenir à la file pour voir la page suivante.'
+      : 'Dernière alerte de la file.',
+  }
 
-  const titrePrecedent = idPrecedent ? undefined
-    : position === -1 ? "Revenir à la file pour naviguer entre les alertes."
-    : pageInfo.page > 1 ? "Première alerte de cette page de la file : revenir à la file pour voir la page précédente."
-    : 'Première alerte de la file.'
-  const titreSuivant = idSuivant ? undefined
-    : position === -1 ? "Revenir à la file pour naviguer entre les alertes."
-    : pageInfo.pages && pageInfo.page < pageInfo.pages
-      ? "Dernière alerte de cette page de la file : revenir à la file pour voir la page suivante."
-      : 'Dernière alerte de la file.'
+  let contenu
+  if (route.page === 'fiche') {
+    contenu = (
+      <Fiche key={route.id} id={route.id} nav={navFiche} onNaviguer={ouvrir}
+        onRevue={(auteur) => setAnalyste(auteur)} />
+    )
+  } else if (route.page === 'file') {
+    contenu = (
+      <File filtres={filtres} setFiltres={setFiltres} saisie={saisie} setSaisie={setSaisie} reinitialiser={reinitialiser}
+        onOuvrir={ouvrir} onPageChargee={(ids, info) => { setIdsPage(ids); setPageInfo(info) }} />
+    )
+  } else if (route.page === 'investigations' || route.page === 'coordination') {
+    contenu = <Investigations focusCoordination={route.page === 'coordination'} />
+  } else if (route.page === 'sources') {
+    contenu = <Sources />
+  } else if (route.page === 'methodologie') {
+    contenu = <Methodologie />
+  } else {
+    contenu = <VueEnsemble sante={sante} santeErr={santeErr} onOuvrir={ouvrir} fileAvec={fileAvec} reessayerSante={chargerSante} />
+  }
 
   return (
-    <main>
-      <h1>Eidolon <small>file d'alertes, domaines à examiner</small></h1>
-      {!coordination && !ouverte && <button onClick={() => { window.location.hash = '#/coordination' }}>Graphe de coordination</button>}
-      {coordination ? <Coordination onRetour={fermer} /> : ouverte
-        ? (
-          <Fiche
-            key={ouverte}
-            id={ouverte}
-            onRetour={fermer}
-            idPrecedent={idPrecedent}
-            idSuivant={idSuivant}
-            titrePrecedent={titrePrecedent}
-            titreSuivant={titreSuivant}
-            onNaviguer={ouvrir}
-          />
-        )
-        : <File filtres={filtres} setFiltres={setFiltres} onOuvrir={ouvrir} onPageChargee={chargerPage} />}
-    </main>
+    <Coque page={route.page} sante={sante} santeErr={santeErr} analyste={analyste}
+      saisie={saisie} onSaisie={setSaisie} onChercher={chercher}>
+      {contenu}
+    </Coque>
   )
 }
