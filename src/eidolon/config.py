@@ -6,6 +6,7 @@ s3://paquitop/eidolon/ dans data/, à l'emplacement où les scripts les produise
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
@@ -20,8 +21,8 @@ RRN_CERTIFICATS = DATA / "rrn_certificats.csv"    # idem ; vérité terrain : ev
 PROCESSED = DATA / "processed"                    # scripts/02_build_cppap.py, 11_build_geo_names.py
 PSL = DATA / "reference" / "psl"                  # scripts/01_acquire_cppap.py (un dossier par commit)
 
-# Sorties du produit, écrites par src/eidolon/pipeline.py
-SORTIES = DATA / "out"
+# Sorties du produit, écrites par src/eidolon/pipeline.py. EIDOLON_SORTIES les déplace (démo : data/demo/out).
+SORTIES = Path(os.environ.get("EIDOLON_SORTIES") or DATA / "out")
 # Un fichier par jour d'observation : <dossier>/AAAA-MM-JJ.jsonl.gz (format : le contrat T01)
 SORTIES_CANDIDATS = SORTIES / "candidates"
 SORTIES_EVIDENCE = SORTIES / "evidence"

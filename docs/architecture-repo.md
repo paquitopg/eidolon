@@ -159,7 +159,7 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | T01 contrat et fixtures | `src/eidolon/contract.py`, `src/eidolon/indices/base.py`, `tests/fixtures/` | T |
 | T02 chaîne de bout en bout | `src/eidolon/pipeline.py` | T |
 | T03 tests d'intégration | `tests/` | M |
-| T04 démo hors ligne | `src/eidolon/pipeline.py` (mode rejeu), `Makefile` | M |
+| T04 démo hors ligne | `scripts/demo.py`, `src/eidolon/pipeline.py` (options de rejeu), `Makefile`, [demo.md](demo.md) | M |
 | T05 déploiement | `Dockerfile`, `docker-compose.yml` (reportés, voir plus bas) | T |
 
 ## Je suis dans un dossier → à quoi il sert ?
@@ -220,6 +220,6 @@ Sous WSL ou Debian, si `make installer` échoue sur `ensurepip`, installer `pyth
 
 | Quoi | Pourquoi | Quand |
 |---|---|---|
-| Dockerfile, docker-compose (T05) | Rien à lancer tant que T02 ne tourne pas ; l'image dépend du choix du front et des dépendances lourdes (D3lta, Playwright) | Quand T02 tourne et E02 est tranché, avant la démo hors ligne (T04) |
+| Dockerfile, docker-compose (T05) | Rien à lancer tant que T02 ne tourne pas ; l'image dépend du choix du front et des dépendances lourdes (D3lta, Playwright) | Quand T02 tourne et E02 est tranché ; la démo hors ligne (T04) s'en passe |
 | `uv` et `uv.lock` | Décision séparée : `requirements*.txt` et `.venv` restent la référence | À décider en équipe |
 | Déplacer `cppap_lib` dans `src/` | Casserait les scripts, les tests et les liens de la doc | Plus tard, par sa responsable, ou jamais |

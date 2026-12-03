@@ -94,4 +94,4 @@ Uniquement à partir d'un **domaine signalé** par l'étage 1 (ou d'une liste fo
 | Graphe | `networkx` ou `igraph` | — |
 | Export | `stix2` (OASIS) | Vérifier l'import dans une instance OpenCTI de test |
 | Interface | Streamlit (rapide) ou FastAPI + front léger | À trancher selon l'équipe (E02) |
-| Déploiement | Docker Compose | Reporté jusqu'à ce que la chaîne T02 tourne ; nécessaire pour la démo hors ligne (T04) |
+| Déploiement | Docker Compose | Reporté (T05) ; la démo hors ligne (T04) tourne sans, sur le service Onyxia qui l'a préparée ([demo.md](demo.md)) |
