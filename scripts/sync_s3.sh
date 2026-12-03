@@ -32,7 +32,13 @@ while true; do
   fi
   python3 scripts/archiver_rss.py > /dev/null || echo "ÉCHEC archive RSS"
   if [ -d data/rss ]; then
-    aws s3 sync data/rss "$PRIVE/rss" $S3 --only-show-errors --delete --exclude "*.tmp" || echo "ÉCHEC sync rss"
+    # `--delete` (purge 7 jours, miroir exact) SEULEMENT sur le collecteur désigné, qui accumule la
+    # fenêtre de 7 jours. Ailleurs, archiver_rss.py n'écrit que le jour courant : un miroir --delete
+    # effacerait les 6 jours précédents du S3 privé (dont dépend make demo-preparer). Par défaut :
+    # envoi seul, jamais d'effacement. Le collecteur exporte EIDOLON_RSS_COLLECTEUR=1.
+    PURGE_RSS=""
+    [ "${EIDOLON_RSS_COLLECTEUR:-}" = "1" ] && PURGE_RSS="--delete"
+    aws s3 sync data/rss "$PRIVE/rss" $S3 --only-show-errors $PURGE_RSS --exclude "*.tmp" || echo "ÉCHEC sync rss"
   fi
   if [ -d data/crtsh ]; then
     aws s3 sync data/crtsh "$DEST/crtsh" $S3 --only-show-errors --exclude "*.tmp" || echo "ÉCHEC sync crtsh"
