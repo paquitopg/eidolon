@@ -7,7 +7,7 @@ jamais le S3 public : flux bruts et contenu de vrais médias, voir docs/conformi
     jeu_complet.csv       une ligne par domaine : étiquette, partie, valeurs des indices, mesures de contenu
     pages.jsonl           une ligne par page archivée : titres et texte (pour travailler sur le contenu lui-même)
     LISEZMOI.md           colonnes, découpage, règles et limites
-L'archive ajoute le protocole (docs/evaluation-protocole.md) et le fichier d'annotation C05 (annotation_c05/).
+L'archive ajoute le protocole (docs/evaluation-protocole.md). Le choix de ce qui est annoté (C05) est laissé à Data science.
 """
 from __future__ import annotations
 
@@ -36,8 +36,8 @@ hackathon (D05).
 - `jeu_complet.csv` : {n} domaines, une ligne par domaine.
 - `pages.jsonl` : {p} pages archivées (Wayback Machine), une ligne par page, avec titres d'articles et texte.
 - `protocole_evaluation.md` : le protocole (règles, registre des fuites, mesures, ce qu'on annonce).
-- `annotation_c05/` : les 200 domaines ordinaires signalés à annoter (`a_annoter.xlsx` avec consignes et listes
-  déroulantes ; `a_annoter.csv` ; `consignes.txt`). Pas encore annotés.
+- Annotation (C05) : à choisir par Data science. `etiquette` = 0 hors CPPAP veut dire « non vérifié » ;
+  `signale_naissance` et les valeurs des indices permettent de choisir quoi faire annoter.
 
 ## Colonnes de jeu_complet.csv
 | Colonne | Sens |
@@ -148,10 +148,6 @@ def main() -> None:
         for f in ("jeu_complet.csv", "pages.jsonl", "LISEZMOI.md"):
             z.write(SORTIE / f, f"jeu_eidolon/{f}")
         z.write(RACINE / "docs" / "evaluation-protocole.md", "jeu_eidolon/protocole_evaluation.md")
-        annot = EVAL / "annotation"  # C05 : fichier à annoter (sans la clé, inutile : le domaine y figure déjà)
-        for f in ("a_annoter.xlsx", "a_annoter.csv", "consignes.txt"):
-            if (annot / f).exists():
-                z.write(annot / f, f"jeu_eidolon/annotation_c05/{f}")
     print(f"{len(lignes)} domaines, {n_pages} pages → {SORTIE}/ ; archive : {EVAL / 'livraison.zip'} "
           f"({(EVAL / 'livraison.zip').stat().st_size / 1e6:.1f} Mo)")
     print(origines)
