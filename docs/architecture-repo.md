@@ -98,6 +98,7 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | A06 médias étrangers imités | `src/eidolon/reference/medias_etrangers.csv` | NT |
 | A07 normalisation des entrées | `src/eidolon/sources/` | T |
 | A08 corpus RSS | liste : `src/eidolon/reference/flux_rss.csv` (NT) ; archivage : nouveau script dans `scripts/` (T) | M |
+| A09 référentiel visuel (logos, favicons) pour B05 | collecte et paquets : `scripts/50_collect_logos.py`, `51_build_b05_package.py`, `scripts/logos_lib/` ; chargeur : `src/eidolon/reference/logos.py` ; `make logos` ([doc](data/logos.md)) | T |
 
 ### B — Indices de détection
 | Tâche | Où | Profil |
@@ -167,9 +168,10 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 |---|---|---|
 | [scripts/](../scripts/) | A01 à A04 | collecte et construction des référentiels (existant, ne rien déplacer) |
 | [scripts/cppap_lib/](../scripts/cppap_lib/) | A02, B02 | bibliothèque partagée : PSL, URL, noms de lieux, indice commune + presse |
+| [scripts/logos_lib/](../scripts/logos_lib/) | A09 | référentiel visuel : collecte, contrôle qualité, paquets B05 (aucune comparaison visuelle) |
 | [src/eidolon/](../src/eidolon/) | T01, T02 | le produit |
 | [src/eidolon/sources/](../src/eidolon/sources/) | A07 | entrées brutes → `Candidate` |
-| [src/eidolon/reference/](../src/eidolon/reference/) | A05, A06, A08 | ce qui est légitime ; CSV à remplir |
+| [src/eidolon/reference/](../src/eidolon/reference/) | A05, A06, A08, A09 | ce qui est légitime ; CSV à remplir ; chargeur des logos (`logos.py`) |
 | [src/eidolon/indices/](../src/eidolon/indices/) | B01 à B05 | un fichier par indice → `Evidence` |
 | [src/eidolon/score/](../src/eidolon/score/) | B06, B07 | `Evidence` → `Alert` |
 | [src/eidolon/export/](../src/eidolon/export/) | E07, E08 | STIX 2.1 et DISARM-FR |
