@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import Coordination from './Coordination.jsx'
 
-export default function Investigations({ focusCoordination }) {
+export default function Investigations({ focusCoordination, origine }) {
   useEffect(() => {
     if (focusCoordination) document.getElementById('coordination')?.scrollIntoView({ block: 'start' })
   }, [focusCoordination])
@@ -30,7 +30,7 @@ export default function Investigations({ focusCoordination }) {
           <a href="#/coordination" style={{ fontWeight: 600, fontSize: 13.5 }}>Voir le graphe de coordination</a>
         </div>
       </div>
-      <Coordination />
+      <Coordination origine={origine} />
       <div className="panneau-tirets" style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span className="surtitre">Extension future · backend requis</span>
         <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--texte-2)' }}>Graphe d’infrastructure global</span>

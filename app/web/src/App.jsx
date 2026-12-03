@@ -108,7 +108,7 @@ export default function App() {
         onOuvrir={ouvrir} onPageChargee={(ids, info) => { setIdsPage(ids); setPageInfo(info) }} />
     )
   } else if (route.page === 'investigations' || route.page === 'coordination') {
-    contenu = <Investigations focusCoordination={route.page === 'coordination'} />
+    contenu = <Investigations focusCoordination={route.page === 'coordination'} origine={sante?.origine} />
   } else if (route.page === 'sources') {
     contenu = <Sources />
   } else if (route.page === 'methodologie') {
