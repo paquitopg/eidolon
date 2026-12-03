@@ -36,7 +36,8 @@ siamois ou le navigateur manquent, ou si la page est injoignable, refuse l'accè
 
 Conformité (docs/conformite-cnil.md, F02) : aucune capture n'est conservée ni diffusée ; l'Evidence ne
 garde que des nombres (similarités, distances) et le texte lu dans les logos. L'OCR Mistral envoie l'image
-des zones de logo à un tiers : désactivé tant que MISTRAL_API_KEY n'est pas fournie, et à valider avec F02 avant usage réel.
+des zones de logo à un tiers : désactivé tant que ni VERTEX_PROJET (Vertex AI, région UE) ni MISTRAL_API_KEY
+ne sont fournis, et à valider avec F02 avant usage réel.
 
     python -m eidolon.indices.visuel --telecharger-poids   # une fois : poids du modèle siamois (~190 Mo)
 
@@ -416,43 +417,103 @@ def nom_correspond(nom: str, domaine: str, texte: str) -> bool | None:
     return any(m in colle or any(fuzz.ratio(m, t) >= RESSEMBLANCE_NOM for t in mots_texte) for m in marque)
 
 
+def _contexte_ssl():
+    """Certificats de certifi s'il est installé (le Python de python.org sur macOS n'en a pas par défaut)."""
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
 class OcrMistral:
     """Client minimal de l'API OCR de Mistral (POST /v1/ocr), bibliothèque standard seulement.
 
     Envoie une image PNG en data URI, renvoie le texte reconnu (markdown de chaque page, sans les
-    références d'images). Pas encore essayé contre l'API réelle : aucune clé fournie.
+    références d'images).
     """
 
     URL = "https://api.mistral.ai/v1/ocr"
     MODELE = "mistral-ocr-latest"
 
-    def __init__(self, cle: str, modele: str = MODELE, timeout: float = 30):
-        self.cle, self.modele, self.timeout = cle, modele, timeout
+    def __init__(self, cle: str, modele: str | None = None, timeout: float = 30):
+        self.cle, self.modele, self.timeout = cle, modele or self.MODELE, timeout
+        self.url = self.URL
+
+    def entetes(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.cle}", "Content-Type": "application/json",
+                "Accept": "application/json"}
 
     def requete(self, png: bytes) -> urllib.request.Request:
         corps = {"model": self.modele,
                  "document": {"type": "image_url",
                               "image_url": "data:image/png;base64," + base64.b64encode(png).decode()}}
-        return urllib.request.Request(self.URL, data=json.dumps(corps).encode(), method="POST", headers={
-            "Authorization": f"Bearer {self.cle}", "Content-Type": "application/json", "Accept": "application/json"})
+        return urllib.request.Request(self.url, data=json.dumps(corps).encode(), method="POST",
+                                      headers=self.entetes())
 
     def lire(self, png: bytes) -> str:
-        with urllib.request.urlopen(self.requete(png), timeout=self.timeout) as r:
+        with urllib.request.urlopen(self.requete(png), timeout=self.timeout, context=_contexte_ssl()) as r:
             reponse = json.load(r)
         texte = "\n".join(p.get("markdown", "") for p in reponse.get("pages", []))
         return re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", texte)   # retire ![img-0.jpeg](img-0.jpeg)
 
 
-def cle_mistral(fichier_env: Path = config.RACINE / ".env") -> str | None:
-    """MISTRAL_API_KEY : variable d'environnement, sinon ligne MISTRAL_API_KEY=… du .env (jamais versionné)."""
-    if os.environ.get("MISTRAL_API_KEY"):
-        return os.environ["MISTRAL_API_KEY"]
+def jeton_gcloud(compte: str | None = None) -> str:
+    """Jeton d'accès Google du compte connecté à gcloud (gcloud auth login), valable une heure."""
+    import subprocess
+    commande = ["gcloud", "auth", "print-access-token"] + ([f"--account={compte}"] if compte else [])
+    return subprocess.run(commande, capture_output=True, text=True, check=True, timeout=30).stdout.strip()
+
+
+class OcrMistralVertex(OcrMistral):
+    """Le même OCR Mistral, servi par Vertex AI (Model Garden de Google Cloud) : pas de clé Mistral, le jeton
+    vient du compte Google. Le modèle doit être activé dans le Model Garden du projet. Région européenne par
+    défaut : les images restent dans l'UE."""
+
+    MODELE = "mistral-ocr-2505"
+
+    def __init__(self, projet: str, region: str = "europe-west4", compte: str | None = None,
+                 modele: str | None = None, timeout: float = 30, jeton: Callable[[], str] | None = None):
+        super().__init__(cle="", modele=modele, timeout=timeout)
+        self.url = (f"https://{region}-aiplatform.googleapis.com/v1/projects/{projet}/locations/{region}"
+                    f"/publishers/mistralai/models/{self.modele}:rawPredict")
+        self._jeton = jeton or (lambda: jeton_gcloud(compte))
+        self._valeur, self._expire = "", 0.0
+
+    def entetes(self) -> dict[str, str]:
+        import time
+        if time.monotonic() >= self._expire:                       # renouvelé toutes les 50 min
+            self._valeur, self._expire = self._jeton(), time.monotonic() + 3000
+        return {**super().entetes(), "Authorization": f"Bearer {self._valeur}"}
+
+
+def variable_env(nom: str, fichier_env: Path = config.RACINE / ".env") -> str | None:
+    """Variable d'environnement, sinon ligne NOM=… du .env (jamais versionné)."""
+    if os.environ.get(nom):
+        return os.environ[nom]
     if fichier_env.exists():
         for ligne in fichier_env.read_text(encoding="utf-8").splitlines():
             cle, _, valeur = ligne.strip().partition("=")
-            if cle.strip() == "MISTRAL_API_KEY" and valeur.strip():
+            if cle.strip() == nom and valeur.strip():
                 return valeur.strip().strip("'\"")
     return None
+
+
+def cle_mistral(fichier_env: Path = config.RACINE / ".env") -> str | None:
+    """MISTRAL_API_KEY : variable d'environnement, sinon ligne MISTRAL_API_KEY=… du .env."""
+    return variable_env("MISTRAL_API_KEY", fichier_env)
+
+
+def ocr_depuis_env(fichier_env: Path = config.RACINE / ".env") -> OcrMistral | None:
+    """OCR Mistral selon le .env : Vertex AI si VERTEX_PROJET est donné (avec VERTEX_REGION et VERTEX_COMPTE
+    facultatifs), sinon l'API de Mistral si MISTRAL_API_KEY l'est, sinon pas d'OCR."""
+    projet = variable_env("VERTEX_PROJET", fichier_env)
+    if projet:
+        return OcrMistralVertex(projet, region=variable_env("VERTEX_REGION", fichier_env) or "europe-west4",
+                                compte=variable_env("VERTEX_COMPTE", fichier_env))
+    cle = cle_mistral(fichier_env)
+    return OcrMistral(cle) if cle else None
 
 
 def png(image: np.ndarray) -> bytes:
@@ -753,13 +814,12 @@ class Contexte:
 
 
 def construire_contexte(dossier: Path = LOGOS, siamois: bool = True, ocr: bool = True) -> Contexte:
-    """Banque de logos, modèle siamois si ses poids sont présents (sinon None), OCR si une clé est fournie."""
+    """Banque de logos, modèle siamois si ses poids sont présents (sinon None), OCR selon le .env (ocr_depuis_env)."""
     encodeur = None
     if siamois and POIDS_SIAMOIS.exists():
         encodeur = EncodeurSiamois()
-    cle = cle_mistral() if ocr else None
     return Contexte(banque=charger_banque(dossier, encodeur=encodeur), encodeur=encodeur,
-                    ocr=OcrMistral(cle) if cle else None)
+                    ocr=ocr_depuis_env() if ocr else None)
 
 
 def fond_sombre(zone: np.ndarray) -> bool:

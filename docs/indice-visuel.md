@@ -161,7 +161,7 @@ Banque : paquet public A09 `logo-ref-0.2.0_20261203T101500Z` (190 logos raster, 
 
 1. **Banque de logos des médias** (A09, Rose) : branchée. Restent le paquet restreint (après validation F02), le rendu des SVG en bac à sable et les variantes anciennes des logos refaits.
 2. **Calibrage** sur des paires construites avec la banque, selon le protocole de Phishpedia : taux de bonne marque identifiée, précision, rappel. Positifs : logo contre ses variantes et ses copies retouchées. Négatifs : logos d'autres médias, surtout ceux de même style. Les domaines RRN ne servent qu'à la mesure, dans `evaluation/`.
-3. **OCR Mistral** : `MISTRAL_API_KEY=…` dans `.env` (ignoré par Git), puis un essai réel sur des logos de presse (titres stylisés, gothique du Monde). **À valider avec F02 avant tout usage réel** : l'image des zones de logo part chez un tiers (sous-traitant, à inscrire au registre).
+3. **OCR Mistral** : branché sur Vertex AI (voir « OCR Mistral » ci-dessous), reste un essai réel sur des logos de presse (titres stylisés, gothique du Monde). **À valider avec F02 avant tout usage réel** : l'image des zones de logo part chez un tiers (Google, sous-traitant, à inscrire au registre).
 4. **Branchement T02** : `contexte["visuel"] = visuel.construire_contexte()` et, si possible, `contexte["cibles"]` construit à partir des `cible` des Evidence de B01.
 5. **Score B06** : `visuel` « absent » compte pour 0 et ferait baisser le score des sites sans logo imité. Décider s'il passe en indice d'appoint (comme `infra`) tant que la banque est incomplète.
 
@@ -175,9 +175,27 @@ Banque : paquet public A09 `logo-ref-0.2.0_20261203T101500Z` (190 logos raster, 
 
 ```python
 from eidolon.indices import visuel
-ctx = visuel.construire_contexte()   # banque data/reference/logos/ (cache), modèle siamois, OCR si MISTRAL_API_KEY
+ctx = visuel.construire_contexte()   # banque data/reference/logos/ (cache), modèle siamois, OCR selon le .env
 evidences = visuel.evaluer_lot(candidats, {"visuel": ctx, "calcule_le": "2026-12-03T10:00:00Z"})
 ```
+
+### OCR Mistral
+
+Sans configuration, pas d'OCR : les paires entre 0,87 et 0,95 sont gardées sans vérification du nom.
+
+**Par Vertex AI (Google Cloud), sans clé API.** Le jeton vient du compte connecté à `gcloud`.
+
+1. Dans le projet GCP : activer l'API Vertex AI (`gcloud services enable aiplatform.googleapis.com --project=<projet>`), puis activer **Mistral OCR (25.05)** dans le Model Garden de la console (bouton « Activer », conditions de la Marketplace, facturé à la page).
+2. Se connecter : `gcloud auth login` avec un compte qui a le rôle `roles/aiplatform.user` sur le projet.
+3. Dans `.env` (ignoré par Git ; ce ne sont pas des secrets) :
+
+```bash
+VERTEX_PROJET=<projet>
+VERTEX_REGION=europe-west4        # défaut ; région UE, les images restent dans l'UE
+VERTEX_COMPTE=<compte gcloud>     # facultatif, si ce n'est pas le compte actif de gcloud
+```
+
+**Par l'API de Mistral.** `MISTRAL_API_KEY=…` dans `.env`. Si `VERTEX_PROJET` est présent, il l'emporte.
 
 ## Conformité (F02)
 

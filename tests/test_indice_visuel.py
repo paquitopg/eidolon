@@ -624,7 +624,8 @@ def test_reponse_mistral_lue(monkeypatch):
         def __exit__(self, *a):
             return False
     corps = {"pages": [{"index": 0, "markdown": "# Gazette Fictive ![img-0.jpeg](img-0.jpeg)"}]}
-    monkeypatch.setattr(visuel.urllib.request, "urlopen", lambda req, timeout: Reponse(json.dumps(corps).encode()))
+    monkeypatch.setattr(visuel.urllib.request, "urlopen",
+                        lambda req, timeout, context=None: Reponse(json.dumps(corps).encode()))
     assert visuel.OcrMistral("k").lire(b"png").strip() == "# Gazette Fictive"
 
 
@@ -690,3 +691,27 @@ def test_une_panne_de_l_ocr_garde_la_paire_sans_arreter_le_lot(banque):
     e = evaluer(banque, capture, encodeur=StyleEncodeur(0.93), ocr=OcrEnPanne())
     assert (e.statut, e.cible) == ("calculé", "dom:gazette-fictive.fr")   # comme sans OCR
     assert e.details["erreurs_ocr"] == {0: "TimeoutError"}
+
+
+def test_requete_vertex_bien_formee():
+    appels = []
+    ocr = visuel.OcrMistralVertex("projet-fictif", jeton=lambda: appels.append(1) or "jeton-factice")
+    req = ocr.requete(b"\x89PNGfaux")
+    ocr.requete(b"\x89PNGfaux")
+    assert req.full_url == ("https://europe-west4-aiplatform.googleapis.com/v1/projects/projet-fictif/locations/"
+                            "europe-west4/publishers/mistralai/models/mistral-ocr-2505:rawPredict")
+    assert req.get_header("Authorization") == "Bearer jeton-factice"
+    assert json.loads(req.data)["model"] == "mistral-ocr-2505"
+    assert len(appels) == 1                                   # jeton gardé, pas redemandé à chaque image
+
+
+def test_ocr_depuis_env(tmp_path, monkeypatch):
+    for v in ("MISTRAL_API_KEY", "VERTEX_PROJET", "VERTEX_REGION", "VERTEX_COMPTE"):
+        monkeypatch.delenv(v, raising=False)
+    env = tmp_path / ".env"
+    assert visuel.ocr_depuis_env(env) is None
+    env.write_text("MISTRAL_API_KEY=abc\n", encoding="utf-8")
+    assert type(visuel.ocr_depuis_env(env)) is visuel.OcrMistral
+    env.write_text("MISTRAL_API_KEY=abc\nVERTEX_PROJET=projet-fictif\nVERTEX_REGION=us-central1\n", encoding="utf-8")
+    ocr = visuel.ocr_depuis_env(env)
+    assert isinstance(ocr, visuel.OcrMistralVertex) and "us-central1" in ocr.url
