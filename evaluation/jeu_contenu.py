@@ -64,13 +64,14 @@ def texte_complet(p: dict) -> str:
 
 def mesures() -> dict[str, dict]:
     pages = defaultdict(list)
-    if (WAYBACK / "index.jsonl").exists():
+    if True:
         vus = set()
-        for x in map(json.loads, (WAYBACK / "index.jsonl").read_text(encoding="utf-8").splitlines()):
+        for x in (json.loads(l) for f in sorted(WAYBACK.glob("index*.jsonl")) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()):
             if (x["domaine"], x["horodatage"]) not in vus:
                 vus.add((x["domaine"], x["horodatage"]))
                 pages[x["domaine"]].append(x)
-    groupes = {x["domaine"]: x["groupe"] for x in map(json.loads, (WAYBACK / "cdx.jsonl").read_text(encoding="utf-8").splitlines())}
+    groupes = {x["domaine"]: x["groupe"] for f in sorted(WAYBACK.glob("cdx*.jsonl"))
+               for x in (json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip())}
     ids = {d: {i for p in ps for i in p["ids_suivi"]} for d, ps in pages.items()}
     porteurs = defaultdict(set)
     for d, s in ids.items():

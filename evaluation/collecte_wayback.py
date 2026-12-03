@@ -4,6 +4,7 @@ But : constituer un jeu de CONTENU cohérent (faux / vrais, mêmes périodes) et
 ne montrent pas : titre, texte, identifiants Google Analytics / Tag Manager partagés, date d'activation.
 
     python evaluation/collecte_wayback.py            # reprenable : ce qui est déjà téléchargé est sauté
+    python evaluation/collecte_wayback.py --partie 0/2 & python evaluation/collecte_wayback.py --partie 1/2   # en parallèle
     python evaluation/collecte_wayback.py --bilan
 
 Cibles
@@ -46,7 +47,7 @@ TIMEOUT = 30  # secondes : une page plus lente échoue presque toujours de toute
 AGENT = "eidolon-hackathon/0.1 (recherche, collecte lente)"
 NB_VRAIS = 200
 NB_BOTTE = 200
-DATES_VRAIS = ("20230615", "20251031")  # période RRN, période CopyCop
+DATES_VRAIS = ("20251031",)  # période CopyCop (la date « période RRN », 20230615, a été retirée : la moins utile)
 RE_GA = re.compile(r"\b(UA-\d{4,10}-\d{1,4}|G-[A-Z0-9]{8,12}|GTM-[A-Z0-9]{5,9}|ca-pub-\d{10,20})\b")
 
 
@@ -199,21 +200,26 @@ def cibles() -> list[dict]:
     return sorted(out, key=rang)
 
 
+SUFFIXE = ""  # « .part0 », « .part1 »… quand la collecte tourne en plusieurs parties (--partie i/n)
+
+
+def lignes_jsonl(motif: str) -> list[dict]:
+    """Toutes les lignes de cdx*.jsonl ou index*.jsonl (une collecte en plusieurs parties écrit plusieurs fichiers)."""
+    out = []
+    for f in sorted(SORTIE.glob(motif)):
+        out += [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return out
+
+
 def deja_faits() -> set[str]:
     """Domaines terminés. Les faux sites traités avant la règle « première + plus riche » (sans le champ
     choix = v2) sont repris : seules les pages manquantes sont téléchargées."""
-    f = SORTIE / "cdx.jsonl"
-    if not f.exists():
-        return set()
-    lignes = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines()]
+    lignes = lignes_jsonl("cdx*.jsonl")
     return {x["domaine"] for x in lignes if x.get("choix") == "v2"}
 
 
 def deja_indexees() -> set[tuple[str, str]]:
-    f = SORTIE / "index.jsonl"
-    if not f.exists():
-        return set()
-    return {(x["domaine"], x["horodatage"]) for x in map(json.loads, f.read_text(encoding="utf-8").splitlines())}
+    return {(x["domaine"], x["horodatage"]) for x in lignes_jsonl("index*.jsonl")}
 
 
 def choisir(c: dict, caps: list[tuple[str, int]]) -> list[str]:
@@ -253,8 +259,11 @@ def pages_proches(c: dict) -> tuple[list[str], int]:
     return sorted(set(gardes)), len(gardes)
 
 
-def collecter() -> None:
+def collecter(partie: int = 0, parties: int = 1) -> None:
+    global SUFFIXE
+    SUFFIXE = f".part{partie}" if parties > 1 else ""
     tout, fait, indexees = cibles(), deja_faits(), deja_indexees()
+    tout = [c for k, c in enumerate(tout) if k % parties == partie]  # répartition fixe : chaque domaine dans une seule partie
     journal(f"début : {len(tout)} domaines ({Counter(c['groupe'] for c in tout)}), {len(fait)} déjà faits")
     for k, c in enumerate(tout, 1):
         if c["domaine"] in fait:
@@ -276,10 +285,10 @@ def collecter() -> None:
             if (c["domaine"], t) in indexees:
                 continue
             html = gzip.decompress(fichier.read_bytes()).decode("utf-8", errors="replace")
-            with open(SORTIE / "index.jsonl", "a", encoding="utf-8") as f:
+            with open(SORTIE / f"index{SUFFIXE}.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps({**c, "horodatage": t, "fichier": str(fichier.relative_to(DATA)), **extraire(html)},
                                    ensure_ascii=False) + "\n")
-        with open(SORTIE / "cdx.jsonl", "a", encoding="utf-8") as f:
+        with open(SORTIE / f"cdx{SUFFIXE}.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({**c, "nb_captures": len(ts), "premiere": ts[0][0] if ts else None,
                                 "derniere": ts[-1][0] if ts else None, "retenues": retenues, "choix": "v2"}) + "\n")
         if k % 25 == 0:
@@ -291,9 +300,7 @@ def collecter() -> None:
 
 
 def bilan() -> None:
-    cdx = [json.loads(l) for l in (SORTIE / "cdx.jsonl").read_text(encoding="utf-8").splitlines()]
-    pages = [json.loads(l) for l in (SORTIE / "index.jsonl").read_text(encoding="utf-8").splitlines()] \
-        if (SORTIE / "index.jsonl").exists() else []
+    cdx, pages = lignes_jsonl("cdx*.jsonl"), lignes_jsonl("index*.jsonl")
     print(f"\n{len(cdx)} domaines interrogés, {len(pages)} pages archivées récupérées")
     for g in ("faux_rrn", "faux_copycop", "vrai_cppap", "botte_signalee"):
         dg = [x for x in cdx if x["groupe"] == g]
@@ -308,4 +315,10 @@ def bilan() -> None:
 
 
 if __name__ == "__main__":
-    bilan() if "--bilan" in sys.argv else collecter()
+    if "--bilan" in sys.argv:
+        bilan()
+    else:
+        i, n = 0, 1
+        if "--partie" in sys.argv:  # ex. --partie 0/2 et --partie 1/2 : deux collectes en parallèle, sans conflit
+            i, n = map(int, sys.argv[sys.argv.index("--partie") + 1].split("/"))
+        collecter(i, n)
