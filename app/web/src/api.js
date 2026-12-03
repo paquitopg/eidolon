@@ -31,13 +31,13 @@ export function listerAlertes(filtres, signal) {
   for (const [cle, valeur] of Object.entries(filtres)) {
     if (valeur !== '' && valeur !== false && valeur !== null && valeur !== undefined) parametres.set(cle, valeur)
   }
-  return appeler(`/api/alertes?${parametres}`, { signal })
+  return appeler(`api/alertes?${parametres}`, { signal })
 }
 
-export const lireFiche = (id, signal) => appeler(`/api/alertes/${encodeURIComponent(id)}`, { signal })
+export const lireFiche = (id, signal) => appeler(`api/alertes/${encodeURIComponent(id)}`, { signal })
 
 export const enregistrerRevue = (id, revue) =>
-  appeler(`/api/alertes/${encodeURIComponent(id)}/revue`, {
+  appeler(`api/alertes/${encodeURIComponent(id)}/revue`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(revue),

@@ -150,6 +150,14 @@ def lister_alertes(
     toutes = _toutes_les_alertes_resumees(d)
     facettes = {"indices": _compter(toutes, "indices"), "sources": _compter(toutes, "sources"),
                 "statuts": {s: 0 for s in D.STATUTS_REVUE} | _compter(toutes, "statut_revue")}
+    # Cartes KPI de la file (E03, maquette V0.6) : comme les facettes, portent sur toutes les
+    # alertes avant filtres — ce sont des chiffres de pilotage, pas une conséquence du tri en cours.
+    kpi = {
+        "analysees": len(toutes),
+        "levees": sum(1 for l in toutes if l["alerte"]),
+        "a_examiner": facettes["statuts"][D.A_EXAMINER],
+        "a_approfondir": facettes["statuts"][D.A_APPROFONDIR],
+    }
 
     lignes = toutes
     if indice:
@@ -181,7 +189,7 @@ def lister_alertes(
     pages = max(1, -(-total // par_page))
     debut = (page - 1) * par_page
     return {"origine": d.origine, "total": total, "page": page, "par_page": par_page, "pages": pages,
-            "alertes": lignes[debut:debut + par_page], "facettes": facettes,
+            "alertes": lignes[debut:debut + par_page], "facettes": facettes, "kpi": kpi,
             "problemes": d.problemes + _incoherences(d)}
 
 

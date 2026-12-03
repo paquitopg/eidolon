@@ -46,8 +46,10 @@ def _id(type_stix: str, cle: str) -> str:
 
 
 def _jour_en_instant(jour: str) -> str:
-    """« 2026-11-30 » → « 2026-11-30T00:00:00Z » (même convention que les observations du contrat)."""
-    return f"{jour}T00:00:00Z"
+    """« 2026-11-30 » → « 2026-11-30T00:00:00.000Z ». Le contrat écrit ses dates sans milliseconde,
+    mais la norme STIX 2.1 l'exige pour `created`/`modified` (vérifié par le validateur OASIS,
+    stix2-validator : sans elle, chaque objet est en erreur de format, pas juste un avis)."""
+    return f"{jour}T00:00:00.000Z"
 
 
 def domain_name(valeur: str) -> dict:
