@@ -54,9 +54,9 @@ export function SecondAxe({ s8 }) {
   if (!s8) return <span className="discret">—</span>
   const detail = Object.entries(s8.contributions).map(([f, p]) => `${libelleFamilleS8(f)} ${points(p)}`).join(', ')
   return (
-    <span title={`${s8.version} (expérimental) : ${detail || 'aucune contribution'}`} style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
+    <span title={`${s8.version} (expérimental)${s8.dossier ? ', dossier à approfondir' : ''} : ${detail || 'aucune contribution'}`} style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
       <span className="mono" style={{ fontWeight: 600 }}>{Math.round(s8.note)}<span className="discret" style={{ fontWeight: 400, fontSize: 11 }}> / 100</span></span>
-      {s8.dossier && <span className="motif" style={{ color: 'var(--bleu)', background: 'var(--bleu-clair)', borderColor: 'var(--bleu-bord)', borderStyle: 'solid', fontSize: 11 }}>dossier à approfondir</span>}
+      {s8.dossier && <span className="motif" style={{ color: 'var(--bleu)', background: 'var(--bleu-clair)', borderColor: 'var(--bleu-bord)', borderStyle: 'solid', fontSize: 11 }}>dossier</span>}
     </span>
   )
 }
