@@ -5,6 +5,9 @@
 
 version = "p-0.1.0"
 actif = false
+# Méthode : « v1 » (voies et quotas, ci-dessous) ou « v2 » (populations et preuves décisives, section [v2]).
+# EIDOLON_PRIORISATION_METHODE=v2 l'emporte. V1 reste la méthode par défaut et reproduit exactement p-0.1.0.
+methode = "v1"
 graine = "eid-p-2026-12-03"   # départage des ex aequo et voie d'exploration : hachage blake2b(id_candidat, graine)
 
 # Budgets EXPÉRIMENTAUX, en candidats par heure d'observation et par indice coûteux. Ce ne sont PAS des capacités
@@ -71,3 +74,17 @@ part = 0.15
 [repli]
 visuel = "nom"
 contenu = "commune_presse"
+
+# P V2 (src/eidolon/priorisation_v2.py) : S7 et S8 préliminaires sur les indices rapides, puis trois populations par
+# indice coûteux (justifiée, intermédiaire, faible). Voir docs/priorisation.md, « P V2 ».
+[v2]
+# true : budget_par_heure (ci-dessus) est un plafond. false : pas de quota de candidats ; seulement le plafond technique.
+plafonds = true
+part_enrichissement = 0.10      # avec plafond : alertes déjà justifiées qui reçoivent quand même l'indice
+part_exploration = 0.05         # avec plafond : suspicions faibles explorées (tirage reproductible)
+exploration_sans_plafond = 0.02 # sans plafond : part des suspicions faibles explorées
+
+# Garde-fou technique sans plafond (candidats par heure ; 0 = aucun). Valeurs à fixer avec les coûts mesurés.
+[v2.plafond_technique_par_heure]
+contenu = 0
+visuel = 0

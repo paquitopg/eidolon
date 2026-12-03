@@ -51,6 +51,11 @@ def charger_config(chemin: str | Path = CONFIG) -> dict:
             raise ValueError(f"voies.{indice} : eligible dans {ELIGIBLES}, note dans {NOTES}, part dans [0, 1]")
         if sum(v["part"] for v in voies) > 1 + 1e-9:
             raise ValueError(f"voies.{indice} : la somme des parts dépasse 1")
+    v2 = cfg.get("v2")
+    if v2 is not None and (not 0 <= v2["part_enrichissement"] + v2["part_exploration"] <= 1
+                           or not 0 <= v2["exploration_sans_plafond"] <= 1
+                           or any(n < 0 for n in v2["plafond_technique_par_heure"].values())):
+        raise ValueError("v2 : parts dans [0, 1] (enrichissement + exploration ≤ 1), plafonds techniques ≥ 0")
     return cfg
 
 
@@ -109,11 +114,30 @@ class Decision:
     rang: int          # dans son groupe : 1 = premier servi ; les différés suivent, par note de repli
     voie: str | None   # voie qui l'a choisi (None si différé)
     groupe: str
-    budget: int        # budget du groupe pour cet indice
+    budget: int        # budget du groupe pour cet indice (V2 sans plafond : nombre de candidats servis)
+    population: str | None = None   # V2 : « justifiée », « intermédiaire », « faible »
+    besoin: float | None = None     # V2 : valeur minimale de l'indice coûteux qui changerait la décision
+
+
+def methode(cfg: dict) -> str:
+    """« v1 » (voies et quotas, défaut) ou « v2 » (populations et preuves décisives) ; EIDOLON_PRIORISATION_METHODE
+    l'emporte sur `methode` du TOML."""
+    m = os.environ.get("EIDOLON_PRIORISATION_METHODE") or cfg.get("methode", "v1")
+    if m not in ("v1", "v2"):
+        raise ValueError(f"méthode de priorisation « {m} » (v1 ou v2)")
+    return m
 
 
 def selectionner(indice: str, retenus: list[Candidate], valeurs: dict[str, dict[str, float]], cfg: dict) -> dict[str, Decision]:
-    """Décision pour chaque candidat retenu, pour un indice coûteux. Pure : mêmes entrées → même sortie."""
+    """Décision pour chaque candidat retenu, pour un indice coûteux (méthode choisie par methode(cfg))."""
+    if methode(cfg) == "v2":
+        from eidolon import priorisation_v2
+        return priorisation_v2.selectionner(indice, retenus, valeurs, cfg)
+    return selectionner_v1(indice, retenus, valeurs, cfg)
+
+
+def selectionner_v1(indice: str, retenus: list[Candidate], valeurs: dict[str, dict[str, float]], cfg: dict) -> dict[str, Decision]:
+    """V1 : voies et quotas. Pure : mêmes entrées → même sortie."""
     graine, voies = cfg["graine"], cfg["voies"][indice]
     par_groupe: dict[tuple[str, int], list[Candidate]] = defaultdict(list)
     for c in retenus:
@@ -149,11 +173,22 @@ def selectionner(indice: str, retenus: list[Candidate], valeurs: dict[str, dict[
 
 
 def details(d: Decision, cfg: dict, indice: str) -> dict:
-    return {"priorisation": {"version": cfg["version"], "differe": not d.choisi, "rang": d.rang, "groupe": d.groupe,
-                             "budget_groupe": d.budget, "budget_par_heure": cfg["budget_par_heure"][indice]}}
+    out = {"version": cfg["version"], "differe": not d.choisi, "rang": d.rang, "groupe": d.groupe,
+           "budget_groupe": d.budget, "budget_par_heure": cfg["budget_par_heure"][indice]}
+    if d.population is not None:  # V2 seulement : V1 garde exactement ses details
+        out.update(methode="v2", population=d.population, besoin=d.besoin)
+    return {"priorisation": out}
 
 
 def explication_differe(d: Decision, cfg: dict, indice: str) -> str:
+    if d.population is not None:  # V2
+        pourquoi = {"justifiée": "alerte déjà justifiée sans cet indice",
+                    "intermédiaire": f"il faudrait {indice} ≥ {d.besoin:.2f} pour changer la décision"
+                    if d.besoin is not None else "intermédiaire",
+                    "faible": "cet indice ne changerait la décision qu'avec une valeur très forte, ou pas du tout"}[d.population]
+        return (f"Différé par la priorisation V2 ({cfg['version']}) : suspicion {d.population} ({pourquoi}) ; rang "
+                f"{d.rang} dans le groupe {d.groupe}. En file d'attente : rien n'a été cherché ; le score final "
+                f"est calculé sans cet indice.")
     return (f"Différé par la priorisation ({cfg['version']}) : rang {d.rang} dans le groupe {d.groupe}, au-delà du "
             f"budget expérimental de {d.budget} pour l'indice {indice}. En file d'attente : rien n'a été cherché.")
 
