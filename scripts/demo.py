@@ -21,6 +21,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -31,7 +32,11 @@ PY = sys.executable
 FIXTURES = RACINE / "tests" / "fixtures" / "demo"
 DIST = RACINE / "app" / "web" / "dist" / "index.html"
 
-JOUR, HEURE, MINUTES, CALCULE_LE, PORT = "2026-12-01", "2026-12-02/12", 10, "2026-12-02T13:00:00Z", 8000
+JOUR = "2026-12-01"
+HEURE = "2026-12-02/12"
+MINUTES = 10  # une préparation de 5 min ; une heure entière en prendrait environ 30
+CALCULE_LE = "2026-12-02T13:00:00Z"
+PORT = 8000
 TITRES_REPRIS = 8  # titres du corpus copiés sur chaque site fictif, en plus de ses titres inventés
 
 
@@ -44,13 +49,12 @@ def extraire_certstream(source: Path, cible: Path, minutes: int) -> int:
     """Garde les lignes reçues pendant les `minutes` premières minutes de l'heure. Renvoie leur nombre."""
     limite, n = None, 0
     cible.parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(source, "rt", encoding="utf-8") as f, \
-            gzip.GzipFile(cible, "wb", mtime=0) as brut:
+    with gzip.open(source, "rb") as f, gzip.GzipFile(cible, "wb", mtime=0) as extrait:
         for ligne in f:
             recu = json.loads(ligne)["recu"]
             limite = limite or (recu // 3600 * 3600 + minutes * 60)
             if recu < limite:
-                brut.write(ligne.encode("utf-8"))
+                extrait.write(ligne)
                 n += 1
     return n
 
@@ -60,14 +64,20 @@ def copier_rss(source: Path, cible: Path, calcule_le: str, jours: int = 7) -> in
     l'archiveur complète encore les jours passés (articles en retard), une nouvelle copie changerait la démo."""
     if cible.exists():
         return len(list(cible.glob("*.jsonl.gz")))
-    cible.mkdir(parents=True)
+    en_cours = cible.with_name(cible.name + ".en-cours")  # une copie interrompue n'est jamais figée
+    shutil.rmtree(en_cours, ignore_errors=True)
+    en_cours.mkdir(parents=True)
     fin = datetime.fromisoformat(calcule_le)
     copies = 0
     for k in range(jours + 1):
         f = source / f"{(fin - timedelta(days=k)).date().isoformat()}.jsonl.gz"
         if f.exists():
-            shutil.copyfile(f, cible / f.name)
+            shutil.copyfile(f, en_cours / f.name)
             copies += 1
+    if not copies:
+        shutil.rmtree(en_cours)
+        raise Arret(f"aucun fichier du corpus RSS dans les {jours} jours avant {calcule_le} ({source})")
+    en_cours.rename(cible)
     return copies
 
 
@@ -103,12 +113,17 @@ def preparer(a) -> dict:
             raise Arret(f"{f.relative_to(RACINE)} absent : lancer {commande}")
     verifier_encodeur()
 
-    sortie = DEMO / "out"
-    shutil.rmtree(sortie, ignore_errors=True)  # une préparation précédente ne laisse aucun jour en trop
+    # Calcul à part, puis remplacement de l'instantané précédent seulement si la chaîne a réussi :
+    # une préparation ratée laisse la dernière démo intacte, une réussie ne laisse aucun jour en trop.
+    sortie, en_cours = DEMO / "out", DEMO / "out.en-cours"
+    shutil.rmtree(en_cours, ignore_errors=True)
     # L'extrait garde le chemin AAAA-MM-JJ/HH.jsonl.gz : les références brutes restent celles de l'archive.
     extrait = DEMO / "certstream" / a.heure.split("/")[0] / heure.name
     shutil.rmtree(DEMO / "certstream", ignore_errors=True)
-    lignes = extraire_certstream(heure, extrait, a.minutes)
+    try:
+        lignes = extraire_certstream(heure, extrait, a.minutes)
+    except FileNotFoundError:
+        raise Arret(f"{heure.relative_to(RACINE)} déplacée entre-temps par scripts/sync_s3.sh : relancer") from None
     nb_rss = copier_rss(DATA / "rss", DEMO / "rss", a.calcule_le)
 
     sites = DEMO / "sites.json"
@@ -120,14 +135,18 @@ def preparer(a) -> dict:
         print(f"{sites.relative_to(RACINE)} écrit (titres du corpus recopiés) : le modifier puis relancer pour des reformulations")
 
     commande = [PY, "-m", "eidolon.pipeline", "--afnic", str(afnic), "--certstream", str(extrait),
-                "--sortie", str(sortie), "--calcule-le", a.calcule_le, "--corpus-rss", str(DEMO / "rss"),
+                "--sortie", str(en_cours), "--calcule-le", a.calcule_le, "--corpus-rss", str(DEMO / "rss"),
                 "--fictifs", str(FIXTURES / "candidats_fictifs.jsonl"), "--sites", str(sites)]
     debut = datetime.now(timezone.utc)
-    env = {**os.environ, "HF_HUB_OFFLINE": "1", "EIDOLON_SORTIES": str(sortie)}
+    env = {**os.environ, "HF_HUB_OFFLINE": "1", "EIDOLON_SORTIES": str(en_cours)}
     if subprocess.run(commande, env=env, cwd=RACINE).returncode:
-        raise Arret("la chaîne a échoué (message ci-dessus)")
-    alertes = [json.loads(l) for f in sorted((sortie / "alerts").glob("*.jsonl.gz"))
-               for l in gzip.open(f, "rt", encoding="utf-8")]
+        raise Arret("la chaîne a échoué (message ci-dessus) ; l'instantané précédent est conservé")
+    shutil.rmtree(sortie, ignore_errors=True)
+    en_cours.rename(sortie)
+    alertes = []
+    for f in sorted((sortie / "alerts").glob("*.jsonl.gz")):
+        with gzip.open(f, "rt", encoding="utf-8") as g:
+            alertes += map(json.loads, g)
     manifeste = {
         "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=RACINE, capture_output=True, text=True).stdout.strip(),
         "jour_afnic": a.jour, "heure_certstream": a.heure, "minutes_extraites": a.minutes,
@@ -164,7 +183,7 @@ def controler(port: int, host: str) -> None:
 def lancer(a) -> None:
     controler(a.port, a.host)
     revues = DEMO / "revues.jsonl"
-    revues.write_text("", encoding="utf-8")  # chaque démo part de zéro décision
+    revues.write_text("", encoding="utf-8")
     os.environ.update({"EIDOLON_SORTIES": str(DEMO / "out"), "EIDOLON_DONNEES": "sorties",
                        "EIDOLON_REVUES": str(revues), "HF_HUB_OFFLINE": "1"})
     servir(a.host, a.port)
@@ -173,8 +192,6 @@ def lancer(a) -> None:
 def servir(host: str, port: int) -> None:
     """Lit l'instantané avant d'ouvrir le port (une à deux minutes pour une journée entière) : le jury ne
     voit jamais ce temps de chargement, il ne se paie qu'une fois par processus."""
-    import time
-
     import uvicorn
     from fastapi.testclient import TestClient
     sys.path.insert(0, str(RACINE))  # app/ n'est pas un paquet installé

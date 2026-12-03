@@ -45,6 +45,29 @@ def test_calcule_le_mal_forme_refuse(capsys):
     assert "AAAA-MM-JJTHH:MM:SSZ" in capsys.readouterr().err
 
 
+def test_options_de_rejeu_transmises_a_la_chaine(tmp_path, monkeypatch, capsys):
+    afnic = tmp_path / "20261201_CREA_fr.txt"
+    afnic.write_text("x\n")
+    recu = {}
+    monkeypatch.setattr(pipeline, "contexte_par_defaut",
+                        lambda calcule_le, dossier: recu.update(calcule_le=calcule_le, dossier=dossier) or {})
+
+    def fausse_execution(afnic, certstream, contexte, fictifs):
+        recu.update(contexte=contexte, fictifs=fictifs)
+        return pipeline.Resultat([], [], [])
+    monkeypatch.setattr(pipeline, "executer", fausse_execution)
+    monkeypatch.setattr(pipeline, "ecrire", lambda resultat, sortie: [])
+    pipeline.main(["--afnic", str(afnic), "--sortie", str(tmp_path / "out"), "--calcule-le", CALCULE_LE,
+                   "--corpus-rss", str(tmp_path), "--fictifs", str(FICTIFS), "--sites", str(SITES)])
+    assert (recu["calcule_le"], recu["dossier"]) == (CALCULE_LE, tmp_path)
+    assert [c.id_candidat for c in recu["fictifs"]] == [c.id_candidat for c in lire_jsonl(FICTIFS, Candidate)]
+    lire = recu["contexte"]["lire_site"]
+    assert lire("lemonde-actu-info.fr") and lire("media-reel.fr") == []
+    with pytest.raises(SystemExit):  # titres sans candidats fictifs : refusé
+        pipeline.main(["--afnic", str(afnic), "--sites", str(SITES)])
+    assert "--fictifs" in capsys.readouterr().err
+
+
 # ------------------------------------------------------------------ contenu inventé : toujours « fictif »
 def test_fixtures_fictives_et_vocabulaire():
     assert all(c.provenance.nature == "fictif" for c in lire_jsonl(FICTIFS, Candidate))
@@ -71,8 +94,7 @@ def test_titres_servis_aux_seuls_fictifs(monkeypatch):
     monkeypatch.setattr(contenu, "lire_site", lambda d: pytest.fail("lecture réseau d'un site"))
     fictifs = lire_jsonl(FICTIFS, Candidate)
     titres = json.loads(SITES.read_text(encoding="utf-8"))
-    reel = Candidate.depuis_dict({**fictifs[0].vers_dict(), "provenance": {"nature": "réel", "note": ""}})
-    reel = Candidate.depuis_dict({**reel.vers_dict(), "id_candidat": "cand:media-reel.fr",
+    reel = Candidate.depuis_dict({**fictifs[0].vers_dict(), "provenance": {"nature": "réel", "note": ""}, "id_candidat": "cand:media-reel.fr",
                                   "domaine_enregistrable": "media-reel.fr", "noms_hote": ["media-reel.fr"],
                                   "observations": [{**fictifs[0].vers_dict()["observations"][0], "nom_hote": "media-reel.fr"}]})
     titres["media-reel.fr"] = titres["lemonde-actu-info.fr"]  # même titres, mais domaine réel : jamais servis
@@ -144,6 +166,8 @@ def bac(tmp_path, monkeypatch):
             return vrai_run(commande, **kw)
         afnic = Path(commande[commande.index("--afnic") + 1]).name
         jour = f"{afnic[:4]}-{afnic[4:6]}-{afnic[6:8]}"
+        if jour == "2026-11-29":
+            return subprocess.CompletedProcess(commande, 1)  # chaîne en échec
         sortie = Path(commande[commande.index("--sortie") + 1]) / "alerts"
         sortie.mkdir(parents=True, exist_ok=True)
         (sortie / f"{jour}.jsonl.gz").write_bytes(gzip.compress(
@@ -160,6 +184,21 @@ def test_preparer_ne_laisse_que_la_derniere_journee(bac):
     m = json.loads((bac / "demo" / "manifeste.json").read_text())
     assert (m["jour_afnic"], m["alertes"], m["alertes_fictives"], m["lignes_certstream"]) == ("2026-12-01", 1, 1, 1)
     assert (bac / "demo" / "sites.json").exists() and not (bac / "out").exists()
+
+
+def test_preparation_ratee_garde_l_instantane_precedent(bac, capsys):
+    (bac / "afnic" / "quotidien" / "20261129_CREA_fr.txt").write_text("x\n")
+    assert demo.main(["preparer", "--jour", "2026-12-01"]) == 0
+    assert demo.main(["preparer", "--jour", "2026-11-29"]) == 1
+    assert [f.name for f in (bac / "demo" / "out" / "alerts").iterdir()] == ["2026-12-01.jsonl.gz"]
+    assert "conservé" in capsys.readouterr().err
+
+
+def test_corpus_rss_vide_jamais_fige(tmp_path):
+    (tmp_path / "rss").mkdir()
+    with pytest.raises(demo.Arret, match="corpus RSS"):
+        demo.copier_rss(tmp_path / "rss", tmp_path / "demo", CALCULE_LE)
+    assert not (tmp_path / "demo").exists()
 
 
 def test_preparer_sans_heure_certstream(bac, capsys):
@@ -191,6 +230,10 @@ def test_lancer_vide_les_revues_de_demo(lancement):
     with pytest.raises(SystemExit, match="uvicorn"):
         demo.main(["lancer", "--port", str(_port_libre())])
     assert (lancement / "demo" / "revues.jsonl").read_text() == ""
+    # l'interface lit les sorties et les revues de démo, jamais data/out/
+    assert os.environ["EIDOLON_SORTIES"] == str(lancement / "demo" / "out")
+    assert os.environ["EIDOLON_REVUES"] == str(lancement / "demo" / "revues.jsonl")
+    assert os.environ["EIDOLON_DONNEES"] == "sorties"
 
 
 @pytest.mark.parametrize("manque, message", [("alertes", "make demo-preparer"), ("front", "front non construit")])
