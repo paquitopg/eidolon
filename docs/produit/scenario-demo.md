@@ -30,9 +30,10 @@ Suivre [docs/demo.md](../demo.md). En résumé, et dans l'ordre :
 3. Le **manifeste** sous les yeux (`data/demo/manifeste.json`) : il donne les vrais chiffres du jour
    (nombre d'alertes, alertes levées, alertes fictives) et le commit. On **lit ces chiffres à l'écran**,
    on n'en annonce aucun de mémoire (règle : pas de chiffre inventé).
-4. Deux fiches repérées à l'avance (onglets ou URLs notées) : un **candidat fictif** de contenu
-   (`lemonde-actu-info.fr` ou `brest-quotidien-info.fr`) et un **domaine réel** avec un indice en
-   état « non calculé » ou « erreur » (pour le moment de rigueur, voir 3:30).
+4. **Une** fiche repérée à l'avance (onglet ou URL notée) : le **candidat fictif** de contenu
+   (`lemonde-actu-info.fr` ou `brest-quotidien-info.fr`). Le moment de rigueur (3:30, panne ≠ absence)
+   se montre sur **n'importe quelle** fiche — les états « Calculé, négatif » et « Non calculé » y sont
+   côte à côte —, pas besoin d'en repérer une seconde.
 5. Captures + vidéo de secours accessibles **hors** du service Onyxia (portable, clé USB). Si l'écran
    lâche, on bascule dessus sans réparer devant le jury ([plan de secours, demo.md](../demo.md#plan-de-secours)).
 
@@ -45,6 +46,12 @@ Répartition à l'oral `[à confirmer Arthur]` : Arthur porte l'accroche et la c
 
 Minutage indicatif. Si on prend du retard, c'est le bloc **3:30 (robustesse)** qu'on raccourcit, jamais
 la **conformité** (4:15) : la CNIL est dans le jury.
+
+> **Relu écran par écran le 3/12 sur la vraie journée du 30/11** (`make app`, 4597 domaines). Les blocs
+> 1:10, 3:30, 4:15 passent tels quels. Trois points relevés, intégrés ci-dessous : les **cartes KPI**
+> existent déjà ; sur le 30/11 **« Alertes levées » = 0** (seuil 90, meilleurs scores à 88) → il faut
+> l'instantané avec les **fictifs** qui franchissent le seuil, sinon l'accroche chiffrée se fait sur
+> « à examiner » ; le bloc **3:30 se montre sur la fiche déjà ouverte** (pas de 2ᵉ fiche à chercher).
 
 ### 0:00 → 0:40 — Le problème (récit)
 
@@ -68,11 +75,15 @@ la **conformité** (4:15) : la CNIL est dans le jury.
 
 ### 1:10 → 2:20 — La file et une fiche (Kays conduit l'écran)
 
-- **La file (E03).** Lire à l'écran le volume du jour (depuis le manifeste / l'en-tête). Montrer :
+- **La file (E03).** Lire à l'écran le volume du jour via les **4 cartes KPI** en haut (Domaines
+  analysés / Alertes levées / À examiner / À approfondir). Accroche sur **« Domaines analysés »** et
+  **« À examiner »** (gros volume, le vrai argument de tri) ; n'insister sur **« Alertes levées »** que
+  si l'instantané en a au moins une (sur le 30/11 brut, c'est 0 — seuil 90, scores à 88). Montrer aussi :
   - le **tri par score décroissant** — les pistes les plus prioritaires en haut ;
   - un **filtre** (par indice, par source, par statut de revue) — comment un analyste se concentre ;
-  - la **légende** : « Le score priorise les alertes, il ne constitue pas un verdict. » La lire à voix
-    haute : c'est notre garde-fou, et deux membres du jury (CNIL, Inria) jugent la rigueur.
+  - la **légende** (visible en haut de la fiche) : « Le score priorise les alertes, il ne constitue pas
+    un verdict. » La lire à voix haute : c'est notre garde-fou, et deux membres du jury (CNIL, Inria)
+    jugent la rigueur.
 - **Ouvrir une fiche (E04).** Prendre une alerte à score élevé. Montrer, dans l'ordre de la maquette :
   - le domaine (neutralisé à l'écran), sa **provenance** et sa **date** ;
   - les **indices un par un** avec leur **état** (calculé / absent / non calculé / erreur), leur
@@ -95,7 +106,9 @@ la **conformité** (4:15) : la CNIL est dans le jury.
 
 ### 3:30 → 4:15 — Rigueur : une panne n'est pas une absence (Kays)
 
-- Ouvrir le **domaine réel** repéré avec un indice en **« non calculé »** ou **« erreur »**.
+- **Rester sur la fiche déjà ouverte** : le tableau des indices montre les deux états côte à côte —
+  « **Calculé, négatif** » (l'indice a tourné, rien trouvé) et « **Non calculé** » (l'indice n'a pas
+  pu tourner). Pas besoin d'ouvrir une autre fiche. Pointer la colonne **Statut**.
 - Message : « eidolon ne confond jamais *l'indice n'a rien trouvé* avec *l'indice n'a pas pu tourner*.
   Chaque état est distinct et affiché. » C'est vérifié par nos tests d'intégration (T03). Ce point
   parle à Fabien Tarissan (CNRS, réseaux) et à Sandrine Mazetier (Inria) : on **ne surinterprète pas**.
@@ -141,9 +154,9 @@ souveraineté (DINUM), deepfake audio écarté (pyannoteAI).
 
 ## À faire avant le gel (checklist)
 
-- [ ] Kays relit le **déroulé à l'écran** contre l'appli réelle (fiches repères, ordre, robustesse).
-- [ ] Vérifier nous-mêmes que les 2 fiches repères sont bien dans l'instantané figé (fictifs = fixtures
-      qu'on contrôle ; domaine en « non calculé/erreur » = à repérer dans les données servies).
+- [x] Kays relit le **déroulé à l'écran** contre l'appli réelle (fait le 3/12 sur la journée du 30/11).
+- [ ] Vérifier que l'instantané figé contient **au moins une alerte levée** (seuil 90) et la fiche
+      **fictive** de contenu — sinon l'accroche chiffrée se fait sur « à examiner » (voir note du déroulé).
 - [ ] L'Analyse (Arthur / Chiara) tranche les `[à confirmer avec l'Analyse]` et verrouille les exemples sourcés.
 - [ ] Vérifier que les deux fiches repères (fictif + indice en erreur) sont bien dans l'instantané figé.
 - [ ] Répétition chronométrée sur le poste et le réseau de la salle (demo.md recommande de tester le
