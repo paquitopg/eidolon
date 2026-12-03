@@ -11,7 +11,7 @@ const NAV = [
 ]
 
 // Page de navigation à laquelle se rattache une route (la fiche relève de la file, la coordination des investigations).
-const RUBRIQUE = { fiche: 'file', coordination: 'investigations' }
+const RUBRIQUE = { fiche: 'file', coordination: 'investigations', propagation: 'investigations' }
 
 export function origineTexte(origine, santeErr) {
   if (origine === 'fixtures') return 'Exemples du contrat (fixtures) — données en partie fictives'
