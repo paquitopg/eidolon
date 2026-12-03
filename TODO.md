@@ -78,7 +78,7 @@ Les profils d'Arthur, Chiara, Zoé et Dan sont déduits de leurs tâches : **à 
 | F03, F04 | P0 | Exemples exacts et sourcés (RRN, Matriochka, CopyCop, `diplomatie.gouv.fm`) ; diapositives de positionnement (« eidolon détecte, Vigiscore évalue l'impact », souveraineté, DSA art. 40) | Arthur, Chiara | `docs/pitch/` | J2 | F03 : FAIT côté documentation ([cas sourcés](docs/pitch/exemples-sources.md)) ; F04 : TODO. | — |
 | F05 | P0 | Scénario de démo de 5 minutes, testé avec erreurs et données manquantes | Arthur*, Kays* | `docs/produit/` | J3 | TODO | E01, T02 |
 | F06 | P0 | Présentation finale avec chiffres vérifiés et limites ; répétition chronométrée | Arthur*, Chiara* | hors dépôt | J3 | TODO | C03, C04, F03, F04 |
-| E08 | P1 | Table indices → techniques DISARM-FR, intitulés unifiés entre bundles (T0099…) | Arthur, Chiara, Zoé | `export/disarm.csv` | J2 | TODO | — |
+| E08 | P1 | Table indices → techniques DISARM-FR, intitulés unifiés entre bundles (T0099…) | Arthur, Chiara, Zoé | `export/disarm.csv` | J2 | FAIT : [CSV](src/eidolon/export/disarm.csv), 7 associations / 6 techniques, DISARM v1.4 figée ; B02 sans mapping ; arbitrages validés par Kays. Branchement et tests STIX côté E07 à suivre. | — |
 | F07 | P1 | README à jour : statut « cadrage » obsolète, section Équipe | Arthur, Chiara | `README.md` | J3 | TODO | — |
 
 **Bonus sans responsable :** B08 (assistant d'analyse : fiche DISARM rédigée par un modèle ouvert) et D04 (extension à Bluesky).
