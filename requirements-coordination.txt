@@ -1,0 +1,4 @@
+# Install with pip install -e '.[coordination,contenu]' for E5/NLI.
+networkx>=3.2,<4
+numpy>=1.26,<3
+sentencepiece>=0.2,<1
