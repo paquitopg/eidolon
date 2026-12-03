@@ -81,4 +81,4 @@ Ce que l'indice ne fait **pas** :
 - **Certstream** : ~1 700 à 1 900 domaines candidats par heure, dont ~170 `forte`. Une heure complète se traite en 75 à 100 s sur 8 processus.
 - **Afnic** : 1 383 domaines candidats sur 61 jours, soit ~23 par jour.
 - **RRN** : 48 domaines retenus sur 648 ; les 5 domaines dont la marque, nommée par la source, est dans le référentiel sont retrouvés avec la bonne marque.
-- **CopyCop** : 12 sites retenus sur 102. Ce n'est pas un benchmark indépendant.
+- **CopyCop** : 12 sites retenus sur 102 (liste de 102 sites non versionnée, différente des 84 sites de PROPAGIA : origine à documenter, voir [evaluation-protocole.md](evaluation-protocole.md)). Ce n'est pas un benchmark indépendant.

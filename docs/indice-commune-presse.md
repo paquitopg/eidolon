@@ -118,7 +118,7 @@ Sans dictionnaires, le volume Afnic augmente de 29 %.
 | Afnic / jour (nov.) | 47,2 | 31,8 | 67,3 | 17,4 |
 | certstream / heure (dév.) | 4 016 | 1 573 | 5 052 | 1 125 |
 
-**CopyCop et RRN/C01 sont des benchmarks historiques exploratoires**, pas des jeux de test indépendants :
+**CopyCop et RRN/C01 sont des benchmarks historiques exploratoires**, pas des jeux de test indépendants. La liste CopyCop de 102 sites (et 37 miroirs) n'est pas versionnée et diffère des 84 sites de PROPAGIA : son origine reste à documenter ([evaluation-protocole.md](evaluation-protocole.md)). De plus :
 - CopyCop a été vu pendant le développement de B01 ;
 - C01 est classé à 92 % par des règles lexicales ;
 - leurs taux agrégés ont été affichés une fois avant le gel de B02.

@@ -21,7 +21,7 @@ Le banc d'essai A07b (`evaluation/rejeu.py`) ne mesure que **l'étage 1**. L'ét
 
 | Type | Données | Statut |
 |---|---|---|
-| **Faux sites** | RRN (VIGINUM, 637 dans `NDD_RRN.csv`, catégories C01 ; 648 avec les 11 domaines vus seulement dans le bundle STIX, base du rejeu crt.sh), CopyCop (PROPAGIA, 84 ; liste Insikt ~141 à extraire ; [indice-nom.md](indice-nom.md) et [indice-commune-presse.md](indice-commune-presse.md) comptent 102 sites : dénominateur à aligner) | vérifiés par la source |
+| **Faux sites** | RRN (VIGINUM, 637 dans `NDD_RRN.csv`, catégories C01 ; 648 avec les 11 domaines vus seulement dans le bundle STIX, base du rejeu crt.sh), CopyCop (PROPAGIA, 84 ; liste Insikt ~141 à extraire ; [indice-nom.md](indice-nom.md) et [indice-commune-presse.md](indice-commune-presse.md) comptent 102 sites et 37 « miroirs » : cette liste n'est ni dans le dépôt, ni sur le S3 public, et PROPAGIA compte exactement 84 sites (vérifié le 3/12 sur les sources et les noms d'hôte) ; origine à documenter par la responsable de B01 et B02 avant de citer ces chiffres) | vérifiés par la source |
 | **Vrais sites difficiles** | médias français hors CPPAP (A06, ~77 avec site selon la collecte d'Arthur ; **`medias_etrangers.csv` n'a que son en-tête dans le dépôt**), institutions (A05, 87 domaines) | vrais, et ressemblants : les meilleurs négatifs |
 | **Médias de référence** | CPPAP (échantillon de 200, pages Wayback) | légitimes mais **non vérifiés comme négatifs** (un domaine peut avoir été repris) : à signaler avec tout chiffre |
 | **Non étiquetés** | les autres domaines Afnic et certstream des mêmes jours (la « botte de foin ») | **présumés** ordinaires, jamais vérifiés : à ne pas appeler « négatifs » |

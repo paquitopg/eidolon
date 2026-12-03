@@ -7,7 +7,7 @@ title: eidolon
 Détection précoce des sites qui usurpent l'identité de médias, et des réseaux de comptes qui les amplifient. Projet préparé pour le hackathon Artefact Adopt AI « Désinformation et souveraineté démocratique » (Challenge 1).
 
 **→ [État du projet](etat-projet.md) : ce qui tourne, ce qui est mesuré, ce qui reste ouvert (3/12 au soir)**
-**→ [Diagramme interactif des briques du projet](architecture-interactive.html)** (état du 2/12)
+**→ [Diagramme interactif des briques du projet](architecture-interactive.html)** (état du 3/12)
 
 ## Le produit
 
