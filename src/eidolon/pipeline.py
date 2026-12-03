@@ -155,10 +155,77 @@ def contexte_par_defaut(calcule_le: str | None = None, corpus_rss_dossier: Path 
     calcule_le = calcule_le or maintenant_utc()
     ressources = load_resources(lexicon=str(ici / "lexique_presse_v1.csv"),        # A04 (Arthur, Chiara)
                                 geo_stoplist=str(ici / "stoplist_lieux_v1.csv"))
-    return {"calcule_le": calcule_le, "ressources": ressources, "corpus": corpus_rss(calcule_le, dossier=corpus_rss_dossier),
-            "b01": nom.construire_contexte(config.RACINE, csv_complementaires={
-                "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"}),
-            "avertissements": ressources_manquantes()}
+    contexte = {"calcule_le": calcule_le, "ressources": ressources,
+                "corpus": corpus_rss(calcule_le, dossier=corpus_rss_dossier),
+                "b01": nom.construire_contexte(config.RACINE, csv_complementaires={
+                    "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"}),
+                "avertissements": ressources_manquantes()}
+    visuel, avertissements = contexte_visuel()
+    if visuel is not None:  # B05 construit : sinon rien ne change (« pas_construit » comme avant)
+        contexte["visuel"] = visuel
+    contexte["avertissements"] += avertissements
+    return contexte
+
+
+# ------------------------------------------------------------------ B05 : contexte visuel, sans réseau par défaut
+class _CaptureRefusee:
+    """Capteur par défaut : AUCUNE visite. Les captures en direct de sites candidats exigent l'autorisation F02
+    (EIDOLON_VISUEL_EN_DIRECT=1) ; sans elle, l'indice visuel est « non calculé » avec cette raison."""
+
+    def __init__(self, exc):
+        self.exc = exc
+
+    def __call__(self, hote: str):
+        raise self.exc(f"Captures en direct désactivées : autorisation F02 requise (EIDOLON_VISUEL_EN_DIRECT=1), "
+                       f"ou captures locales (EIDOLON_VISUEL_CAPTURES)")
+
+
+def captures_locales(dossier: Path, visuel):
+    """Capteur hors ligne sur des images locales AUTORISÉES : <dossier>/<nom_hote>/en_tete.png (obligatoire),
+    zone_*.png (zones de logo ; à défaut, l'en-tête entier est la seule zone), favicon.ico (facultatif).
+    Un nom d'hôte sans dossier → CaptureImpossible : l'indice est « non calculé », jamais « absent »."""
+    dossier = Path(dossier)
+
+    def capturer(hote: str):
+        d = dossier / hote
+        if not (d / "en_tete.png").is_file():
+            raise visuel.CaptureImpossible(f"Aucune capture locale pour {hote} ({d})")
+        en_tete = visuel.vers_rgb((d / "en_tete.png").read_bytes())
+        zones = [visuel.vers_rgb(f.read_bytes()) for f in sorted(d.glob("zone_*.png"))] or [en_tete]
+        fav = d / "favicon.ico"
+        return visuel.Capture(url=f"file://{d}/", en_tete=en_tete, logos=zones,
+                              favicon=fav.read_bytes() if fav.is_file() else None, source_en_tete="capture_locale")
+    return capturer
+
+
+def contexte_visuel(environ=None) -> tuple[object | None, list[str]]:
+    """Contexte de B05 (indices/visuel.py) : banque de logos A09, modèle siamois, et capteur.
+    (None, []) si B05 n'est pas construit. Variables d'environnement :
+      EIDOLON_VISUEL_CAPTURES=<dossier>  captures locales autorisées (voir captures_locales) ;
+      EIDOLON_VISUEL_EN_DIRECT=1         navigateur réel (bac à sable, autorisation F02 obligatoire) ;
+      EIDOLON_VISUEL_JUGE=1              juge et OCR (appels à des modèles distants, selon .env) ; défaut : non.
+    Sans référentiel A09 ou sans poids du modèle, B05 dit lui-même « non calculé » ; la chaîne l'annonce ici."""
+    import os
+    environ = os.environ if environ is None else environ
+    visuel = _module("visuel")
+    if visuel is None or not hasattr(visuel, "construire_contexte"):
+        return None, []
+    juge = environ.get("EIDOLON_VISUEL_JUGE") == "1"
+    try:
+        ctx = visuel.construire_contexte(ocr=juge, juge=juge)
+    except Exception as exc:  # référentiel illisible, poids corrompus… : B05 restera « non calculé »
+        return None, [f"B05 : contexte visuel non chargé ({type(exc).__name__} : {exc})"[:300]]
+    avertissements = []
+    if not ctx.banque:
+        avertissements.append("B05 sans référentiel de logos (data/reference/logos/ : make logos) : visuel non calculé")
+    if ctx.encodeur is None:
+        avertissements.append("B05 sans modèle siamois (python -m eidolon.indices.visuel --telecharger-poids) : "
+                              "visuel non calculé")
+    if environ.get("EIDOLON_VISUEL_CAPTURES"):
+        ctx.capturer = captures_locales(Path(environ["EIDOLON_VISUEL_CAPTURES"]), visuel)
+    elif environ.get("EIDOLON_VISUEL_EN_DIRECT") != "1":
+        ctx.capturer = _CaptureRefusee(visuel.CaptureImpossible)
+    return ctx, avertissements
 
 
 def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = None) -> Resultat:
