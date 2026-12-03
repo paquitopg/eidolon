@@ -69,3 +69,49 @@ Ce sont des propriétés de classement, **pas une précision démontrée**.
 EIDOLON_PRIORISATION=1 make pipeline        # activer P (défaut : désactivée, baseline exacte)
 .venv/bin/python -m pytest tests/test_priorisation.py
 ```
+
+## P V2 : priorisation par les preuves décisives (méthode alternative)
+
+**Statut :** expérimental, **non activé par défaut**. V1 reste la méthode par défaut et reproduit exactement `p-0.1.0`.
+
+- Activation : `EIDOLON_PRIORISATION=1 EIDOLON_PRIORISATION_METHODE=v2`, ou `methode = "v2"` dans `priorisation.toml`.
+- Code : [`src/eidolon/priorisation_v2.py`](../src/eidolon/priorisation_v2.py). `pipeline.py` n'est pas modifié.
+
+### Principe
+
+S7 et S8 ne changent pas. V2 les **appelle** sur les indices rapides, avant B04 et B05, pour savoir à quoi servirait chaque analyse coûteuse. B04 et B05 sont traités séparément. Pour chaque candidat retenu et chaque indice coûteux, V2 détermine sa population :
+
+| Population | Condition | Ce que fait V2 |
+|---|---|---|
+| **justifiée** | alerte S7 ou dossier S8 déjà acquis sans B04 ni B05 | signalée tout de suite ; enrichissement limité (`part_enrichissement`) |
+| **intermédiaire** | il existe une valeur de l'indice qui ferait passer la décision, et elle est **plus basse** que s'il était seul : les preuves déjà présentes rendent l'analyse décisive | servie en priorité, de la valeur nécessaire la plus basse à la plus haute |
+| **faible** | l'indice ne changerait la décision qu'à lui seul, ou jamais | conservée ; exploration reproductible (`part_exploration`) |
+
+La « valeur nécessaire » (`besoin`) est la plus petite valeur de B04 ou de B05 qui fait passer l'alerte S7 ou le dossier S8. Elle est calculée **par S7 et S8 eux-mêmes**, par dichotomie, car leurs décisions sont monotones. Ce n'est pas une distance au seuil, ni une probabilité.
+
+On suppose B01 et B05 cohérents sur l'identité, ce qui est le cas favorable.
+
+**Tous les candidats reçoivent le score final, servis ou non : P n'est jamais un filtre d'accès à S7 ni à S8.**
+
+### Budgets
+
+- **Avec plafond** (`[v2] plafonds = true`, le défaut) : `budget_par_heure` sert de plafond technique. L'ordre de service est :
+  1. les intermédiaires ;
+  2. l'enrichissement des justifiées (10 %) ;
+  3. l'exploration des faibles (5 %).
+
+  Le quota libre d'une population passe aux suivantes.
+- **Sans plafond** (`plafonds = false`) : toutes les intermédiaires et toutes les justifiées sont servies, plus 2 % des faibles. Le seul garde-fou est `[v2.plafond_technique_par_heure]` (0 = aucun).
+
+### Mesures (Evidence C04, 4 heures indépendantes, budgets B04 1 000/h et B05 100/h)
+
+| | V1 | V2 |
+|---|---|---|
+| B05 : intermédiaires servis par heure | 25,5 | **85** |
+| B05 : analyses sur des alertes déjà justifiées | 46,2 | 10 |
+| B04 : intermédiaires servis | 945 | 850 (B02 + B03 et B03 forts en tête) |
+| Surcoût du scoring préliminaire | — | environ 1 s par heure pour 49 000 retenus |
+
+**Pour B04, la population « intermédiaire » discrimine peu.** B04 peut compléter un dossier S8 avec B03 dès 0,47 à 0,61, ce qui rend presque tous les retenus intermédiaires (48 000 par heure). Sans plafond, V2 servirait donc à B04 presque toute l'union : **garder le plafond pour B04.**
+
+Ce sont des **potentiels de changement de décision**, pas une précision mesurée : B04 et B05 n'ont pas tourné sur ces heures.

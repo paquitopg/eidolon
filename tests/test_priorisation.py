@@ -18,6 +18,12 @@ def cand(nom, observe_le="2026-12-02T09:15:00Z", precision="seconde"):
         "provenance": {"nature": "fictif", "note": "test priorisation"}})
 
 
+@pytest.fixture(autouse=True)
+def methode_v1(monkeypatch):
+    """Ces tests portent sur P V1 (p-0.1.0) : la méthode V2 a ses propres tests (test_priorisation_v2.py)."""
+    monkeypatch.delenv("EIDOLON_PRIORISATION_METHODE", raising=False)
+
+
 @pytest.fixture
 def cfg():
     return P.charger_config()
