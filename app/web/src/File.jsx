@@ -49,6 +49,29 @@ function Motifs({ motifs }) {
   )
 }
 
+// Cartes KPI de la file (E03, maquette V0.6) : chiffres de pilotage sur toutes les alertes, pas
+// seulement celles de la page affichée ou des filtres en cours (comme les facettes).
+const CARTES_KPI = [
+  { cle: 'analysees', titre: 'Domaines analysés' },
+  { cle: 'levees', titre: 'Alertes levées' },
+  { cle: 'a_examiner', titre: 'À examiner' },
+  { cle: 'a_approfondir', titre: 'À approfondir' },
+]
+
+function CartesKpi({ kpi }) {
+  if (!kpi) return null
+  return (
+    <div className="cartes-kpi">
+      {CARTES_KPI.map((c) => (
+        <div className="carte" key={c.cle}>
+          <p className="carte-titre">{c.titre}</p>
+          <p className="carte-valeur">{kpi[c.cle]}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Score({ valeur }) {
   if (valeur === null || valeur === undefined) return <span className="meta">pas encore scoré</span>
   return (
@@ -131,6 +154,7 @@ export default function File({ filtres, setFiltres, onOuvrir, onPageChargee }) {
       {donnees?.origine === 'fixtures' && (
         <p className="bandeau">Exemples du contrat (données en partie fictives) : la chaîne T02 n'a pas encore produit de sorties.</p>
       )}
+      <CartesKpi kpi={donnees?.kpi} />
       <div className="filtres" role="search">
         <label className="champ">Observé depuis
           <input type="date" value={filtres.depuis} max={filtres.jusqu_a || undefined} onChange={changer('depuis')} />

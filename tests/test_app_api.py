@@ -36,6 +36,15 @@ def test_fiche_domaine(client):
     assert c.get("/api/alertes/alert:inconnu.fr:none").status_code == 404
 
 
+def test_fiche_domaines_lies_par_l_infrastructure(client):
+    c, _ = client
+    ids = {l["domaine"]: l["id_alerte"] for l in c.get("/api/alertes?par_page=100").json()["alertes"]}
+    f = c.get(f"/api/alertes/{ids['presse-a-fictif.fr']}").json()
+    assert f["domaines_lies"] == [{"id_candidat": "cand:presse-b-fictif.fr", "domaine": "presse-b-fictif.fr",
+                                   "id_alerte": ids["presse-b-fictif.fr"]}]
+    assert c.get("/api/alertes/alert:gouv.fm:score-exemple-0").json()["domaines_lies"] == []
+
+
 def test_revue_ajoutee_au_fichier_a_part(client):
     c, chemin = client
     r = c.post("/api/alertes/alert:liberation.xyz:score-exemple-0/revue",
@@ -59,6 +68,18 @@ def test_pagination_et_facettes(client):
     f = r["facettes"]
     assert set(f["statuts"]) == {"à examiner", "confirmé", "à approfondir", "écarté", "indéterminé"}
     assert sum(f["statuts"].values()) == 17 and f["indices"]["nom"] > 0 and "certstream" in f["sources"]
+
+
+def test_cartes_kpi_portent_sur_tout_avant_filtres(client):
+    c, _ = client
+    r = c.get("/api/alertes").json()
+    kpi, f = r["kpi"], r["facettes"]
+    assert kpi["analysees"] == 17 == sum(f["statuts"].values())
+    assert kpi["a_examiner"] == f["statuts"]["à examiner"]
+    assert kpi["a_approfondir"] == f["statuts"]["à approfondir"]
+    assert kpi["levees"] == len(c.get("/api/alertes?seulement_levees=true&par_page=100").json()["alertes"])
+    # Un filtre change le total affiché, jamais les cartes KPI (comme les facettes).
+    assert c.get("/api/alertes?indice=nom").json()["kpi"] == kpi
 
 
 def test_tri_les_non_scorees_restent_a_la_fin(client):

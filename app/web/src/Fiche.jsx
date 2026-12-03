@@ -3,6 +3,7 @@
 // Montée avec key={id} (App.jsx) : changer d'alerte repart d'un état vide, jamais de l'ancienne fiche.
 import { useEffect, useState } from 'react'
 import { enregistrerRevue, lireFiche } from './api.js'
+import Infrastructure from './Infrastructure.jsx'
 import {
   Fictif, LIBELLE_STATUT_INDICE, Problemes, dateLisible, libelleIndice, libelleSource, libelleStatut, neutraliser, nomAffiche,
 } from './commun.jsx'
@@ -153,6 +154,8 @@ export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrece
       {evidence_manquantes.length > 0 && (
         <p className="erreur">{evidence_manquantes.length} indice(s) cité(s) par l'alerte mais introuvable(s).</p>
       )}
+
+      <Infrastructure candidat={candidat} evidence={evidence} domainesLies={fiche.domaines_lies ?? []} onNaviguer={onNaviguer} />
 
       <h3>Observations</h3>
       {candidat ? (
