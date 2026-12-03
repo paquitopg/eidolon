@@ -273,8 +273,8 @@ class FauxOcr:
 def test_ocr_appele_seulement_quand_il_change_le_resultat(banque):
     """Pas de zone au-dessus du seuil : aucune image envoyée à l'OCR."""
     ocr = FauxOcr("COURRIER IMAGINAIRE")
-    autre = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None),
-                           logos=[np.asarray(Image.new("RGB", (80, 40), "red"))])
+    autre = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None),   # un autre logo (un aplat n'est plus comparé)
+                           logos=[zone(logo("Autre Titre", 9))])
     assert evaluer(banque, autre, ocr=ocr).statut == "absent" and ocr.appels == 0
 
 
@@ -458,8 +458,8 @@ def test_logo_en_negatif_reconnu(banque, monkeypatch):
 
 
 def test_siamois_sous_le_seuil_ne_compte_pas(banque):
-    autre = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None),
-                           logos=[np.asarray(Image.new("RGB", (80, 40), "red"))])
+    autre = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None),   # un autre logo (un aplat n'est plus comparé)
+                           logos=[zone(logo("Autre Titre", 9))])
     e = evaluer(banque, autre)
     assert (e.statut, e.valeur) == ("absent", 0.0)
     assert e.details["meilleur_siamois"]["similarite"] < visuel.SEUIL_SIAMOIS
@@ -906,3 +906,24 @@ def test_verifications_plafonnees(banque_doute, dossier_banque, monkeypatch):
     e = evaluer_deux(banque_doute, dossier_banque, juge)
     assert juge.appels == ["Gazette Fictive"]                  # au-delà du plafond : gardée sans vérification
     assert e.cible == "dom:courrier-imaginaire.fr"
+
+
+def test_logo_blanc_sur_fond_transparent_pose_sur_du_noir():
+    """lyonmag.com (A09) : logo blanc sur fond transparent. Posé sur du blanc, c'était une page blanche (b05-0.11.0)."""
+    im = Image.new("RGBA", (200, 40), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((10, 5), "LYON FICTIF", fill=(255, 255, 255, 255), font=ImageFont.load_default(size=26))
+    rgb = visuel.vers_rgb(octets(im))
+    assert not visuel.uniforme(rgb) and rgb.min() == 0 and rgb.max() == 255
+
+
+def test_aplat_jamais_compare():
+    """Essai réel du 1/12 : une zone vide ressemblait à 1,00 à toutes les références vides (41 marques), et une alerte
+    était levée. Une référence uniforme est refusée ; une zone ou un favicon uniformes ne sont jamais comparés."""
+    with pytest.raises(ValueError, match="uniforme"):
+        visuel.logo_ref("vide-fictif.fr", "Vide", Image.new("RGB", (120, 40), "white"), encodeur=FAUX)
+    blanc = np.asarray(Image.new("RGB", (120, 40), "white"))
+    capture = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None), logos=[blanc, zone()],
+                             favicon=octets(Image.new("RGB", (32, 32), "white")))
+    e = evaluer(banque_avec(StyleEncodeur(1.0)), capture, encodeur=StyleEncodeur(1.0))
+    assert e.details["zones_vides"] == 1 and e.details["siamois"]["zone"] == 1   # numéro de zone de la capture
+    assert all("favicon" not in c for c in e.details.get("confirmations", {}).values())

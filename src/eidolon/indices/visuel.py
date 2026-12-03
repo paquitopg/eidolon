@@ -122,6 +122,8 @@ MAX_TOKENS_JUGE = CFG.get("juge", {}).get("max_tokens", 1000)
 VERIFICATIONS_MAX = CFG.get("juge", {}).get("verifications_max", 3)   # paires vérifiées par page, en tête d'abord
 AGENT_API = "eidolon-b05"        # en-tête User-Agent des appels d'API (la passerelle refuse « Python-urllib »)
 PHASH_MAX, PHASH_MAX_FAVICON = CFG["phash"]["logo_max"], CFG["phash"]["favicon_max"]
+UNIFORME_MAX = CFG.get("images", {}).get("uniforme_ecart_type_max", 4.0)
+CONVERSION = f"rgb-contraste-u{UNIFORME_MAX:g}"   # dans la signature du cache : changer vers_rgb ou le seuil recalcule
 TIMEOUT_MS, ATTENTE_RESEAU_MS = CFG["capture"]["timeout_ms"], CFG["capture"]["attente_reseau_ms"]
 ATTENTE_LOGO = CFG["capture"].get("attente_logo", True)   # capture dès que le logo est affiché
 REGLAGES_ZONES = {k: CFG["capture"][k] for k in ("zones_max", "largeur_max", "cote_min_px")}   # pour le JS
@@ -133,7 +135,8 @@ AGENT = "eidolon-recherche/0.1 (veille anti-usurpation de medias)"
 
 def vers_rgb(image) -> np.ndarray:
     """bytes (PNG, JPEG, ICO…), image PIL ou tableau (gris, RGB, RGBA) → RGB uint8.
-    La transparence est posée sur du blanc ; d'un .ico on garde la plus grande taille."""
+    La transparence est posée sur du blanc, sauf si le blanc efface l'image (logo blanc sur fond transparent,
+    lyonmag.com) : elle est alors posée sur du noir. D'un .ico on garde la plus grande taille."""
     from PIL import Image
     if isinstance(image, (bytes, bytearray)):
         image = Image.open(io.BytesIO(image))
@@ -142,8 +145,18 @@ def vers_rgb(image) -> np.ndarray:
     if isinstance(image, np.ndarray):
         image = Image.fromarray(image)
     image = image.convert("RGBA")
-    fond = Image.new("RGBA", image.size, (255, 255, 255, 255))
-    return np.asarray(Image.alpha_composite(fond, image).convert("RGB"))
+    sur_blanc = np.asarray(Image.alpha_composite(Image.new("RGBA", image.size, (255,) * 4), image).convert("RGB"))
+    if not uniforme(sur_blanc):
+        return sur_blanc
+    sur_noir = np.asarray(Image.alpha_composite(Image.new("RGBA", image.size, (0, 0, 0, 255)), image).convert("RGB"))
+    return sur_blanc if uniforme(sur_noir) else sur_noir
+
+
+def uniforme(rgb: np.ndarray) -> bool:
+    """Image sans forme (aplat, zone vide) : rien à reconnaître, et elle « ressemble » à tout autre aplat."""
+    a = np.asarray(rgb, dtype=np.float32)
+    lum = a[..., :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32) if a.ndim == 3 else a
+    return lum.size == 0 or float(lum.std()) <= UNIFORME_MAX
 
 
 def vers_gris(image) -> np.ndarray:
@@ -257,6 +270,8 @@ class LogoRef:
 def logo_ref(domaine: str, nom: str, image, fichier: str = "", favicon: bool = False,
              encodeur: EncodeurSiamois | None = None) -> LogoRef:
     rgb = vers_rgb(image)
+    if uniforme(rgb):   # aplat même sur fond noir : rien à reconnaître, ignoré au chargement de la banque
+        raise ValueError(f"logo de référence uniforme : {fichier or domaine}")
     vecteur = None
     if not favicon and encodeur is not None:     # un favicon de 16 px : pHash seulement
         vecteur = encodeur.encoder([rgb])[0]
@@ -373,7 +388,7 @@ def charger_banque(dossier: Path = LOGOS, noms: dict[str, str] | None = None,
     for domaine, nom, fichier, favicon, legitimes in entrees:
         rel = str(fichier.relative_to(dossier))     # un fichier partagé par plusieurs domaines : mêmes empreintes
         st = fichier.stat()
-        signatures[rel] = f"{st.st_size}-{st.st_mtime_ns}"
+        signatures[rel] = f"{st.st_size}-{st.st_mtime_ns}-{CONVERSION}"   # conversion changée : recalcul
         connu = deja.get(rel)
         if connu and connu[0] == signatures[rel] and (favicon or encodeur is None or connu[2] is not None):
             banque.append(LogoRef(domaine, nom, rel, favicon, connu[1], connu[2], legitimes))
@@ -976,7 +991,8 @@ def _phash_ou_rien(image) -> int | None:
     if not image:
         return None
     try:
-        return phash(vers_gris(image))
+        rgb = vers_rgb(image)
+        return None if uniforme(rgb) else phash(vers_gris(rgb))   # favicon uniforme : pHash 0, égal à tout aplat
     except Exception:
         return None
 
@@ -994,6 +1010,7 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     seuls (ceux que B01 désigne) ; sans elles, toute la banque."""
     refs = [r for r in ctx.banque if not _meme_site(r, candidat) and (not cibles or r.domaine in cibles)]
     zones = [z for z in capture.logos if z.size]
+    vides = {i for i, z in enumerate(zones) if uniforme(vers_rgb(z))}   # zone vide : rien à reconnaître, jamais comparée
 
     # 1. modèle siamois : chaque zone de logo contre chaque logo de référence (plusieurs par domaine). Le modèle
     #    compare des formes, il ne lit pas : deux logos-mots de même style se ressemblent quoi qu'ils disent.
@@ -1045,6 +1062,8 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     # images encodées : chaque zone, plus son négatif si son fond est sombre (références sur fond clair)
     images, origine = [], []                        # origine[k] = (indice de la zone, négatif ?)
     for i, z in enumerate(zones):
+        if i in vides:
+            continue
         images.append(z)
         origine.append((i, False))
         if NEGATIF_FOND_SOMBRE and fond_sombre(z):
@@ -1080,7 +1099,7 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
             c[methode] = preuve
 
     empreintes = [(h, "favicon")] if (h := _phash_ou_rien(capture.favicon)) is not None else []
-    empreintes += [(phash(vers_gris(z)), "logo") for z in zones]
+    empreintes += [(phash(vers_gris(z)), "logo") for i, z in enumerate(zones) if i not in vides]
     for r in refs:
         for h, methode in empreintes:
             d = hamming(h, r.phash)
@@ -1096,7 +1115,8 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
                       lambda a, b: False)
 
     ecartes = dict(sorted(ecartes.items(), key=lambda kv: -kv[1]["similarite"])[:5])
-    return {"siamois": siamois, "confirmations": confirmations, "zones": len(zones), "refs_comparees": len(refs),
+    return {"siamois": siamois, "confirmations": confirmations, "zones": len(zones), "zones_vides": len(vides),
+            "refs_comparees": len(refs),
             "ocr": ctx.ocr is not None, "ecartes_par_le_nom": ecartes,
             "lu_par_ocr": {i: t[:200] for i, t in sorted(lus.items())}, "erreurs_ocr": erreurs_ocr,
             "juge": juge.modele if juge is not None else None,
@@ -1131,7 +1151,7 @@ def evaluer_capture(candidat: Candidate, hote: str, capture: Capture, ctx: Conte
     meilleur = ({"domaine": classes[0][0], "similarite": classes[0][1]["similarite"],
                  "ecart_deuxieme": round(classes[0][1]["similarite"] - classes[1][1]["similarite"], 3)
                  if len(classes) > 1 else None} if classes else {})
-    details = {"zones": r["zones"], "refs_comparees": r["refs_comparees"], "ocr": r["ocr"],
+    details = {"zones": r["zones"], "zones_vides": r["zones_vides"], "refs_comparees": r["refs_comparees"], "ocr": r["ocr"],
                "ecartes_par_le_nom": r["ecartes_par_le_nom"], "lu_par_ocr": r["lu_par_ocr"],
                "erreurs_ocr": r["erreurs_ocr"], "juge": r["juge"], "avis_juge": r["avis_juge"],
                "meilleur_siamois": meilleur, "url": capture.url, "en_tete": capture.source_en_tete,
@@ -1144,7 +1164,7 @@ def evaluer_capture(candidat: Candidate, hote: str, capture: Capture, ctx: Conte
         proche = (f" (la plus proche : {ctx.noms.get(meilleur['domaine'], meilleur['domaine'])}, "
                   f"similarité {_decimal(meilleur['similarite'])}, seuil {_decimal(SEUIL_SIAMOIS)})" if meilleur else "")
         return Evidence(statut=Statut.ABSENT, force=Force.AUCUNE, valeur=0.0, details=details,
-                        explication=f"{r['zones']} zones de logo comparées à {r['refs_comparees']} logos de "
+                        explication=f"{r['zones'] - r['zones_vides']} zones de logo comparées à {r['refs_comparees']} logos de "
                                     f"référence : aucun reconnu{proche}.", **base)
     domaine, s = classes[0][0], classes[0][1]
     nom = ctx.noms.get(domaine, domaine)

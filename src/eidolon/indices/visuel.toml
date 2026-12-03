@@ -2,7 +2,7 @@
 # Lecture : src/eidolon/indices/visuel.py (charger_config). Doc : docs/indice-visuel.md.
 # Changer une valeur = changer la version : elle part dans Evidence.version_indice et Evidence.id_evidence.
 
-version = "b05-0.11.0"
+version = "b05-0.12.0"
 
 [siamois]
 # Similarité cosinus entre une zone de logo et un logo de référence (modèle siamois de Phishpedia).
@@ -14,6 +14,12 @@ force_moyenne = 0.90      # moyenne à partir de là, faible entre le seuil et i
 negatif_fond_sombre = true
 fond_sombre_max = 100     # luminance moyenne (0-255) de la bordure en dessous de laquelle le fond est sombre
 
+[images]
+# Une image uniforme ne porte aucune forme : ni le modèle siamois ni le pHash ne peuvent la reconnaître, mais elle
+# « ressemble » à toute autre image uniforme (similarité 1,00, pHash à distance 0). Essai réel, Afnic du 1/12
+# (b05-0.11.0) : le logo blanc sur fond transparent de lyonmag.com, posé sur du blanc, devenait une page blanche,
+# et une zone vide de 68-espacesante.fr levait une alerte « logo de lyonmag.com » avec 40 autres marques à 1,00.
+uniforme_ecart_type_max = 4.0   # écart-type de la luminance (0-255) en dessous duquel l'image est uniforme
 [ocr]
 # Vérification du nom lu dans le logo (OCR Mistral, seulement avec MISTRAL_API_KEY).
 # Une correspondance entre le seuil et sans_ocr_au_dessus est lue par l'OCR : écartée si le logo nomme
