@@ -43,7 +43,7 @@ hackathon (D05).
 | Colonne | Sens |
 |---|---|
 | `domaine` | domaine enregistrable |
-| `etiquette` | 1 = faux site connu (RRN : VIGINUM ; CopyCop : PROPAGIA) ; 0 = vrai média (CPPAP) ou domaine ordinaire **non vérifié** |
+| `etiquette` | 1 = faux site connu (RRN : VIGINUM ; CopyCop : PROPAGIA) ; 0 = média de référence (CPPAP, légitime mais **non vérifié** comme négatif) ou domaine ordinaire **non vérifié** |
 | `origine` | d'où vient la ligne (tableau ci-dessous) |
 | `partie` | entrainement, validation, test_rrn, test_copycop, test_vrais |
 | `jour` | jour d'apparition (les domaines d'un même jour se comparent entre eux) |
@@ -75,7 +75,8 @@ hackathon (D05).
 - **Contenu, entraînement maigre** : RRN 2022 n'a presque pas été archivé (18 pages actives sur 352). Pour le
   contenu, régler plutôt sur RRN 2022 + 2023 et tester sur RRN 2024-2025 et CopyCop.
 - **Vrais médias CPPAP** : ils ne passent jamais dans la chaîne (A07 les écarte), donc `nom`, `commune_presse`, `infra`
-  sont vides. Ce sont des négatifs difficiles pour le contenu, pas des négatifs réalistes.
+  sont vides. Ce sont des références légitimes, **non vérifiées comme négatives** (un domaine CPPAP peut avoir été
+  repris : voir `nom_dans_page`). Utiles pour le contenu ; le dire avec tout chiffre qui les utilise.
 - **Domaines ordinaires** (`etiquette` = 0, hors CPPAP) : non vérifiés. Une annotation manuelle (C05) est prévue.
 - **Fuites connues** (registre du protocole) : RRN 2022 a réglé B03 ; les affixes de B01 ont été écrits en voyant
   CopyCop ; le lexique de B02 est à confirmer.

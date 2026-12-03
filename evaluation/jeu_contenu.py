@@ -30,7 +30,9 @@ commune_presse, infra), nb_signaux, note_actuelle. Colonnes de contenu, calculé
 
 Réserves (à rappeler avec tout chiffre) :
 - vrai_cppap : ces médias ne passent jamais dans la chaîne (A07 les écarte) ; leurs colonnes d'indices sont vides.
-  Ils servent de négatifs DIFFICILES pour le contenu. Moitié entraînement, moitié test (tirage fixe par domaine).
+  Ce sont des références légitimes, NON vérifiées comme négatives (CLAUDE.md : la CPPAP n'est pas un ensemble de
+  négatifs vérifiés ; ex. docseniors.com repris par du spam). Utiles pour le contenu, à signaler avec tout chiffre.
+  Moitié entraînement, moitié test (tirage fixe par domaine).
 - botte_signalee : domaines ordinaires des jours CopyCop signalés par eidolon, non vérifiés (« non étiquetés »).
 - id_partage_nb dépend de ce qui a été collecté (les faux sites y sont surreprésentés) : indicatif.
 - traces_ia : formules repérées en lisant PROPAGIA (CopyCop) → CopyCop n'est pas un test indépendant pour elles.

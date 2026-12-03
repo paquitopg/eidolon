@@ -1,5 +1,8 @@
 """C05 : fichier à annoter, pour estimer la précision d'eidolon sur les domaines qu'il signale.
 
+OUTIL PROPOSÉ, pas la tâche C05 elle-même : C05 reste à ses responsables (TODO.md), et le choix de ce qui est
+annoté revient à Data science. Ce script n'est utilisé que si elles et ils le retiennent.
+
     python evaluation/annotation_c05.py      # après collecte_wayback.py (groupe botte_signalee)
 
 Qui est annoté : les domaines ordinaires des jours CopyCop qu'eidolon signale (groupe « botte_signalee » de la

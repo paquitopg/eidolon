@@ -21,6 +21,7 @@ Le banc d'essai A07b (`evaluation/rejeu.py`) ne mesure que **l'étage 1**. L'ét
 |---|---|---|
 | **Faux sites** | RRN (VIGINUM, 637, catégories C01), CopyCop (PROPAGIA, 84 ; liste Insikt ~141 à extraire) | vérifiés par la source |
 | **Vrais sites difficiles** | médias français hors CPPAP (A06, ~77 avec site), institutions (A05) | vrais, et ressemblants : les meilleurs négatifs |
+| **Médias de référence** | CPPAP (échantillon de 200, pages Wayback) | légitimes mais **non vérifiés comme négatifs** (un domaine peut avoir été repris) : à signaler avec tout chiffre |
 | **Non étiquetés** | les autres domaines Afnic et certstream des mêmes jours (la « botte de foin ») | **présumés** ordinaires, jamais vérifiés : à ne pas appeler « négatifs » |
 | **Relus à la main** | échantillon des premiers de chaque jour (C05) | seule estimation fiable de la précision |
 
@@ -38,6 +39,7 @@ Le banc d'essai A07b (`evaluation/rejeu.py`) ne mesure que **l'étage 1**. L'ét
 |---|---|---|
 | RRN 2022 | régler B03 (`evaluation/b03_reglage.py`) | entraînement seulement |
 | RRN 2023-2025 | justifier la règle « infra = indice d'appoint » du score v0.8.0 | fuite légère à signaler |
+| RRN 2023 | choisir le seuil du score (partie validation) | ne compte pas dans le chiffre annoncé : seuls RRN 2024-2025 et CopyCop mesurent |
 | Afnic octobre 2026, certstream 2/12 13 h | négatifs faibles de la partie apprentissage de B02 | exclus de toute mesure |
 | Extrait de CopyCop | écrire les affixes de B01 (`indices/nom.py`) | CopyCop ne teste pas cette règle de façon indépendante |
 | PROPAGIA (vue d'ensemble) | repérer le signal registrar (73/84 chez deux registrars) | CopyCop ne teste pas ce signal : le valider sur la liste Insikt hors PROPAGIA |

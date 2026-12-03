@@ -194,7 +194,7 @@ def cibles() -> list[dict]:
     vrais = sorted(md.loc[md["use_as_domain_reference"], "registrable_domain"])
     for d in random.Random(0).sample(vrais, NB_VRAIS):
         out.append({"domaine": d, "groupe": "vrai_cppap", "apres": "", "categorie": "media_cppap"})
-    # Négatifs réalistes du contenu : domaines ordinaires des jours CopyCop qu'eidolon signale (au moins un indice).
+    # Non étiquetés réalistes du contenu (non vérifiés) : domaines ordinaires des jours CopyCop qu'eidolon signale (au moins un indice).
     # En production, l'indice de contenu ne voit que des domaines signalés : c'est à eux qu'il faut comparer.
     jeu = DATA / "evaluation" / "jeu_score" / "jeu_score.csv"
     if jeu.exists():
