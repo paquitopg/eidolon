@@ -26,4 +26,4 @@ where = ["src", "scripts"]
 include = ["eidolon*", "cppap_lib*"]
 
 [tool.setuptools.package-data]
-eidolon = ["**/*.csv", "**/*.toml"]
+eidolon = ["**/*.csv", "**/*.toml", "**/*.json"]  # json : B02 (b02_ressources : modèle, manifeste, parité)
