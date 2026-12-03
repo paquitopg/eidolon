@@ -34,7 +34,7 @@ make demo            # http://127.0.0.1:8000 ; autre port : make demo PORT=8001
 
 `make demo` vérifie en quelques secondes l'instantané, le front construit, fastapi et le port, et s'arrête avec un message qui dit quoi faire. Il lit ensuite tout l'instantané avant d'ouvrir le port (environ 70 s pour la journée Afnic et 10 minutes de certstream, mesuré le 3/12) : **le lancer deux minutes avant de passer devant le jury**, puis attendre la ligne « Démo sur http://… ». Ensuite, chaque écran répond en quelques secondes. Il vide les revues de démo (`data/demo/revues.jsonl`) : chaque démo part de zéro décision. Il ne lance jamais npm, ne contacte ni Hugging Face ni le S3, et ne lit aucun site.
 
-Ouvrir l'interface comme pour `make app` sur ce service (redirection du port 8000 de VSCode). À vérifier pendant la répétition, sur le poste et le réseau de la salle.
+Ouvrir l'interface par le proxy du service VSCode : `echo "$VSCODE_PROXY_URI" | sed 's/{{port}}/8000/'` donne `https://<service>.user.lab.sspcloud.fr/proxy/8000/` (garder le `/` final ; aussi dans le panneau « Ports » de VSCode). L'adresse demande d'être connecté au service : dans le navigateur où VSCode est ouvert, rien à faire ; ailleurs, le mot de passe du service (Onyxia, « Mes services »). Page blanche : rechargement forcé (`Ctrl+Shift+R`). À vérifier pendant la répétition, sur le poste et le réseau de la salle.
 
 ## Gel des fonctionnalités
 
