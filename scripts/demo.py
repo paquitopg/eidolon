@@ -14,12 +14,15 @@ Rien n'est lu ni écrit dans data/out/ : la démo a ses sorties (data/demo/out/)
 from __future__ import annotations
 
 import argparse
+import base64
 import gzip
+import hmac
 import json
 import os
 import shutil
 import socket
 import subprocess
+import zlib
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -44,18 +47,60 @@ class Arret(Exception):
     """Une condition manquante : message clair, code de sortie 1."""
 
 
+IDENTIFIANT_JURY = "jury"
+
+
+def mot_de_passe_jury(fichier_env: Path = RACINE / ".env") -> str | None:
+    """EIDOLON_DEMO_MOT_DE_PASSE : variable d'environnement, sinon ligne du .env (jamais versionné)."""
+    if os.environ.get("EIDOLON_DEMO_MOT_DE_PASSE"):
+        return os.environ["EIDOLON_DEMO_MOT_DE_PASSE"]
+    if fichier_env.exists():
+        for ligne in fichier_env.read_text(encoding="utf-8").splitlines():
+            cle, _, valeur = ligne.strip().partition("=")
+            if cle.strip() == "EIDOLON_DEMO_MOT_DE_PASSE" and valeur.strip():
+                return valeur.strip().strip("'\"")
+    return None
+
+
+def avec_mot_de_passe(app, identifiant: str, mot_de_passe: str):
+    """Toute l'interface (page, fichiers, API) derrière un identifiant et un mot de passe (HTTP Basic), pour
+    l'ouvrir au jury sur l'adresse publique du service sans donner l'accès au service VSCode lui-même."""
+    attendu = b"Basic " + base64.b64encode(f"{identifiant}:{mot_de_passe}".encode())
+
+    async def asgi(scope, receive, send):
+        if scope["type"] == "http":
+            recu = next((v for k, v in scope["headers"] if k == b"authorization"), b"")
+            if not hmac.compare_digest(recu, attendu):
+                await send({"type": "http.response.start", "status": 401, "headers": [
+                    (b"www-authenticate", b'Basic realm="eidolon", charset="UTF-8"'),
+                    (b"content-type", b"text/plain; charset=utf-8")]})
+                await send({"type": "http.response.body", "body": "Identifiant et mot de passe requis.".encode()})
+                return
+        await app(scope, receive, send)
+    return asgi
+
+
 # ------------------------------------------------------------------ préparer (la veille)
 def extraire_certstream(source: Path, cible: Path, minutes: int) -> int:
-    """Garde les lignes reçues pendant les `minutes` premières minutes de l'heure. Renvoie leur nombre."""
+    """Garde les lignes reçues pendant les `minutes` premières minutes de l'heure. Renvoie leur nombre.
+    Tolère une archive tronquée ou une ligne corrompue, comme la chaîne : l'enregistreur peut laisser un
+    .gz tronqué ou une dernière ligne JSON partielle, et la préparation de la démo du jury ne doit jamais
+    planter là-dessus (sinon la veille, plus de démo)."""
     limite, n = None, 0
     cible.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(source, "rb") as f, gzip.GzipFile(cible, "wb", mtime=0) as extrait:
-        for ligne in f:
-            recu = json.loads(ligne)["recu"]
-            limite = limite or (recu // 3600 * 3600 + minutes * 60)
-            if recu < limite:
-                extrait.write(ligne)
-                n += 1
+        try:
+            for ligne in f:
+                try:
+                    recu = json.loads(ligne)["recu"]
+                except (ValueError, KeyError, TypeError):
+                    continue  # ligne vide ou JSON partiel (enregistreur arrêté en plein vol) : ignorée
+                limite = limite or (recu // 3600 * 3600 + minutes * 60)
+                if recu < limite:
+                    extrait.write(ligne)
+                    n += 1
+        except (EOFError, gzip.BadGzipFile, zlib.error):
+            pass  # archive tronquée : on garde ce qui a pu être lu avant la coupure
     return n
 
 
@@ -181,15 +226,18 @@ def controler(port: int, host: str) -> None:
 
 
 def lancer(a) -> None:
+    mot_de_passe = mot_de_passe_jury()
+    if a.host not in ("127.0.0.1", "localhost", "::1") and not mot_de_passe:
+        raise Arret(f"--host {a.host} ouvre la démo hors du service : EIDOLON_DEMO_MOT_DE_PASSE=… dans .env d'abord")
     controler(a.port, a.host)
     revues = DEMO / "revues.jsonl"
     revues.write_text("", encoding="utf-8")
     os.environ.update({"EIDOLON_SORTIES": str(DEMO / "out"), "EIDOLON_DONNEES": "sorties",
                        "EIDOLON_REVUES": str(revues), "HF_HUB_OFFLINE": "1"})
-    servir(a.host, a.port)
+    servir(a.host, a.port, mot_de_passe)
 
 
-def servir(host: str, port: int) -> None:
+def servir(host: str, port: int, mot_de_passe: str | None = None) -> None:
     """Lit l'instantané avant d'ouvrir le port (une à deux minutes pour une journée entière) : le jury ne
     voit jamais ce temps de chargement, il ne se paie qu'une fois par processus."""
     import uvicorn
@@ -204,7 +252,9 @@ def servir(host: str, port: int) -> None:
         raise Arret(f"l'API ne lit pas l'instantané : {reponse.text[:300]}")
     print(f"{reponse.json()['total']} alertes lues en {time.time() - debut:.0f} s. Démo sur http://{host}:{port}"
           " (Ctrl-C pour arrêter)", flush=True)
-    uvicorn.run(app, host=host, port=port)
+    if mot_de_passe:
+        print(f"Accès protégé : identifiant « {IDENTIFIANT_JURY} », mot de passe EIDOLON_DEMO_MOT_DE_PASSE.", flush=True)
+    uvicorn.run(avec_mot_de_passe(app, IDENTIFIANT_JURY, mot_de_passe) if mot_de_passe else app, host=host, port=port)
 
 
 def main(argv=None) -> int:

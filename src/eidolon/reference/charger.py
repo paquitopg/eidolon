@@ -63,6 +63,7 @@ def corpus_rss(jusqu_a: str, jours: int = 7, dossier: Path | None = None) -> lis
     """
     import gzip
     import json
+    import zlib
     from datetime import datetime, timedelta
 
     dossier = dossier or config.RSS
@@ -71,8 +72,19 @@ def corpus_rss(jusqu_a: str, jours: int = 7, dossier: Path | None = None) -> lis
     articles = []
     for k in range(jours + 1):
         f = dossier / f"{(fin - timedelta(days=k)).date().isoformat()}.jsonl.gz"
-        if f.exists():
+        if not f.exists():
+            continue  # un jour sans fichier est simplement absent
+        # Le corpus RSS est un appoint (indice de contenu, hors MVP) : une ligne ou une archive abîmée
+        # ne doit jamais faire planter un passage du pipeline, qui appelle corpus_rss à chaque run.
+        try:
             with gzip.open(f, "rt", encoding="utf-8") as g:
-                articles += [a for a in map(json.loads, g)
-                             if debut <= datetime.fromisoformat(a["publie_le"]) <= fin]
+                for ligne in g:
+                    try:
+                        a = json.loads(ligne)
+                        if debut <= datetime.fromisoformat(a["publie_le"]) <= fin:
+                            articles.append(a)
+                    except (ValueError, KeyError, TypeError):
+                        continue  # ligne abîmée (JSON, date absente ou mal formée) : ignorée
+        except (OSError, EOFError, gzip.BadGzipFile, zlib.error):
+            continue  # archive tronquée ou illisible : jour ignoré, comme pour les autres flux
     return articles

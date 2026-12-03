@@ -88,16 +88,19 @@ def _lire_tolerant(chemin: Path, cls) -> tuple[list, list[str]]:
     return enregistrements, problemes
 
 
-def _lire(chemin: Path, cls) -> tuple[list, list[str]]:
-    """Enregistrements valides du fichier et problèmes rencontrés. Relu seulement s'il a changé."""
+def _lire(chemin: Path, cls) -> tuple[list, list[str], tuple | None]:
+    """Enregistrements valides, problèmes, et l'empreinte du contenu renvoyé. L'empreinte DOIT provenir
+    de la même lecture que le contenu : si `charger()` la relevait séparément (re-stat après lecture),
+    un remplacement atomique du fichier entre les deux ferait associer, dans le cache de l'interface,
+    l'ancien contenu à la nouvelle empreinte — et la file servirait indéfiniment des alertes périmées."""
     try:
         empreinte = _empreinte(chemin)
     except OSError as e:
-        return [], [f"{_nom(chemin)} : {e.strerror or e}"]
+        return [], [f"{_nom(chemin)} : {e.strerror or e}"], None
     with _verrou:
         en_cache = _cache.get((chemin, cls))
     if en_cache and en_cache[0] == empreinte:
-        return en_cache[1], en_cache[2]
+        return en_cache[1], en_cache[2], empreinte
     enregistrements, details = _lire_tolerant(chemin, cls)
     problemes = []
     if details:
@@ -107,7 +110,7 @@ def _lire(chemin: Path, cls) -> tuple[list, list[str]]:
         problemes.append(f"{_nom(chemin)} : {len(details)} ligne(s) écartée(s) ({resume})")
     with _verrou:
         _cache[(chemin, cls)] = (empreinte, enregistrements, problemes)
-    return enregistrements, problemes
+    return enregistrements, problemes, empreinte
 
 
 def _nom(chemin: Path) -> str:
@@ -130,17 +133,22 @@ class Donnees:
     # ce qu'elle calcule à partir de `Donnees` (la file complète), sans jamais relire les fichiers ici.
     empreinte: tuple = ()
     _revues: list[Revue] | None = None
+    _empreintes_revues: tuple = ()  # empreintes des fichiers de revues réellement lus (pour d.empreinte)
 
     def revues(self) -> list[Revue]:
         """Toutes les revues (historique : on ajoute à la suite, on n'efface jamais)."""
         if self._revues is None:
-            chemins = chemins_revues(self.origine, self.chemin_revues)
             self._revues = []
-            for chemin in chemins:
+            empreintes = []
+            for chemin in chemins_revues(self.origine, self.chemin_revues):
                 if chemin.exists():
-                    revues, pbs = _lire(chemin, Revue)
+                    revues, pbs, emp = _lire(chemin, Revue)
                     self._revues += revues
                     self.problemes += pbs
+                    empreintes.append(emp)
+                else:
+                    empreintes.append(None)
+            self._empreintes_revues = tuple(empreintes)
         return self._revues
 
     def revues_courantes(self) -> dict[str, Revue]:
@@ -175,14 +183,16 @@ def charger(choix: str | None = None) -> Donnees:
         chemin_revues = Path(os.environ.get("EIDOLON_REVUES", config.REVUES))
     d = Donnees(origine=choix, chemin_revues=chemin_revues)
     d.revues()  # charge les revues tout de suite : leurs problèmes éventuels sont signalés partout
-    empreintes = [_empreinte(c) if c.exists() else None for c in chemins_revues(choix, chemin_revues)]
+    # Les empreintes viennent des lectures elles-mêmes (_lire), jamais d'un re-stat après coup : le
+    # contenu de `d` et `d.empreinte` restent toujours cohérents, même si un fichier est remplacé pendant.
+    empreintes = list(d._empreintes_revues)
     for cls, cible, cle in ((Alert, d.alertes, "id_alerte"), (Candidate, d.candidats, "id_candidat"),
                             (Evidence, d.evidence, "id_evidence")):
         for chemin in sources[cls]:
-            enregistrements, pbs = _lire(chemin, cls)
+            enregistrements, pbs, emp = _lire(chemin, cls)
             d.problemes += pbs
             cible.update({getattr(r, cle): r for r in enregistrements})
-            empreintes.append(_empreinte(chemin) if chemin.exists() else None)
+            empreintes.append(emp)
     d.empreinte = tuple(empreintes)
     return d
 

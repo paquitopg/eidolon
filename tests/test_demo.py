@@ -122,6 +122,17 @@ def test_extrait_certstream(tmp_path):
     assert gardees == "".join(lignes[:3])
 
 
+def test_extrait_certstream_tolere_une_ligne_corrompue(tmp_path):
+    """Enregistreur arrêté en plein vol : dernière ligne JSON partielle et ligne vide. La préparation
+    de la démo garde les bonnes lignes au lieu de planter la veille du jury."""
+    debut = 1796212800  # 2026-12-02T12:00:00Z
+    bonnes = [json.dumps({"recu": debut + s, "domaines": [f"d{s}.fr"]}) + "\n" for s in (5, 70)]
+    corps = "".join(bonnes) + "\n" + '{"recu": 17962'  # ligne vide + JSON partiel
+    source = tmp_path / "12.jsonl.gz"
+    source.write_bytes(gzip.compress(corps.encode()))
+    assert demo.extraire_certstream(source, tmp_path / "x" / "12.jsonl.gz", minutes=2) == 2
+
+
 def test_corpus_rss_copie_une_seule_fois(tmp_path):
     (tmp_path / "rss").mkdir()
     (tmp_path / "rss" / "2026-12-02.jsonl.gz").write_bytes(b"premier")
@@ -252,3 +263,29 @@ def test_lancer_port_occupe(lancement, capsys):
         s.listen()
         assert demo.main(["lancer", "--port", str(s.getsockname()[1])]) == 1
     assert "PORT=" in capsys.readouterr().err
+
+
+def test_demo_jury_protegee_par_mot_de_passe():
+    """L'adresse publique ne sert rien sans l'identifiant et le mot de passe du jury, page et API comprises."""
+    import base64
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    app = FastAPI()
+    app.get("/api/sante")(lambda: {"ok": True})
+    client = TestClient(demo.avec_mot_de_passe(app, "jury", "sésame"))
+    assert client.get("/api/sante").status_code == 401
+    assert client.get("/api/sante").headers["www-authenticate"].startswith("Basic")
+    assert client.get("/api/sante", auth=("jury", "mauvais")).status_code == 401
+    juste = "Basic " + base64.b64encode("jury:sésame".encode()).decode()
+    assert client.get("/api/sante", headers={"Authorization": juste}).json() == {"ok": True}
+
+
+def test_demo_publique_refusee_sans_mot_de_passe(monkeypatch, tmp_path):
+    monkeypatch.delenv("EIDOLON_DEMO_MOT_DE_PASSE", raising=False)
+    monkeypatch.setattr(demo, "mot_de_passe_jury", lambda: None)
+    with pytest.raises(demo.Arret, match="EIDOLON_DEMO_MOT_DE_PASSE"):
+        demo.lancer(type("A", (), {"host": "0.0.0.0", "port": 5000})())
+    (tmp_path / ".env").write_text("AUTRE=1\nEIDOLON_DEMO_MOT_DE_PASSE='abc'\n", encoding="utf-8")
+    monkeypatch.undo()
+    monkeypatch.delenv("EIDOLON_DEMO_MOT_DE_PASSE", raising=False)
+    assert demo.mot_de_passe_jury(tmp_path / ".env") == "abc"

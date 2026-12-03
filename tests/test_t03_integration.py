@@ -20,18 +20,27 @@ from eidolon import config, pipeline
 
 LAB = Path(__file__).resolve().parents[1]
 SRC_EIDOLON = LAB / "src" / "eidolon"
+# Tout le code produit : les indices, le score, la chaîne ET l'interface. evaluation/ et tests/ en
+# sont exclus (ils ont le droit, eux, de lire la vérité terrain). app/ était hors de la garde d'import.
+PRODUIT = (SRC_EIDOLON, LAB / "app")
+# Fichiers de vérité terrain, jamais lus par le produit (nom de fichier en dur = contournement de l'import).
+VERITE_TERRAIN_FICHIERS = ("rrn_certificats", "rrn_categories", "etiquettes.jsonl")
 
 
 def _modules_python(dossier: Path):
     return list(dossier.rglob("*.py")) if dossier.is_dir() else []
 
 
-def test_aucun_module_eidolon_n_importe_evaluation():
+def _modules_produit():
+    return [f for d in PRODUIT for f in _modules_python(d)]
+
+
+def test_aucun_module_produit_n_importe_evaluation():
     """docs/architecture-repo.md : « evaluation/ importe eidolon, jamais l'inverse » — la vérité
     terrain (RRN, CopyCop, Portal Kombat) n'est lue que dans evaluation/. Garde statique (AST, pas une
-    recherche de texte qui se tromperait sur un commentaire expliquant la règle)."""
+    recherche de texte qui se tromperait sur un commentaire expliquant la règle). Couvre aussi app/."""
     fautifs = []
-    for f in _modules_python(SRC_EIDOLON):
+    for f in _modules_produit():
         arbre = ast.parse(f.read_text(encoding="utf-8"), filename=str(f))
         for noeud in ast.walk(arbre):
             modules = (
@@ -41,7 +50,42 @@ def test_aucun_module_eidolon_n_importe_evaluation():
             )
             if any(m == "evaluation" or m.startswith("evaluation.") for m in modules):
                 fautifs.append(str(f.relative_to(LAB)))
-    assert not fautifs, f"module(s) eidolon import(ent) evaluation/ : {fautifs}"
+    assert not fautifs, f"module(s) produit import(ent) evaluation/ : {fautifs}"
+
+
+def _noeuds_docstring(arbre: ast.AST) -> set[int]:
+    """id() des constantes qui sont des docstrings (module, fonction, classe) : une ligne qui EXPLIQUE
+    la règle ne doit pas se faire piéger par la garde qui vérifie qu'on ne la VIOLE pas."""
+    docs = set()
+    for noeud in ast.walk(arbre):
+        if isinstance(noeud, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            corps = getattr(noeud, "body", [])
+            if corps and isinstance(corps[0], ast.Expr) and isinstance(corps[0].value, ast.Constant) \
+                    and isinstance(corps[0].value.value, str):
+                docs.add(id(corps[0].value))
+    return docs
+
+
+def test_aucune_lecture_de_verite_terrain_par_chemin_en_dur():
+    """Au-delà de l'import de `evaluation` : aucun code produit ne lit la vérité terrain par un chemin
+    en dur (rrn_certificats.csv, rrn_categories.csv, etiquettes.jsonl) ni via une constante config.RRN_*.
+    Les commentaires (hors AST) et docstrings qui EXPLIQUENT la règle sont ignorés. config.py est le seul
+    endroit qui définit ces chemins : il est exclu."""
+    fautifs = []
+    for f in _modules_produit():
+        if f.name == "config.py":
+            continue  # définit légitimement les chemins de vérité terrain (pour evaluation/)
+        arbre = ast.parse(f.read_text(encoding="utf-8"), filename=str(f))
+        docs = _noeuds_docstring(arbre)
+        for noeud in ast.walk(arbre):
+            if isinstance(noeud, ast.Constant) and isinstance(noeud.value, str) and id(noeud) not in docs:
+                bas = noeud.value.casefold()
+                if any(stem in bas for stem in VERITE_TERRAIN_FICHIERS):
+                    fautifs.append(f"{f.relative_to(LAB)} : chaîne « {noeud.value} »")
+            if isinstance(noeud, ast.Attribute) and noeud.attr.startswith("RRN_") \
+                    and isinstance(noeud.value, ast.Name) and noeud.value.id == "config":
+                fautifs.append(f"{f.relative_to(LAB)} : accès config.{noeud.attr}")
+    assert not fautifs, f"vérité terrain lue hors tests/evaluation : {fautifs}"
 
 
 def _sans_docstrings(source: str, arbre: ast.AST) -> str:

@@ -183,6 +183,19 @@ def test_revues_illisibles_signalees_par_sante(sorties):
     assert any("revues.jsonl" in p for p in c.get("/api/sante").json()["problemes"])
 
 
+def test_empreinte_stable_puis_suit_le_contenu(sorties):
+    """L'empreinte (clé du cache de l'interface) est stable tant que rien ne change sur disque, et
+    change dès que le contenu change : elle est bâtie à partir des lectures, jamais d'un re-stat après
+    coup (sinon un remplacement de fichier figerait la file sur des alertes périmées)."""
+    from app.api import donnees as D
+    _, dossier = sorties
+    e1 = D.charger().empreinte
+    assert e1 and D.charger().empreinte == e1  # rien n'a changé → même empreinte, cache interface valide
+    f = dossier / "alerts" / "2026-12-02.jsonl"
+    f.write_text(f.read_text(encoding="utf-8") + "\n", encoding="utf-8")  # contenu modifié → empreinte différente
+    assert D.charger().empreinte != e1
+
+
 def test_domaine_re_score_affiche_une_seule_fois(sorties):
     import json
     c, dossier = sorties

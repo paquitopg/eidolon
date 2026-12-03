@@ -21,6 +21,8 @@ dependencies = { file = ["requirements.txt", "requirements-referentiel.txt"] }
 optional-dependencies.app = { file = ["requirements-app.txt"] }
 # Indice de contenu (B04) : pip install -e ".[contenu]". Sans lui, B04 est « en erreur » et ne compte pas.
 optional-dependencies.contenu = { file = ["requirements-contenu.txt"] }
+# Indice B05 (ressemblance visuelle) : pip install -e ".[visuel]", puis python -m playwright install chromium-headless-shell
+optional-dependencies.visuel = { file = ["requirements-visuel.txt"] }
 
 [tool.setuptools.packages.find]
 where = ["src", "scripts"]

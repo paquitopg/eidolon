@@ -49,11 +49,15 @@ def _lignes(chemin: Path, ref: str, ouvrir) -> Iterator[Vue]:
             try:
                 d = json.loads(ligne)
                 recu, noms = d["recu"], d["domaines"]
-            except (json.JSONDecodeError, KeyError, TypeError):
-                continue  # ligne tronquée (arrêt de l'enregistreur) : ignorée
-            certificat = {"emetteur": d.get("emetteur"), "serie": d.get("serie"),
-                          "valide_des": utc(d["not_before"]) if d.get("not_before") else None}
-            observe_le = utc(recu)
-            for nom in dict.fromkeys(noms):  # un nom répété dans le même certificat ne compte qu'une fois
+                # Les conversions de date doivent être DANS le try : une ligne JSON valide mais au
+                # « recu »/« not_before » non numérique lèverait sinon ValueError hors du filet, et une
+                # seule ligne abîmée ferait perdre toute l'heure (jusqu'à ~690 000 candidats).
+                observe_le = utc(recu)
+                certificat = {"emetteur": d.get("emetteur"), "serie": d.get("serie"),
+                              "valide_des": utc(d["not_before"]) if d.get("not_before") else None}
+                noms = list(dict.fromkeys(noms))  # dédoublonne ; lève si « domaines » n'est pas itérable
+            except (json.JSONDecodeError, KeyError, TypeError, ValueError, OverflowError, OSError):
+                continue  # ligne abîmée (JSON, champ manquant/non itérable, date non numérique) : ignorée
+            for nom in noms:  # un nom répété dans le même certificat ne compte qu'une fois
                 yield Vue(nom_brut=nom, source=Source.CERTSTREAM.value, observe_le=observe_le,
                           precision_date=Precision.SECONDE.value, ref_brute=f"{ref}:{n}", certificat=certificat)

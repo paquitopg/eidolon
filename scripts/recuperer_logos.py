@@ -53,6 +53,12 @@ def sha256(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
+def _confine(cible: Path, base: Path) -> bool:
+    """Le chemin résolu reste-t-il sous `base` ? Garde contre un chemin « .. » dans une clé S3 ou dans
+    SHA256SUMS (bucket listable en anonyme) : ni écriture ni lecture hors du dossier de la livraison."""
+    return cible.resolve().is_relative_to(base.resolve())
+
+
 def lire_sommes(texte: str) -> dict[str, str]:
     out = {}
     for ligne in texte.splitlines():
@@ -71,7 +77,9 @@ def verifier(dossier: Path) -> list[str]:
     sommes = lire_sommes(sommes_f.read_text(encoding="utf-8"))
     for chemin, h in sommes.items():
         p = dossier / chemin
-        if not p.is_file():
+        if not _confine(p, dossier):  # un « ../ » dans SHA256SUMS ne doit jamais faire lire hors du paquet
+            erreurs.append(f"chemin hors du paquet (traversée) : {chemin}")
+        elif not p.is_file():
             erreurs.append(f"manquant : {chemin}")
         elif sha256(p.read_bytes()) != h:
             erreurs.append(f"empreinte incorrecte : {chemin}")
@@ -105,6 +113,8 @@ def recuperer_public(livraison: str | None) -> Path:
         if not (rel.startswith("public/") or rel.startswith("examples/") or rel == "COVERAGE.md"):
             continue  # le préfixe public ne doit rien contenir d'autre ; on ne prend rien d'autre
         p = cible / rel
+        if not _confine(p, cible):  # une clé S3 avec « .. » ne doit jamais faire écrire hors de la livraison
+            raise SystemExit(f"clé S3 hors de la livraison (traversée de chemin) : {rel}")
         h = sommes.get(rel[len("public/"):]) if rel.startswith("public/") else None
         if p.exists() and h and sha256(p.read_bytes()) == h:
             continue
