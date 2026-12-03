@@ -34,11 +34,16 @@ export const LIBELLE_STATUT_INDICE = {
   erreur: 'Erreur',
 }
 export const LIBELLE_RAISON = {
-  filtré: 'écarté par le filtre de nom',
+  filtré: 'filtré avant calcul',
   entrée_manquante: 'entrée manquante',
   entrée_invalide: 'entrée invalide',
   pas_construit: 'module non disponible',
 }
+// Raison d'un « non calculé » : un candidat différé par la priorisation P porte la raison « filtré » et
+// details.priorisation.differe (pipeline.py) ; il n'a pas été écarté par un filtre de nom.
+export const libelleRaison = (e) => (!e?.raison ? ''
+  : e.raison === 'filtré' && e.details?.priorisation?.differe ? 'différé par la priorisation (P)'
+  : LIBELLE_RAISON[e.raison] ?? e.raison)
 export const LIBELLE_REFERENTIEL = { dom: 'Média de référence', inst: 'Institution publique' }
 
 // Second axe S8 : familles d'indices nommées par docs/second_axe.md (b02, infra, contenu, d02).

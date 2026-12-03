@@ -8,7 +8,7 @@ import Infrastructure from './Infrastructure.jsx'
 import ContenuVisuel from './ContenuVisuel.jsx'
 import Revue from './Revue.jsx'
 import {
-  Etiquette, FAMILLES, Fictif, LIBELLE_RAISON, LIBELLE_REFERENTIEL, LIBELLE_STATUT_INDICE, Problemes, StatutRevue,
+  Etiquette, FAMILLES, Fictif, libelleRaison, LIBELLE_REFERENTIEL, LIBELLE_STATUT_INDICE, Problemes, StatutRevue,
   changements, dateLisible, decimal, diff, libelleFamilleS8, libelleIndice, libelleSource, libelleStatut, neutraliser,
   neutraliserTexte, nomAffiche, points, prefixe, sansPrefixe, styleTon, ton,
 } from './commun.jsx'
@@ -198,7 +198,7 @@ function Synthese({ fiche, allerA, onNaviguer }) {
     return {
       fam, statut,
       libelleStatut: statut === 'manquant' ? 'Aucun enregistrement' : LIBELLE_STATUT_INDICE[statut],
-      raison: e?.raison ? LIBELLE_RAISON[e.raison] ?? e.raison : statut === 'manquant' ? 'module absent de l’alerte' : e?.force && e.force !== 'aucune' ? `force ${e.force}` : '',
+      raison: e?.raison ? libelleRaison(e) : statut === 'manquant' ? 'module absent de l’alerte' : e?.force && e.force !== 'aucune' ? `force ${e.force}` : '',
       contribution: contributions[fam] != null ? points(contributions[fam]) : '',
     }
   })
@@ -271,7 +271,7 @@ function Synthese({ fiche, allerA, onNaviguer }) {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {exclus.map((e) => (
                     <Etiquette key={e.id_evidence} statut={e.statut} className="motif"
-                      libelle={`${libelleIndice(e.indice)} · ${LIBELLE_STATUT_INDICE[e.statut] ?? e.statut}${e.raison ? ` (${LIBELLE_RAISON[e.raison] ?? e.raison})` : ''}`} />
+                      libelle={`${libelleIndice(e.indice)} · ${LIBELLE_STATUT_INDICE[e.statut] ?? e.statut}${e.raison ? ` (${libelleRaison(e)})` : ''}`} />
                   ))}
                 </div>
               </div>
@@ -407,7 +407,7 @@ function Indices({ evidence, alerte, manquantes }) {
             </header>
             <div className="panneau-corps">
               <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.45 }}>{e.explication ? neutraliserTexte(e.explication) : 'Aucune explication fournie.'}</p>
-              {e.raison && <p style={{ margin: 0, fontSize: 13, color: 'var(--texte-2)' }}>Raison de non-calcul : <strong>{LIBELLE_RAISON[e.raison] ?? e.raison}</strong>. Ce n’est pas un résultat négatif.</p>}
+              {e.raison && <p style={{ margin: 0, fontSize: 13, color: 'var(--texte-2)' }}>Raison de non-calcul : <strong>{libelleRaison(e)}</strong>. Ce n’est pas un résultat négatif.</p>}
               {e.statut === 'erreur' && <p style={{ margin: 0, fontSize: 13, color: 'var(--ambre)' }}>L’indice a échoué : le score a continué sans lui. Ce n’est pas un résultat négatif.</p>}
               <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: '10px 18px' }}>
                 <div><dt>Nom d’hôte</dt><dd className="mono" style={{ fontSize: 12.5, wordBreak: 'break-all' }}>{neutraliser(e.nom_hote)}</dd></div>
