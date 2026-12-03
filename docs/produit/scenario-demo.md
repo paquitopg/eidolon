@@ -1,10 +1,11 @@
 # F05 — Scénario de démo (5 minutes)
 
-**Statut : brouillon rédigé par Kays le 3/12/2026, à relire par Paco.** Paco tient T04 (le site qui
-tourne le jour J) : il relit le **déroulé à l'écran** (quelles fiches, dans quel ordre, que faire si ça
-casse). Le pitch est volontairement **minimal** ici ; les quelques points de récit et de sourcing qui
-relèvent de l'Analyse sont marqués `[à confirmer avec l'Analyse]` — à verrouiller avec Arthur/Chiara,
-pas dans ce fichier.
+**Statut : rédigé et relu par Kays le 3/12/2026.** Kays porte le **déroulé à l'écran** (quelles fiches,
+dans quel ordre, que faire si ça casse) : c'est elle qui a construit la file (E03) et la fiche (E04).
+Paco tient T04 (le site qui tourne le jour J) — il reçoit juste un **signalement** : l'instantané figé
+doit contenir les 2 fiches repères (voir checklist), pas besoin d'une relecture de sa part. Le pitch
+est volontairement **minimal** ici ; les quelques points de récit et de sourcing qui relèvent de
+l'Analyse sont marqués `[à confirmer avec l'Analyse]` — à verrouiller avec Arthur/Chiara, hors de ce fichier.
 
 Ce document est le déroulé **minute par minute** de ce qu'on dit et montre devant le jury. Il ne
 remplace pas :
@@ -139,7 +140,8 @@ souveraineté (DINUM), deepfake audio écarté (pyannoteAI).
 
 ## À faire avant le gel (checklist)
 
-- [ ] Paco relit le **déroulé à l'écran** (fiches repères, ordre, robustesse, cohérence avec `make demo`).
+- [ ] Kays relit le **déroulé à l'écran** contre l'appli réelle (fiches repères, ordre, robustesse).
+- [ ] Signaler à Paco (T04) que l'instantané figé doit contenir les 2 fiches repères ci-dessous.
 - [ ] L'Analyse (Arthur / Chiara) tranche les `[à confirmer avec l'Analyse]` et verrouille les exemples sourcés.
 - [ ] Vérifier que les deux fiches repères (fictif + indice en erreur) sont bien dans l'instantané figé.
 - [ ] Répétition chronométrée sur le poste et le réseau de la salle (demo.md recommande de tester le
