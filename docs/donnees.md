@@ -40,12 +40,12 @@ Cahier IP n°7 « Civic tech, données et Demos », dossiers LINC (IA et vote, r
 
 | Source | Usage | Accès | Points de vigilance |
 |---|---|---|---|
-| **Certificate Transparency** (journaux publics de certificats TLS) | Flux des nouveaux domaines (étage 1) ; principe, usage et limites : [certificats.md](certificats.md) | Historique : [crt.sh](https://crt.sh) ; temps réel : certstream | crt.sh lent → requêtes historiques **à faire avant** le hackathon ; fiabilité du serveur certstream public à tester, prévoir un serveur auto-hébergé |
+| **Certificate Transparency** (journaux publics de certificats TLS) | Flux des nouveaux domaines (étage 1) ; principe, usage et limites : [certificats.md](certificats.md) | Historique : [crt.sh](https://crt.sh) ; temps réel : certstream | Fait : crt.sh des domaines RRN collecté avant le hackathon ; le serveur certstream public ne répondait plus, l'enregistrement a utilisé un serveur auto-hébergé (section 3) |
 | **Données ouvertes Afnic** (.fr) | Nouveaux domaines `.fr` (étage 1), dates de création et de retrait | Liste quotidienne des `.fr` créés + fichier mensuel de tous les `.fr` : voir le détail ci-dessous | Liste quotidienne en ligne 7 jours affichés (~2 mois par URL directe) → **à archiver chaque jour** |
 | **Flux RSS de la presse nationale et régionale** | Corpus de référence de l'indice de contenu reformulé (B04) | 80 flux publics vérifiés le 2026-12-02 : 33 nationaux, 30 régionaux et locaux, 17 médias étrangers imités par RRN ([`reference/flux_rss.csv`](../src/eidolon/reference/flux_rss.csv)) | Plusieurs éditeurs refusent les robots (403 : groupe Rossel du Nord, Sud Ouest, La Nouvelle République, Le Télégramme…) ou n'ont pas de flux trouvé (groupe Centre France, La Provence, Corse-Matin) : non contournés. Titres et chapôs seulement, 7 jours |
-| **Liste de référence des médias et institutions** | Base de comparaison des noms de domaine | Médias de presse : **référentiel CPPAP constitué** (24 538 noms, 2 222 domaines, voir [data/cppap.md](data/cppap.md)). Reste à constituer : `gouv.fr`, sites de tous les partis et candidats | Travail de préparation clé |
-| **Telegram** (chaînes publiques) | Étage 2 | Bibliothèque Telethon, identifiants d'API via my.telegram.org | Créer les identifiants en amont |
-| **Bluesky** (Jetstream / firehose) | Étage 2, démo en direct | Ouvert, gratuit, temps réel | Peu de campagnes y sont documentées |
+| **Liste de référence des médias et institutions** | Base de comparaison des noms de domaine | Médias de presse : **référentiel CPPAP** (24 538 noms, 2 222 domaines, voir [data/cppap.md](data/cppap.md)). Institutions et partis : `reference/institutions.csv` (A05, 87 domaines ; candidats reportés). Médias étrangers imités par RRN : `reference/medias_etrangers.csv` (A06, collecté sur le Drive, **en-tête seul dans le dépôt**) | Travail de préparation clé |
+| **Telegram** (chaînes publiques) | Étage 2 | Bibliothèque Telethon, identifiants d'API via my.telegram.org | **Collecte réelle suspendue** tant que F02 ne l'a pas validée ([conformite-cnil.md](conformite-cnil.md)) |
+| **Bluesky** (Jetstream / firehose) | Étage 2, démo en direct | Ouvert, gratuit, temps réel | Peu de campagnes y sont documentées ; collecte réelle suspendue (F02) |
 | X, Facebook | — | API X très chère ; Meta réservé aux chercheurs agréés (DSA art. 40) | **Hors périmètre**, à assumer à l'oral |
 | [EUvsDisinfo](https://euvsdisinfo.eu/disinformation-cases/) | Narratifs de référence (bonus) | Public | — |
 
@@ -72,30 +72,32 @@ Source : [page « Données partagées » de l'Afnic](https://www.afnic.fr/produi
 
 ## 3. Données collectées (hors Git)
 
-Tout est dans `data/` (ignoré par Git) et copié vers `s3://paquitop/eidolon/` par `scripts/sync_s3.sh`, toutes les 15 minutes. Plan : [plans/2026-12-01-1729-feat-donnees-historiques-etage1-plan.md](plans/2026-12-01-1729-feat-donnees-historiques-etage1-plan.md).
+**État au 3/12 au soir : la collecte est terminée.** certstream s'est arrêté comme prévu le 3/12 à 06:00 UTC ; le dernier fichier Afnic quotidien sur le S3 est celui du 1/12. Pendant la collecte, tout était dans `data/` (ignoré par Git) et copié vers `s3://paquitop/eidolon/` par `scripts/sync_s3.sh`, toutes les 15 minutes. Pour récupérer les données : `make donnees` (une heure de certstream : `make donnees CERTSTREAM=2026-12-02/12`). Plan : [plans/2026-12-01-1729-feat-donnees-historiques-etage1-plan.md](plans/2026-12-01-1729-feat-donnees-historiques-etage1-plan.md).
 
 | Jeu | Local | S3 | Volume |
 |---|---|---|---|
-| Certificats des 648 domaines RRN (CSV + bundle STIX), un JSON par domaine | `data/crtsh/` (échecs : `echecs.log`) | `crtsh/` | quelques Mo |
+| Certificats des 648 domaines RRN (les 637 de `NDD_RRN.csv` et 11 domaines présents seulement dans le bundle STIX), un JSON par domaine | `data/crtsh/` (échecs : `echecs.log`) | `crtsh/` | quelques Mo |
 | Résumé par domaine (premier certificat, premier après création, statut) | `data/rrn_certificats.csv` | racine | — |
 | Listes quotidiennes Afnic des `.fr` créés, depuis le 01/10/2026 (plus ancien : indisponible) | `data/afnic/quotidien/` | `afnic/quotidien/` | ~70 Ko/jour |
 | Dernier fichier mensuel Afnic « A » (tous les `.fr`) | `data/afnic/mensuel/` | `afnic/mensuel/` | 127 Mo |
 | Corpus RSS (A08) : URL, titre, chapô, date, domaine, langue ; un fichier par jour de publication, 7 jours glissants | `data/rss/AAAA-MM-JJ.jsonl.gz` | **`s3://paquitop/eidolon-prive/rss/`** (préfixe privé : textes de presse à ne pas republier) | ~2 Mo/jour |
-| Flux de certificats dédoublonné, un fichier par heure UTC | `data/certstream/AAAA-MM-JJ/HH.jsonl.gz` (les 2 dernières heures seulement) | `certstream/` (déplacé, plus en local) | ~4 Go/jour compressés |
+| Flux de certificats dédoublonné, un fichier par heure UTC | `data/certstream/AAAA-MM-JJ/HH.jsonl.gz` (les 2 dernières heures seulement) | `certstream/` (déplacé, plus en local) | 2,2 Go pour les 36 heures (39 fichiers), soit ~1,5 Go/jour compressés |
+| Référentiels publiables (CPPAP, COG, lexique, logos A09, listes de mots), avec manifeste SHA-256 | `data/reference/` | `reference/` (public) | — |
+| Jeux d'évaluation (PROPAGIA, jeu complet et pages Wayback) | `data/evaluation/` | `evaluation/` (public) : **contient du texte de presse**, écart signalé dans [conformite-cnil.md](conformite-cnil.md) (§ 10) | ~30 Mo |
 
 **Fenêtre enregistrée : 36 heures**, du 2026-12-01 17:39 UTC au 2026-12-03 06:00 UTC (le hackathon ne laisse pas le temps de deux jours). Le résumé crt.sh est construit automatiquement à la fin de la collecte, après un nouvel essai des domaines en échec.
 
-Les fichiers Afnic sont récupérés une fois par jour par la boucle de synchronisation (`scripts/archiver_afnic.py` ; `python3 scripts/archiver_afnic.py 90` pour rattraper après une interruption, dans la limite des ~2 mois conservés par l'Afnic). Le flux brut (44 journaux, ~4 800 certificats/s) ferait ~21 Go/jour : l'enregistreur ne garde que la première apparition de chaque certificat (émetteur + numéro de série). Le serveur public certstream ne renvoie plus de données (testé le 2026-12-01) : on utilise `certstream-server-go` auto-hébergé, qui lit aussi les journaux statiques de Let's Encrypt.
+Les fichiers Afnic sont récupérés une fois par jour par la boucle de synchronisation (`scripts/archiver_afnic.py` ; `.venv/bin/python -I scripts/archiver_afnic.py 90` pour rattraper après une interruption, dans la limite des ~2 mois conservés par l'Afnic). Le flux brut (44 journaux, ~4 800 certificats/s) ferait ~21 Go/jour : l'enregistreur ne garde que la première apparition de chaque certificat (émetteur + numéro de série). Le serveur public certstream ne renvoie plus de données (testé le 2026-12-01) : on utilise `certstream-server-go` auto-hébergé, qui lit aussi les journaux statiques de Let's Encrypt.
 
-**Relancer après un nouveau service** (chaque processus tourne détaché, journal dans `data/`) :
+**Relancer la collecte après un nouveau service** (historique : la collecte est finie ; chaque processus tourne détaché, journal dans `data/`) :
 
 ```bash
-pip install -r requirements.txt
+make installer
 (setsid nohup scripts/certstream.sh > data/certstream-server.log 2>&1 < /dev/null &)
-(setsid nohup python3 scripts/enregistrer_certstream.py > data/certstream-enregistreur.log 2>&1 < /dev/null &)
-(setsid nohup python3 -u scripts/premiers_certificats.py collecter "data/viginum/202306 - RRN" > data/crtsh_collecte.log 2>&1 < /dev/null &)
+(setsid nohup .venv/bin/python -I scripts/enregistrer_certstream.py > data/certstream-enregistreur.log 2>&1 < /dev/null &)
+(setsid nohup .venv/bin/python -I -u scripts/premiers_certificats.py collecter "data/viginum/202306 - RRN" > data/crtsh_collecte.log 2>&1 < /dev/null &)
 (setsid nohup scripts/sync_s3.sh > data/sync_s3.log 2>&1 < /dev/null &)
-python3 scripts/premiers_certificats.py resumer "data/viginum/202306 - RRN"   # quand la collecte est finie
+.venv/bin/python -I scripts/premiers_certificats.py resumer "data/viginum/202306 - RRN"   # quand la collecte est finie
 ```
 
 Les identifiants S3 du service expirent (le 2026-12-07 pour le service actuel) : au-delà, `data/sync_s3.log` affiche `ÉCHEC` et les heures restent en local.
