@@ -2,7 +2,17 @@
 
     python evaluation/jeu_contenu.py     # lancé automatiquement à la fin de collecte_wayback.py ; utilisable à tout moment
 
-Sortie : data/evaluation/jeu_contenu/jeu_contenu.csv, une ligne par domaine collecté sur la Wayback Machine.
+Sorties (data/, hors Git) :
+    data/evaluation/jeu_contenu/jeu_contenu.csv      une ligne par domaine : indices + MESURES de contenu
+    data/evaluation/jeu_contenu/jeu_contenu.jsonl    une ligne par PAGE archivée : le CONTENU lui-même (titre du site,
+                                                    titres des articles, texte extrait), avec étiquette et partie
+
+Champs de jeu_contenu.jsonl : domaine, groupe_collecte, etiquette, partie, origine, horodatage (AAAAMMJJhhmmss),
+moment (« naissance » = première capture après la création, « active » = page la plus riche ; vrais médias :
+« periode_copycop »), vide (parking, installation par défaut…), url_archive (lien Wayback), titre_site, description,
+titres (titres d'articles h1-h4, 60 au plus), texte (20 000 caractères au plus), nb_caracteres, ids_suivi.
+Règles : séparer entraînement et test PAR DOMAINE (jamais par page) ; contenu de vrais médias : usage d'évaluation
+seulement, ni republication, ni Git, ni S3 public ; à effacer à la fin du hackathon (D05).
 
 Colonnes reprises de jeu_score.csv : partie, origine, etiquette, jour, valeurs et statuts des indices (nom,
 commune_presse, infra), nb_signaux, note_actuelle. Colonnes de contenu, calculées sans aucune étiquette :
@@ -31,6 +41,7 @@ import json
 import re
 import zlib
 from collections import defaultdict
+from html.parser import HTMLParser
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -47,6 +58,40 @@ TRACES_IA = re.compile(r"je suis désolé, mais je ne peux|en tant qu.(?:ia|assi
                        r"\*\*titre|as an ai|i'm sorry, but i can", re.I)
 COLONNES_CONTENU = ["groupe_collecte", "a_page", "page_active", "nb_car_max", "nait_vide", "nb_ids_suivi",
                     "id_partage_nb", "traces_ia"]
+
+
+class _Titres(HTMLParser):
+    """Titres d'articles : texte des balises h1 à h4 (les thèmes WordPress y mettent les titres des articles)."""
+    def __init__(self):
+        super().__init__()
+        self.titres, self._dans = [], 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("h1", "h2", "h3", "h4"):
+            self._dans += 1
+            self.titres.append("")
+
+    def handle_endtag(self, tag):
+        if tag in ("h1", "h2", "h3", "h4") and self._dans:
+            self._dans -= 1
+
+    def handle_data(self, data):
+        if self._dans and self.titres:
+            self.titres[-1] += data
+
+
+def titres_articles(html: str, maximum: int = 60) -> list[str]:
+    p = _Titres()
+    try:
+        p.feed(html)
+    except Exception:  # noqa: BLE001 — page cassée : ce qui a été lu suffit
+        pass
+    vus, out = set(), []
+    for t in (" ".join(x.split()) for x in p.titres):
+        if 15 <= len(t) <= 250 and t.lower() not in vus:
+            vus.add(t.lower())
+            out.append(t)
+    return out[:maximum]
 
 
 def vide(p: dict) -> bool:
@@ -93,6 +138,37 @@ def mesures() -> dict[str, dict]:
     return out
 
 
+def textes(bases: dict[str, dict]) -> int:
+    """jeu_contenu.jsonl : une ligne par page archivée, avec son contenu, pour les domaines de jeu_contenu.csv."""
+    pages = defaultdict(dict)
+    for f in sorted(WAYBACK.glob("index*.jsonl")):
+        for l in f.read_text(encoding="utf-8").splitlines():
+            if l.strip():
+                x = json.loads(l)
+                pages[x["domaine"]][x["horodatage"]] = x
+    n = 0
+    with open(SORTIE / "jeu_contenu.jsonl", "w", encoding="utf-8") as out:
+        for d, base in sorted(bases.items()):
+            ps = [pages[d][t] for t in sorted(pages.get(d, {}))]
+            if not ps:
+                continue
+            riche = max(ps, key=lambda p: p["nb_caracteres"])
+            for k, p in enumerate(ps):
+                if base["groupe_collecte"] == "vrai_cppap":
+                    moment = "periode_copycop"
+                else:
+                    moment = "naissance" if k == 0 else ("active" if p is riche else "autre")
+                out.write(json.dumps({
+                    "domaine": d, "groupe_collecte": base["groupe_collecte"], "etiquette": int(base["etiquette"] or 0),
+                    "partie": base["partie"], "origine": base["origine"], "horodatage": p["horodatage"], "moment": moment,
+                    "vide": vide(p), "url_archive": f"https://web.archive.org/web/{p['horodatage']}/http://{d}/",
+                    "titre_site": p["titre"], "description": p["description"], "titres": titres_articles(texte_complet(p)),
+                    "texte": p["texte"], "nb_caracteres": p["nb_caracteres"], "ids_suivi": p["ids_suivi"],
+                }, ensure_ascii=False) + "\n")
+                n += 1
+    return n
+
+
 def main() -> None:
     m = mesures()
     jeu = {}
@@ -118,6 +194,8 @@ def main() -> None:
         w = csv.DictWriter(f, fieldnames=list(colonnes) + COLONNES_CONTENU)
         w.writeheader()
         w.writerows(lignes)
+    n_pages = textes({l["domaine"]: l for l in lignes})
+    print(f"{n_pages} pages avec leur contenu → {SORTIE / 'jeu_contenu.jsonl'}")
     bilan = defaultdict(lambda: [0, 0, 0])
     for l in lignes:
         b = bilan[(l["partie"], l["groupe_collecte"])]
