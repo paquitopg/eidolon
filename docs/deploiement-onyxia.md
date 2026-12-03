@@ -17,12 +17,15 @@ Prérequis : un compte SSPCloud (gratuit pour l'enseignement supérieur et la re
 
    ```bash
    git clone https://github.com/paquitopg/eidolon.git && cd eidolon
-   make onyxia      # environnement (Python 3.13), données et dictionnaires, front, une journée de pipeline, contrôle final
+   make onyxia      # environnement Python, données et dictionnaires, front, une journée de pipeline, contrôle final
    make app         # interface sur le port 8000
    ```
 
-   `make onyxia` enchaîne `make installer` (si `.venv` n'existe pas), `make donnees`, la construction du front
-   (Node.js 18 ou plus), `make pipeline` et `make verifier`. Il s'arrête à la première étape qui échoue.
+   `make onyxia` enchaîne `make installer` (si les paquets ne se chargent pas, y compris après une installation
+   interrompue), `make donnees`, la construction du front, `make pipeline` et `make verifier`. Il s'arrête à la
+   première étape qui échoue ; relancé, il reprend où il en était (données déjà téléchargées gardées).
+   Les services vscode-python n'ont ni `python3-venv` ni Node.js : `make onyxia` installe pip lui-même et télécharge
+   Node dans `.node/`, sans sudo (section 3).
    `make verifier` se relance seul à tout moment : il contrôle Python, les données, les sorties, le front et l'API
    (sans ouvrir de port ni contacter l'extérieur) et dit quoi corriger. `--json` donne un rapport daté à garder
    comme preuve : `.venv/bin/python -I scripts/verifier_service.py --json > verification.json`.
@@ -31,6 +34,11 @@ Prérequis : un compte SSPCloud (gratuit pour l'enseignement supérieur et la re
 3. **Ouvrir l'interface** : redirection du port 8000 de VSCode (comme pour la démo). Elle n'est alors visible que par la personne connectée au service.
 
 Durée constatée par Paco pour recréer un service de démo : environ 15 minutes ([demo.md](demo.md), plan de secours).
+
+**Essai du 3/12 (Omar, service vscode-python neuf, Python 3.12.3)** : `make verifier` → PRÊT à 16 h 11 UTC
+(62 journées Afnic, dictionnaires, front, API ; journée du 01/12 : 4 805 domaines en 9 s). Deux blocages d'un service
+neuf trouvés et corrigés en route : pas de `python3-venv`, pas de Node.js. La durée d'une installation d'un seul
+tenant reste à mesurer (l'essai a été repris en plusieurs fois).
 
 ## 3. Ce qui vient encore de l'extérieur
 
@@ -60,7 +68,7 @@ Aucun LLM, aucune API d'inférence : les indices B01 à B03 et le score sont des
 **Démontré :**
 - la démo tourne sur Onyxia (SSPCloud, Insee) ; le stockage est sur le S3 de SSPCloud ;
 - aucun LLM ni API d'inférence ; l'étage 1 et l'interface fonctionnent sans réseau, avec des résultats identiques ;
-- redéploiement sur un service neuf documenté (section 2).
+- redéploiement sur un service neuf documenté et réussi le 3/12 (section 2).
 
 **Pas encore démontré (ne pas l'affirmer) :**
 - installation sans aucun accès extérieur (PyPI, npm, GitHub, Hugging Face restent nécessaires à l'installation) ;
@@ -72,5 +80,6 @@ Aucun LLM, aucune API d'inférence : les indices B01 à B03 et le score sont des
 - [ ] Aligner les ressources du service (section 2) avec celles du service de démo.
 - [ ] Copier le modèle de B04 dans le préfixe privé du S3 et le charger depuis là : plus de dépendance à Hugging Face.
 - [x] `make onyxia` et `make verifier` (section 2).
-- [ ] Lancer `make onyxia` sur un service neuf et noter la durée et le rapport `--json` (preuve pour le jury).
+- [x] Lancer `make onyxia` sur un service neuf : PRÊT le 3/12 (section 2).
+- [ ] Mesurer la durée d'une installation d'un seul tenant et garder le rapport `--json`.
 - [ ] Adresse web de l'interface : seulement avec l'accord de F02 (Chiara), et un accès restreint.
