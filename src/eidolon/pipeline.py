@@ -7,7 +7,8 @@ Calcul échelonné, score parallèle (docs/architecture.md, décidé en équipe 
   2. un candidat passe aux indices coûteux (B04 contenu, B05 visuel, hors MVP) si au moins un indice
      peu coûteux le signale (OU, pas le nom seul). Pour les autres, ces indices sont « non calculé »
      (raison « filtré »), jamais « absent » ;
-  3. le score combine en parallèle tous les indices calculés (score/regles_v0.py).
+  3. le score combine en parallèle tous les indices calculés (score/regles_v0.py par défaut ;
+     score/regles_corroboration.py avec EIDOLON_SCORE=corroboration).
 B03 calcule ses groupes sur la fenêtre : contexte["fenetre"] = tous les candidats du passage.
 
 Règles (contrat T01, docs/data/contrat.md) :
@@ -29,7 +30,7 @@ from pathlib import Path
 
 from eidolon import config
 from eidolon.contract import Alert, Candidate, Evidence, Raison, Statut, ecrire_jsonl, jour_alerte, lire_jsonl
-from eidolon.score.regles_v0 import scorer
+from eidolon.score import scorer  # EIDOLON_SCORE : v0 (défaut) ou corroboration
 from eidolon.sources import construire_candidats
 
 # Ordre de passage. Ajouter un indice = ajouter son nom ici (et son fichier dans indices/).
