@@ -36,7 +36,7 @@ REGLES = ("Répondre oui / non / je ne sais pas. Site vide, parking, en construc
 def pages() -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = {}
     for f in sorted(WAYBACK.glob("index*.jsonl")):
-        for l in f.read_text(encoding="utf-8").splitlines():
+        for l in f.read_text(encoding="utf-8").split("\n"):
             if l.strip():
                 x = json.loads(l)
                 if x["groupe"] == "botte_signalee":
@@ -47,7 +47,7 @@ def pages() -> dict[str, list[dict]]:
 def main() -> None:
     cdx = {}
     for f in sorted(WAYBACK.glob("cdx*.jsonl")):
-        for l in f.read_text(encoding="utf-8").splitlines():
+        for l in f.read_text(encoding="utf-8").split("\n"):
             if l.strip():
                 x = json.loads(l)
                 if x["groupe"] == "botte_signalee" and x.get("choix") == "v2":

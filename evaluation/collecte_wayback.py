@@ -208,7 +208,12 @@ def lignes_jsonl(motif: str) -> list[dict]:
     """Toutes les lignes de cdx*.jsonl ou index*.jsonl (une collecte en plusieurs parties écrit plusieurs fichiers)."""
     out = []
     for f in sorted(SORTIE.glob(motif)):
-        out += [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+        for l in f.read_text(encoding="utf-8").split("\n"):
+            if l.strip():
+                try:
+                    out.append(json.loads(l))
+                except json.JSONDecodeError:
+                    pass  # ligne en cours d'écriture par une autre partie : elle sera lue au prochain passage
     return out
 
 

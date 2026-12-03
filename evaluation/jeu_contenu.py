@@ -107,16 +107,28 @@ def texte_complet(p: dict) -> str:
         return p["texte"]
 
 
+def _jsonl(motif: str) -> list[dict]:
+    """Lignes de cdx*.jsonl ou index*.jsonl ; une ligne incomplète (écriture en cours) est ignorée."""
+    out = []
+    for f in sorted(WAYBACK.glob(motif)):
+        for l in f.read_text(encoding="utf-8").split("\n"):
+            if l.strip():
+                try:
+                    out.append(json.loads(l))
+                except json.JSONDecodeError:
+                    pass
+    return out
+
+
 def mesures() -> dict[str, dict]:
     pages = defaultdict(list)
     if True:
         vus = set()
-        for x in (json.loads(l) for f in sorted(WAYBACK.glob("index*.jsonl")) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()):
+        for x in _jsonl("index*.jsonl"):
             if (x["domaine"], x["horodatage"]) not in vus:
                 vus.add((x["domaine"], x["horodatage"]))
                 pages[x["domaine"]].append(x)
-    groupes = {x["domaine"]: x["groupe"] for f in sorted(WAYBACK.glob("cdx*.jsonl"))
-               for x in (json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip())}
+    groupes = {x["domaine"]: x["groupe"] for x in _jsonl("cdx*.jsonl")}
     ids = {d: {i for p in ps for i in p["ids_suivi"]} for d, ps in pages.items()}
     porteurs = defaultdict(set)
     for d, s in ids.items():
@@ -141,11 +153,8 @@ def mesures() -> dict[str, dict]:
 def textes(bases: dict[str, dict]) -> int:
     """jeu_contenu.jsonl : une ligne par page archivée, avec son contenu, pour les domaines de jeu_contenu.csv."""
     pages = defaultdict(dict)
-    for f in sorted(WAYBACK.glob("index*.jsonl")):
-        for l in f.read_text(encoding="utf-8").splitlines():
-            if l.strip():
-                x = json.loads(l)
-                pages[x["domaine"]][x["horodatage"]] = x
+    for x in _jsonl("index*.jsonl"):
+        pages[x["domaine"]][x["horodatage"]] = x
     n = 0
     with open(SORTIE / "jeu_contenu.jsonl", "w", encoding="utf-8") as out:
         for d, base in sorted(bases.items()):
