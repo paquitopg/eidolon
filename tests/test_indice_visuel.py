@@ -636,3 +636,57 @@ def test_cle_mistral_env_puis_fichier(tmp_path, monkeypatch):
     assert visuel.cle_mistral(env) == "abc"
     monkeypatch.setenv("MISTRAL_API_KEY", "xyz")
     assert visuel.cle_mistral(env) == "xyz"
+
+
+# ------------------------------------------------------------ adresses non publiques et pannes de l'OCR
+
+class FausseRoute:
+    def __init__(self, url, type_="document"):
+        self.request = type("R", (), {"url": url, "resource_type": type_})()
+        self.fait = None
+
+    def abort(self, code=None):
+        self.fait = ("abort", code)
+
+    def continue_(self):
+        self.fait = ("continue", None)
+
+    def fetch(self, **kw):
+        assert kw["max_redirects"] == 0          # chaque redirection doit repasser par la route
+        return "réponse"
+
+    def fulfill(self, response):
+        self.fait = ("fulfill", response)
+
+
+@pytest.mark.parametrize("url, type_, attendu", [
+    ("http://127.0.0.1/", "document", "abort"),
+    ("http://10.0.0.5/logo.png", "image", "abort"),
+    ("http://169.254.169.254/latest/meta-data/", "fetch", "abort"),
+    ("http://[::1]/", "document", "abort"),
+    ("file:///etc/passwd", "image", "abort"),
+    ("http://93.184.216.34/", "document", "fulfill"),    # adresse publique : téléchargée sans suivre la redirection
+    ("http://93.184.216.34/app.js", "script", "continue"),
+])
+def test_requetes_vers_une_adresse_non_publique_refusees(url, type_, attendu):
+    route = FausseRoute(url, type_)
+    visuel.filtrer_requete(route)
+    assert route.fait[0] == attendu
+
+
+def test_capture_d_un_domaine_qui_pointe_vers_le_reseau_interne():
+    nav = visuel.Navigateur()
+    with pytest.raises(visuel.CaptureImpossible, match="non publique"):
+        nav.capturer_url("http://127.0.0.1/")              # refusé avant robots.txt et avant le navigateur
+
+
+class OcrEnPanne:
+    def lire(self, png):
+        raise TimeoutError("Mistral ne répond pas")
+
+
+def test_une_panne_de_l_ocr_garde_la_paire_sans_arreter_le_lot(banque):
+    capture = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None), logos=[zone(MEME_STYLE)])
+    e = evaluer(banque, capture, encodeur=StyleEncodeur(0.93), ocr=OcrEnPanne())
+    assert (e.statut, e.cible) == ("calculé", "dom:gazette-fictive.fr")   # comme sans OCR
+    assert e.details["erreurs_ocr"] == {0: "TimeoutError"}

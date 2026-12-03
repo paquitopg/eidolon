@@ -64,6 +64,7 @@ import numpy as np
 
 from eidolon import config
 from eidolon.contract import Candidate, Evidence, Force, Raison, Statut
+from eidolon.indices.contenu import _adresse_publique   # même garde que B04 : jamais d'adresse interne
 
 NOM = "visuel"
 CONFIG = Path(__file__).with_name("visuel.toml")      # seuils et réglages : version, siamois, ocr, phash, capture
@@ -600,6 +601,34 @@ _JS_EN_TETE = r"""(p) => {
 }"""
 
 
+def filtrer_requete(route, local: bool = False) -> None:
+    """Route Playwright de chaque requête de la page : aucune adresse non publique (127.0.0.1, 10.x, 169.254.x…).
+    Un nom de domaine candidat est choisi par n'importe qui et peut pointer vers le réseau interne du service.
+    La page et les images (ce qui finit dans la capture, puis chez l'OCR) sont téléchargées ici sans suivre les
+    redirections : le navigateur les suit, et chaque étape repasse par cette route. Les autres requêtes sont
+    vérifiées puis laissées au navigateur (un flux eventsource ne se télécharge pas d'un bloc : essai orange.fr).
+    shortcut: la résolution DNS est refaite à la requête (rebinding possible) et les redirections des scripts et
+    des requêtes fetch ne sont pas revérifiées ; isoler le réseau du navigateur si l'indice sort du labo.
+    local : page de test ouverte en file://, dont les fichiers file:// sont permis."""
+    from urllib.parse import urlsplit
+    requete = route.request
+    if requete.resource_type == "media":                   # vidéos et sons : lourds et inutiles pour le logo
+        return route.abort()
+    if urlsplit(requete.url).scheme not in ("http", "https"):
+        return route.continue_() if local else route.abort("blockedbyclient")
+    try:
+        _adresse_publique(requete.url)
+    except (ValueError, OSError):
+        return route.abort("blockedbyclient")
+    if requete.resource_type not in ("document", "image"):
+        return route.continue_()
+    try:
+        reponse = route.fetch(max_redirects=0, timeout=TIMEOUT_MS)
+    except Exception:
+        return route.abort("failed")
+    route.fulfill(response=reponse)
+
+
 class Navigateur:
     """Chromium sans tête, avec son bac à sable (jamais --no-sandbox). Un contexte neuf par site :
     pas de cookies partagés, pas de téléchargement, service workers et médias bloqués, rien sur le disque.
@@ -644,16 +673,22 @@ class Navigateur:
 
     def capturer_url(self, url: str) -> Capture:
         from PIL import Image
+        from urllib.parse import urlsplit
+        local = urlsplit(url).scheme == "file"
+        if not local:
+            try:
+                _adresse_publique(url)
+            except (ValueError, OSError) as exc:
+                raise CaptureImpossible(f"{url} : {exc}") from exc
         if not self._robots_autorise(url):
             raise CaptureImpossible(f"robots.txt interdit {url}")
         contexte = self._navigateur.new_context(
             user_agent=AGENT, viewport={"width": 1366, "height": 900}, device_scale_factor=self.echelle,
             accept_downloads=False, service_workers="block", java_script_enabled=True)
         try:
-            # vidéos et sons : lourds et inutiles pour le logo. Rien d'autre n'est bloqué : bloquer les flux
-            # eventsource empêchait l'en-tête d'orange.fr de s'afficher (logo absent, bandeau noir).
-            contexte.route("**/*", lambda route: route.abort() if route.request.resource_type == "media"
-                           else route.continue_())
+            # vidéos et sons bloqués, adresses non publiques refusées. Rien d'autre n'est bloqué : bloquer les
+            # flux eventsource empêchait l'en-tête d'orange.fr de s'afficher (logo absent, bandeau noir).
+            contexte.route("**/*", lambda route: filtrer_requete(route, local))
             page = contexte.new_page()
             reponse = page.goto(url, wait_until="load", timeout=TIMEOUT_MS)
             if reponse is not None and reponse.status >= 400:
@@ -670,7 +705,8 @@ class Navigateur:
             ecran = np.asarray(Image.open(io.BytesIO(page.screenshot())).convert("RGB"))
             favicon = None
             try:
-                r = contexte.request.get(infos["favicon"], timeout=5000, max_redirects=3)
+                _adresse_publique(infos["favicon"])          # lien choisi par la page : même garde
+                r = contexte.request.get(infos["favicon"], timeout=5000, max_redirects=0)
                 if r.ok and len(r.body()) <= 1_000_000:
                     favicon = r.body()
             except Exception:
@@ -774,10 +810,14 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     for r in refs:
         hashes_ref.setdefault(r.domaine, []).append(r.phash)
     lus: dict[int, str] = {}                     # texte lu par l'OCR dans chaque zone (un appel par zone au plus)
+    erreurs_ocr: dict[int, str] = {}
 
     def lire(i: int) -> str:
         if i not in lus:
-            lus[i] = ctx.ocr.lire(png(zones[i]))
+            try:
+                lus[i] = ctx.ocr.lire(png(zones[i]))
+            except Exception as exc:             # délai, HTTP 429 ou 5xx, réponse illisible : rien de lu, la paire
+                lus[i], erreurs_ocr[i] = "", type(exc).__name__   # est gardée comme sans OCR (jamais tout le lot)
         return lus[i]
 
     def contredit(i: int, domaine: str, s: float) -> bool:
@@ -836,7 +876,7 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     ecartes = dict(sorted(ecartes.items(), key=lambda kv: -kv[1]["similarite"])[:5])
     return {"siamois": siamois, "confirmations": confirmations, "zones": len(zones), "refs_comparees": len(refs),
             "ocr": ctx.ocr is not None, "ecartes_par_le_nom": ecartes,
-            "lu_par_ocr": {i: t[:200] for i, t in sorted(lus.items())}}
+            "lu_par_ocr": {i: t[:200] for i, t in sorted(lus.items())}, "erreurs_ocr": erreurs_ocr}
 
 
 def _force(similarite: float) -> str:
@@ -867,6 +907,7 @@ def evaluer_capture(candidat: Candidate, hote: str, capture: Capture, ctx: Conte
                  if len(classes) > 1 else None} if classes else {})
     details = {"zones": r["zones"], "refs_comparees": r["refs_comparees"], "ocr": r["ocr"],
                "ecartes_par_le_nom": r["ecartes_par_le_nom"], "lu_par_ocr": r["lu_par_ocr"],
+               "erreurs_ocr": r["erreurs_ocr"],
                "meilleur_siamois": meilleur, "url": capture.url, "en_tete": capture.source_en_tete,
                "voiles_masques": capture.voiles_masques, "zones_ecartees": capture.zones_ecartees,
                "modele": ctx.encodeur.nom}

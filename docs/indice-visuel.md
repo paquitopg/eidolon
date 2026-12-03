@@ -59,7 +59,7 @@ OpenCV n'est plus une dépendance. pHash reste, mais seulement pour repérer les
    - si l'image ne contient rien de lisible (logo sans lettres), elle est gardée ;
    - une copie exacte du fichier (pHash ≤ 8/64) est gardée sans OCR. L'OCR peut mal lire un logo très stylisé, mais une copie exacte ne se discute pas.
 
-   La valeur reste la similarité maximale **parmi les paires non écartées**. Les paires écartées sont listées dans `details["ecartes_par_le_nom"]`, avec le texte lu ; tout ce que l'OCR a lu est dans `details["lu_par_ocr"]`. L'OCR n'est appelé que pour les zones entre 0,87 et 0,95 (un appel par zone au plus) : la plupart des sites n'en déclenchent aucun. **Sans clé, aucune vérification** : le résultat repose sur la seule forme.
+   La valeur reste la similarité maximale **parmi les paires non écartées**. Les paires écartées sont listées dans `details["ecartes_par_le_nom"]`, avec le texte lu ; tout ce que l'OCR a lu est dans `details["lu_par_ocr"]`. L'OCR n'est appelé que pour les zones entre 0,87 et 0,95 (un appel par zone au plus) : la plupart des sites n'en déclenchent aucun. **Sans clé, aucune vérification** : le résultat repose sur la seule forme. Si l'OCR ne répond pas (délai, refus, HTTP 429), la paire est gardée comme sans OCR, et l'erreur est notée dans `details["erreurs_ocr"]`.
 
 3. **pHash** (empreinte perceptuelle de 64 bits) des zones de logo (distance ≤ 8/64) et du favicon. **Le seuil du favicon est plus strict (≤ 4/64)**, parce que les favicons sont petits et simples : sur sg.fr, un faux positif était apparu à distance 8. Ce signal ne sert qu'à repérer les copies exactes de fichiers, comme confirmation.
 4. **Nom lu dans le logo** (OCR Mistral, si une clé est fournie) : voir la vérification ci-dessus. Il confirme aussi la marque retenue.
@@ -183,6 +183,7 @@ evidences = visuel.evaluer_lot(candidats, {"visuel": ctx, "calcule_le": "2026-12
 
 [docs/conformite-cnil.md](conformite-cnil.md) pose pour B05 : « Sandbox et fixtures autorisées, pas de captures réelles diffusées ». En pratique :
 - aucune capture n'est écrite sur disque par l'indice ;
+- aucune adresse non publique n'est ouverte (127.0.0.1, 10.x, 169.254.x…) : un domaine candidat peut pointer vers le réseau interne du service. La page, ses images et ses redirections sont vérifiées une à une (même garde que B04) ; la capture est alors « non calculé ». Limite : la résolution DNS est refaite à la requête, et les redirections des scripts ne sont pas revérifiées ;
 - l'Evidence ne garde que des nombres et l'URL ;
 - les tests n'utilisent que des logos synthétiques dessinés à la volée et des pages locales fictives.
 
