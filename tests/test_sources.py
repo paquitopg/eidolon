@@ -177,3 +177,22 @@ def test_certstream_archive_tronquee_garde_ce_qui_est_lu(tmp_path):
         vues = list(certstream.lire(f))
     assert 0 < len(vues) < 2000
     assert all(v.nom_brut.endswith("-fictif.fr") for v in vues)
+
+
+def test_afnic_mensuel_rejoue_une_journee(tmp_path):
+    """Le fichier mensuel redonne ce que la liste quotidienne aurait publié (création + 1 jour), sans titulaire."""
+    import zipfile
+    from datetime import date
+    from eidolon.sources import afnic_mensuel
+    entete = '"Nom de domaine";"Pays BE";"Departement BE";"Ville BE";"Nom BE";"Sous domaine";"Type du titulaire";' \
+             '"Pays titulaire";"Departement titulaire";"Domaine IDN";"Date de création";"Date de retrait du WHOIS"\n'
+    lignes = ["un-fictif.fr;FR;59;X;REG;fr;;;;0;05-03-2025;\n", "deux-fictif.fr;FR;59;X;REG;fr;;;;0;06-03-2025;\n",
+              "éclair-fictif.fr;FR;59;X;REG;fr;;;;1;05-03-2025;01-12-2025\n", "ligne-cassée-fictif.fr;FR\n"]
+    z = tmp_path / "202610_OPENDATA_A-NomsDeDomaineEnPointFr.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("202610_OPENDATA_A-NomsDeDomaineEnPointFr.csv", entete + "".join(lignes))
+    assert afnic_mensuel.dates_de_creation(z, ["UN-fictif.fr", "absent-fictif.fr"]) == {"un-fictif.fr": date(2025, 3, 5)}
+    vues = list(afnic_mensuel.lire(z, [date(2025, 3, 5)]))
+    assert [v.nom_brut for v in vues] == ["un-fictif.fr", "éclair-fictif.fr"]
+    assert vues[0].observe_le == "2025-03-06T00:00:00Z" and vues[0].precision_date == "jour"
+    assert vues[0].source == "afnic_mensuel" and vues[0].ref_brute.endswith(".zip:2")
