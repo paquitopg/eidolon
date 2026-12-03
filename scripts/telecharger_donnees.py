@@ -83,6 +83,12 @@ def destination(cle: str, certstream: list[str], afnic_mensuel: bool, data: Path
     return None  # documentation S3, statistiques, manifestes d'export : inutiles en local
 
 
+def _confine(cible: Path, base: Path = DATA) -> bool:
+    """Le chemin résolu reste-t-il sous `base` ? Garde contre une clé S3 contenant « .. » (traversée
+    de chemin) : le bucket est listable en anonyme, une clé altérée ne doit jamais faire écrire hors de data/."""
+    return cible.resolve().is_relative_to(base.resolve())
+
+
 def protege(cible: Path) -> bool:
     """Fichiers que l'équipe édite à la main dans data/ : jamais écrasés (annotations du lexique)."""
     return cible.parent.name == "lexicon" and "annotation" in cible.name
@@ -111,6 +117,8 @@ def decider(cle: str, taille: int, etag: str, cible: Path) -> str | None:
 
 
 def telecharger(cle: str, cible: Path, sha256: str | None) -> None:
+    if not _confine(cible):  # défense en profondeur : jamais d'écriture hors de data/
+        raise RuntimeError(f"clé S3 hors de data/ refusée (traversée de chemin) : {cle}")
     tmp = cible.with_name(cible.name + ".tmp")
     tmp.parent.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(f"{POINT_ACCES}/{SEAU}/{PREFIXE}{urllib.parse.quote(cle)}", timeout=300) as r:
@@ -150,7 +158,15 @@ def main() -> int:
         m = json.loads(urllib.request.urlopen(f"{POINT_ACCES}/{SEAU}/{PREFIXE}reference/MANIFEST.json", timeout=60).read())
         empreintes = {f["key"]: f["sha256"] for f in m.get("files", [])}
 
-    plan = [(c, t, e, d) for c, t, e in objets if (d := destination(c, a.certstream, a.afnic_mensuel))]
+    plan = []
+    for c, t, e in objets:
+        d = destination(c, a.certstream, a.afnic_mensuel)
+        if d is None:
+            continue
+        if not _confine(d):  # une clé avec « .. » est ignorée (et signalée), elle n'interrompt pas le reste
+            print(f"  IGNORÉ (clé S3 hors de data/, traversée de chemin) : {c}")
+            continue
+        plan.append((c, t, e, d))
     etats = {c: decider(c, t, e, d) for c, t, e, d in plan}
     a_faire = [(c, t, d) for c, t, _, d in plan if etats[c] in ("nouveau", "modifié")]
     compte = {k: sum(1 for v in etats.values() if v == k) for k in ("nouveau", "modifié", "protégé")}

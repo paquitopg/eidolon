@@ -34,7 +34,18 @@ make demo            # http://127.0.0.1:8000 ; autre port : make demo PORT=8001
 
 `make demo` vérifie en quelques secondes l'instantané, le front construit, fastapi et le port, et s'arrête avec un message qui dit quoi faire. Il lit ensuite tout l'instantané avant d'ouvrir le port (environ 70 s pour la journée Afnic et 10 minutes de certstream, mesuré le 3/12) : **le lancer deux minutes avant de passer devant le jury**, puis attendre la ligne « Démo sur http://… ». Ensuite, chaque écran répond en quelques secondes. Il vide les revues de démo (`data/demo/revues.jsonl`) : chaque démo part de zéro décision. Il ne lance jamais npm, ne contacte ni Hugging Face ni le S3, et ne lit aucun site.
 
-Ouvrir l'interface comme pour `make app` sur ce service (redirection du port 8000 de VSCode). À vérifier pendant la répétition, sur le poste et le réseau de la salle.
+Ouvrir l'interface par le proxy du service VSCode : `echo "$VSCODE_PROXY_URI" | sed 's/{{port}}/8000/'` donne `https://<service>.user.lab.sspcloud.fr/proxy/8000/` (garder le `/` final ; aussi dans le panneau « Ports » de VSCode). L'adresse demande d'être connecté au service : dans le navigateur où VSCode est ouvert, rien à faire ; ailleurs, le mot de passe du service (Onyxia, « Mes services »). Page blanche : rechargement forcé (`Ctrl+Shift+R`). À vérifier pendant la répétition, sur le poste et le réseau de la salle.
+
+### Ouvrir la démo au jury
+
+**Ne jamais donner le mot de passe du service VSCode** : il ouvre le terminal, le dépôt avec ses identifiants, Vault et le S3. Le jury reçoit un identifiant propre à la démo.
+
+1. Une fois : un mot de passe dans `.env` (ignoré par Git), par exemple `echo "EIDOLON_DEMO_MOT_DE_PASSE=$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(12))')" >> .env && chmod 600 .env`. Le lire avec `grep EIDOLON_DEMO .env`.
+2. `make demo-jury` : la même démo, sur le port 5000 du service, protégée par l'identifiant `jury` et ce mot de passe (toute l'interface, page et API). Sans mot de passe, la commande refuse de s'ouvrir hors du service.
+3. Adresse à donner au jury : celle du port utilisateur du service Onyxia, `https://user-<compte>-<numéro>-user.user.lab.sspcloud.fr` (Ingress créé par Onyxia, HTTPS avec le certificat de la plateforme ; `kubectl get ingress` la donne). Aucun objet Kubernetes à créer.
+4. Vérifier depuis un autre appareil (téléphone en 4G) : la page demande l'identifiant, puis s'affiche.
+
+Limites : un seul processus (quelques membres du jury en même temps, pas cinquante) ; l'adresse tombe si le service VSCode s'arrête (alors : vidéo et captures) ; le jury voit les revues des autres, effacées au prochain lancement. Après le jury : Ctrl-C (ou arrêter la tâche), et changer le mot de passe avant une autre ouverture. Accord de F02 (Chiara) et de T05 (Omar) le 3/12.
 
 ## Gel des fonctionnalités
 

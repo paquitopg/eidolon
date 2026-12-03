@@ -252,3 +252,29 @@ def test_lancer_port_occupe(lancement, capsys):
         s.listen()
         assert demo.main(["lancer", "--port", str(s.getsockname()[1])]) == 1
     assert "PORT=" in capsys.readouterr().err
+
+
+def test_demo_jury_protegee_par_mot_de_passe():
+    """L'adresse publique ne sert rien sans l'identifiant et le mot de passe du jury, page et API comprises."""
+    import base64
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    app = FastAPI()
+    app.get("/api/sante")(lambda: {"ok": True})
+    client = TestClient(demo.avec_mot_de_passe(app, "jury", "sésame"))
+    assert client.get("/api/sante").status_code == 401
+    assert client.get("/api/sante").headers["www-authenticate"].startswith("Basic")
+    assert client.get("/api/sante", auth=("jury", "mauvais")).status_code == 401
+    juste = "Basic " + base64.b64encode("jury:sésame".encode()).decode()
+    assert client.get("/api/sante", headers={"Authorization": juste}).json() == {"ok": True}
+
+
+def test_demo_publique_refusee_sans_mot_de_passe(monkeypatch, tmp_path):
+    monkeypatch.delenv("EIDOLON_DEMO_MOT_DE_PASSE", raising=False)
+    monkeypatch.setattr(demo, "mot_de_passe_jury", lambda: None)
+    with pytest.raises(demo.Arret, match="EIDOLON_DEMO_MOT_DE_PASSE"):
+        demo.lancer(type("A", (), {"host": "0.0.0.0", "port": 5000})())
+    (tmp_path / ".env").write_text("AUTRE=1\nEIDOLON_DEMO_MOT_DE_PASSE='abc'\n", encoding="utf-8")
+    monkeypatch.undo()
+    monkeypatch.delenv("EIDOLON_DEMO_MOT_DE_PASSE", raising=False)
+    assert demo.mot_de_passe_jury(tmp_path / ".env") == "abc"
