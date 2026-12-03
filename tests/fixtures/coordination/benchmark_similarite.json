@@ -1,0 +1,906 @@
+{
+  "provenance": "fictif",
+  "description": "Equivalence factuelle attendue, pas preuve de republication. Familles disjointes calibration/validation. Annotations manuelles exploratoires.",
+  "paires": [
+    {
+      "id": "0-identique",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "identique",
+      "a": "La mairie de Valbrume ouvre une médiathèque samedi.",
+      "b": "La mairie de Valbrume ouvre une médiathèque samedi.",
+      "label": 1
+    },
+    {
+      "id": "0-reformulation",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "reformulation",
+      "a": "La mairie de Valbrume ouvre une médiathèque samedi.",
+      "b": "Une médiathèque sera inaugurée samedi par la mairie de Valbrume.",
+      "label": 1
+    },
+    {
+      "id": "0-ponctuation",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "ponctuation",
+      "a": "La mairie de Valbrume ouvre une médiathèque samedi.",
+      "b": "LA MAIRIE DE VALBRUME OUVRE UNE MÉDIATHÈQUE SAMEDI !",
+      "label": 1
+    },
+    {
+      "id": "0-reformulation_inverse",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "reformulation_2",
+      "a": "Une médiathèque sera inaugurée samedi par la mairie de Valbrume.",
+      "b": "Samedi, Valbrume inaugure sa nouvelle médiathèque municipale.",
+      "label": 1
+    },
+    {
+      "id": "0-copie_typographie",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "reformulation_3",
+      "a": "Une médiathèque sera inaugurée samedi par la mairie de Valbrume.",
+      "b": "La municipalité de Valbrume met sa médiathèque en service samedi.",
+      "label": 1
+    },
+    {
+      "id": "0-contradiction",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "contradiction",
+      "a": "La mairie de Valbrume ouvre une médiathèque samedi.",
+      "b": "La mairie de Valbrume ferme une médiathèque samedi.",
+      "label": 0
+    },
+    {
+      "id": "0-fait_modifie",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "fait_modifie",
+      "a": "La mairie de Valbrume ouvre une médiathèque samedi.",
+      "b": "La mairie de Valbrume ouvre une médiathèque dimanche.",
+      "label": 0
+    },
+    {
+      "id": "0-meme_sujet",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "meme_sujet",
+      "a": "La mairie de Valbrume ouvre une médiathèque samedi.",
+      "b": "Les lecteurs de Valbrume demandent davantage de livres.",
+      "label": 0
+    },
+    {
+      "id": "0-hors_sujet",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "hors_sujet",
+      "a": "La mairie de Valbrume ouvre une médiathèque samedi.",
+      "b": "Les usagers critiquent la fréquence des bus.",
+      "label": 0
+    },
+    {
+      "id": "0-contradiction_reformulee",
+      "famille": 0,
+      "split": "calibration",
+      "categorie": "contradiction_reformulee",
+      "a": "Une médiathèque sera inaugurée samedi par la mairie de Valbrume.",
+      "b": "La mairie de Valbrume ferme une médiathèque samedi.",
+      "label": 0
+    },
+    {
+      "id": "1-identique",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "identique",
+      "a": "Le tarif du bus augmente de 5 % en janvier.",
+      "b": "Le tarif du bus augmente de 5 % en janvier.",
+      "label": 1
+    },
+    {
+      "id": "1-reformulation",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "reformulation",
+      "a": "Le tarif du bus augmente de 5 % en janvier.",
+      "b": "En janvier, les tickets de bus coûteront 5 % de plus.",
+      "label": 1
+    },
+    {
+      "id": "1-ponctuation",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "ponctuation",
+      "a": "Le tarif du bus augmente de 5 % en janvier.",
+      "b": "LE TARIF DU BUS AUGMENTE DE 5 % EN JANVIER !",
+      "label": 1
+    },
+    {
+      "id": "1-reformulation_inverse",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "reformulation_2",
+      "a": "En janvier, les tickets de bus coûteront 5 % de plus.",
+      "b": "Le prix des trajets en bus sera relevé de 5 % dès janvier.",
+      "label": 1
+    },
+    {
+      "id": "1-copie_typographie",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "reformulation_3",
+      "a": "En janvier, les tickets de bus coûteront 5 % de plus.",
+      "b": "Une hausse de cinq pour cent des tickets de bus entre en vigueur en janvier.",
+      "label": 1
+    },
+    {
+      "id": "1-contradiction",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "contradiction",
+      "a": "Le tarif du bus augmente de 5 % en janvier.",
+      "b": "Le tarif du bus baisse de 5 % en janvier.",
+      "label": 0
+    },
+    {
+      "id": "1-fait_modifie",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "fait_modifie",
+      "a": "Le tarif du bus augmente de 5 % en janvier.",
+      "b": "Le tarif du bus augmente de 15 % en janvier.",
+      "label": 0
+    },
+    {
+      "id": "1-meme_sujet",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "meme_sujet",
+      "a": "Le tarif du bus augmente de 5 % en janvier.",
+      "b": "Les usagers critiquent la fréquence des bus.",
+      "label": 0
+    },
+    {
+      "id": "1-hors_sujet",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "hors_sujet",
+      "a": "Le tarif du bus augmente de 5 % en janvier.",
+      "b": "Le musée de Montelac restaure une sculpture.",
+      "label": 0
+    },
+    {
+      "id": "1-contradiction_reformulee",
+      "famille": 1,
+      "split": "calibration",
+      "categorie": "contradiction_reformulee",
+      "a": "En janvier, les tickets de bus coûteront 5 % de plus.",
+      "b": "Le tarif du bus baisse de 5 % en janvier.",
+      "label": 0
+    },
+    {
+      "id": "2-identique",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "identique",
+      "a": "Le musée de Montelac accueille 200 visiteurs lundi.",
+      "b": "Le musée de Montelac accueille 200 visiteurs lundi.",
+      "label": 1
+    },
+    {
+      "id": "2-reformulation",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "reformulation",
+      "a": "Le musée de Montelac accueille 200 visiteurs lundi.",
+      "b": "Deux cents personnes visitent le musée de Montelac lundi.",
+      "label": 1
+    },
+    {
+      "id": "2-ponctuation",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "ponctuation",
+      "a": "Le musée de Montelac accueille 200 visiteurs lundi.",
+      "b": "LE MUSÉE DE MONTELAC ACCUEILLE 200 VISITEURS LUNDI !",
+      "label": 1
+    },
+    {
+      "id": "2-reformulation_inverse",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "reformulation_2",
+      "a": "Deux cents personnes visitent le musée de Montelac lundi.",
+      "b": "Lundi, le musée de Montelac enregistre une fréquentation de 200 personnes.",
+      "label": 1
+    },
+    {
+      "id": "2-copie_typographie",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "reformulation_3",
+      "a": "Deux cents personnes visitent le musée de Montelac lundi.",
+      "b": "Le musée de Montelac compte deux cents entrées lundi.",
+      "label": 1
+    },
+    {
+      "id": "2-contradiction",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "contradiction",
+      "a": "Le musée de Montelac accueille 200 visiteurs lundi.",
+      "b": "Le musée de Montelac refuse les visiteurs lundi.",
+      "label": 0
+    },
+    {
+      "id": "2-fait_modifie",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "fait_modifie",
+      "a": "Le musée de Montelac accueille 200 visiteurs lundi.",
+      "b": "Le musée de Montelac accueille 300 visiteurs lundi.",
+      "label": 0
+    },
+    {
+      "id": "2-meme_sujet",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "meme_sujet",
+      "a": "Le musée de Montelac accueille 200 visiteurs lundi.",
+      "b": "Le musée de Montelac restaure une sculpture.",
+      "label": 0
+    },
+    {
+      "id": "2-hors_sujet",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "hors_sujet",
+      "a": "Le musée de Montelac accueille 200 visiteurs lundi.",
+      "b": "Les riverains réclament une piste cyclable sur le pont.",
+      "label": 0
+    },
+    {
+      "id": "2-contradiction_reformulee",
+      "famille": 2,
+      "split": "calibration",
+      "categorie": "contradiction_reformulee",
+      "a": "Deux cents personnes visitent le musée de Montelac lundi.",
+      "b": "Le musée de Montelac refuse les visiteurs lundi.",
+      "label": 0
+    },
+    {
+      "id": "3-identique",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "identique",
+      "a": "Le pont de Riveclaire rouvre après trois semaines de travaux.",
+      "b": "Le pont de Riveclaire rouvre après trois semaines de travaux.",
+      "label": 1
+    },
+    {
+      "id": "3-reformulation",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "reformulation",
+      "a": "Le pont de Riveclaire rouvre après trois semaines de travaux.",
+      "b": "Après trois semaines de chantier, le pont de Riveclaire est de nouveau accessible.",
+      "label": 1
+    },
+    {
+      "id": "3-ponctuation",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "ponctuation",
+      "a": "Le pont de Riveclaire rouvre après trois semaines de travaux.",
+      "b": "LE PONT DE RIVECLAIRE ROUVRE APRÈS TROIS SEMAINES DE TRAVAUX !",
+      "label": 1
+    },
+    {
+      "id": "3-reformulation_inverse",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "reformulation_2",
+      "a": "Après trois semaines de chantier, le pont de Riveclaire est de nouveau accessible.",
+      "b": "La circulation reprend sur le pont de Riveclaire au terme de trois semaines de chantier.",
+      "label": 1
+    },
+    {
+      "id": "3-copie_typographie",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "reformulation_3",
+      "a": "Après trois semaines de chantier, le pont de Riveclaire est de nouveau accessible.",
+      "b": "Le pont de Riveclaire est rendu aux usagers après trois semaines de travaux.",
+      "label": 1
+    },
+    {
+      "id": "3-contradiction",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "contradiction",
+      "a": "Le pont de Riveclaire rouvre après trois semaines de travaux.",
+      "b": "Le pont de Riveclaire reste fermé après trois semaines de travaux.",
+      "label": 0
+    },
+    {
+      "id": "3-fait_modifie",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "fait_modifie",
+      "a": "Le pont de Riveclaire rouvre après trois semaines de travaux.",
+      "b": "Le pont de Riveclaire rouvre après six semaines de travaux.",
+      "label": 0
+    },
+    {
+      "id": "3-meme_sujet",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "meme_sujet",
+      "a": "Le pont de Riveclaire rouvre après trois semaines de travaux.",
+      "b": "Les riverains réclament une piste cyclable sur le pont.",
+      "label": 0
+    },
+    {
+      "id": "3-hors_sujet",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "hors_sujet",
+      "a": "Le pont de Riveclaire rouvre après trois semaines de travaux.",
+      "b": "Les enseignants de Boisvert organisent une réunion.",
+      "label": 0
+    },
+    {
+      "id": "3-contradiction_reformulee",
+      "famille": 3,
+      "split": "calibration",
+      "categorie": "contradiction_reformulee",
+      "a": "Après trois semaines de chantier, le pont de Riveclaire est de nouveau accessible.",
+      "b": "Le pont de Riveclaire reste fermé après trois semaines de travaux.",
+      "label": 0
+    },
+    {
+      "id": "4-identique",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "identique",
+      "a": "Une école de Boisvert reçoit douze ordinateurs mardi.",
+      "b": "Une école de Boisvert reçoit douze ordinateurs mardi.",
+      "label": 1
+    },
+    {
+      "id": "4-reformulation",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "reformulation",
+      "a": "Une école de Boisvert reçoit douze ordinateurs mardi.",
+      "b": "Mardi, douze ordinateurs sont livrés à une école de Boisvert.",
+      "label": 1
+    },
+    {
+      "id": "4-ponctuation",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "ponctuation",
+      "a": "Une école de Boisvert reçoit douze ordinateurs mardi.",
+      "b": "UNE ÉCOLE DE BOISVERT REÇOIT DOUZE ORDINATEURS MARDI !",
+      "label": 1
+    },
+    {
+      "id": "4-reformulation_inverse",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "reformulation_2",
+      "a": "Mardi, douze ordinateurs sont livrés à une école de Boisvert.",
+      "b": "Douze nouveaux ordinateurs arrivent mardi dans une école de Boisvert.",
+      "label": 1
+    },
+    {
+      "id": "4-copie_typographie",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "reformulation_3",
+      "a": "Mardi, douze ordinateurs sont livrés à une école de Boisvert.",
+      "b": "Un établissement scolaire de Boisvert bénéficie mardi d'une livraison de douze ordinateurs.",
+      "label": 1
+    },
+    {
+      "id": "4-contradiction",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "contradiction",
+      "a": "Une école de Boisvert reçoit douze ordinateurs mardi.",
+      "b": "Une école de Boisvert renvoie douze ordinateurs mardi.",
+      "label": 0
+    },
+    {
+      "id": "4-fait_modifie",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "fait_modifie",
+      "a": "Une école de Boisvert reçoit douze ordinateurs mardi.",
+      "b": "Une école de Boisvert reçoit vingt ordinateurs mardi.",
+      "label": 0
+    },
+    {
+      "id": "4-meme_sujet",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "meme_sujet",
+      "a": "Une école de Boisvert reçoit douze ordinateurs mardi.",
+      "b": "Les enseignants de Boisvert organisent une réunion.",
+      "label": 0
+    },
+    {
+      "id": "4-hors_sujet",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "hors_sujet",
+      "a": "Une école de Boisvert reçoit douze ordinateurs mardi.",
+      "b": "Le club de natation de Clairval recrute des bénévoles.",
+      "label": 0
+    },
+    {
+      "id": "4-contradiction_reformulee",
+      "famille": 4,
+      "split": "calibration",
+      "categorie": "contradiction_reformulee",
+      "a": "Mardi, douze ordinateurs sont livrés à une école de Boisvert.",
+      "b": "Une école de Boisvert renvoie douze ordinateurs mardi.",
+      "label": 0
+    },
+    {
+      "id": "5-identique",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "identique",
+      "a": "La piscine de Clairval ferme pour entretien en avril.",
+      "b": "La piscine de Clairval ferme pour entretien en avril.",
+      "label": 1
+    },
+    {
+      "id": "5-reformulation",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "reformulation",
+      "a": "La piscine de Clairval ferme pour entretien en avril.",
+      "b": "En avril, la piscine de Clairval sera inaccessible pour maintenance.",
+      "label": 1
+    },
+    {
+      "id": "5-ponctuation",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "ponctuation",
+      "a": "La piscine de Clairval ferme pour entretien en avril.",
+      "b": "LA PISCINE DE CLAIRVAL FERME POUR ENTRETIEN EN AVRIL !",
+      "label": 1
+    },
+    {
+      "id": "5-reformulation_inverse",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "reformulation_2",
+      "a": "En avril, la piscine de Clairval sera inaccessible pour maintenance.",
+      "b": "La piscine de Clairval suspend son activité en avril pour maintenance.",
+      "label": 1
+    },
+    {
+      "id": "5-copie_typographie",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "reformulation_3",
+      "a": "En avril, la piscine de Clairval sera inaccessible pour maintenance.",
+      "b": "Des opérations d'entretien entraînent la fermeture de la piscine de Clairval en avril.",
+      "label": 1
+    },
+    {
+      "id": "5-contradiction",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "contradiction",
+      "a": "La piscine de Clairval ferme pour entretien en avril.",
+      "b": "La piscine de Clairval ouvre malgré les travaux en avril.",
+      "label": 0
+    },
+    {
+      "id": "5-fait_modifie",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "fait_modifie",
+      "a": "La piscine de Clairval ferme pour entretien en avril.",
+      "b": "La piscine de Clairval ferme pour entretien en mai.",
+      "label": 0
+    },
+    {
+      "id": "5-meme_sujet",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "meme_sujet",
+      "a": "La piscine de Clairval ferme pour entretien en avril.",
+      "b": "Le club de natation de Clairval recrute des bénévoles.",
+      "label": 0
+    },
+    {
+      "id": "5-hors_sujet",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "hors_sujet",
+      "a": "La piscine de Clairval ferme pour entretien en avril.",
+      "b": "Les lecteurs de Valbrume demandent davantage de livres.",
+      "label": 0
+    },
+    {
+      "id": "5-contradiction_reformulee",
+      "famille": 5,
+      "split": "calibration",
+      "categorie": "contradiction_reformulee",
+      "a": "En avril, la piscine de Clairval sera inaccessible pour maintenance.",
+      "b": "La piscine de Clairval ouvre malgré les travaux en avril.",
+      "label": 0
+    },
+    {
+      "id": "6-identique",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "identique",
+      "a": "Le marché de Bellelande accueille 40 exposants vendredi.",
+      "b": "Le marché de Bellelande accueille 40 exposants vendredi.",
+      "label": 1
+    },
+    {
+      "id": "6-reformulation",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "reformulation",
+      "a": "Le marché de Bellelande accueille 40 exposants vendredi.",
+      "b": "Quarante stands participent vendredi au marché de Bellelande.",
+      "label": 1
+    },
+    {
+      "id": "6-ponctuation",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "ponctuation",
+      "a": "Le marché de Bellelande accueille 40 exposants vendredi.",
+      "b": "LE MARCHÉ DE BELLELANDE ACCUEILLE 40 EXPOSANTS VENDREDI !",
+      "label": 1
+    },
+    {
+      "id": "6-reformulation_inverse",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "reformulation_2",
+      "a": "Quarante stands participent vendredi au marché de Bellelande.",
+      "b": "Vendredi, 40 exposants prennent part au marché de Bellelande.",
+      "label": 1
+    },
+    {
+      "id": "6-copie_typographie",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "reformulation_3",
+      "a": "Quarante stands participent vendredi au marché de Bellelande.",
+      "b": "Le marché de Bellelande réunit quarante exposants vendredi.",
+      "label": 1
+    },
+    {
+      "id": "6-contradiction",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "contradiction",
+      "a": "Le marché de Bellelande accueille 40 exposants vendredi.",
+      "b": "Le marché de Bellelande annule la venue des exposants vendredi.",
+      "label": 0
+    },
+    {
+      "id": "6-fait_modifie",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "fait_modifie",
+      "a": "Le marché de Bellelande accueille 40 exposants vendredi.",
+      "b": "Le marché de Bellelande accueille 60 exposants vendredi.",
+      "label": 0
+    },
+    {
+      "id": "6-meme_sujet",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "meme_sujet",
+      "a": "Le marché de Bellelande accueille 40 exposants vendredi.",
+      "b": "Les commerçants de Bellelande discutent du stationnement.",
+      "label": 0
+    },
+    {
+      "id": "6-hors_sujet",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "hors_sujet",
+      "a": "Le marché de Bellelande accueille 40 exposants vendredi.",
+      "b": "Le conseil de Hautpré débat de la rénovation du stade.",
+      "label": 0
+    },
+    {
+      "id": "6-contradiction_reformulee",
+      "famille": 6,
+      "split": "validation",
+      "categorie": "contradiction_reformulee",
+      "a": "Quarante stands participent vendredi au marché de Bellelande.",
+      "b": "Le marché de Bellelande annule la venue des exposants vendredi.",
+      "label": 0
+    },
+    {
+      "id": "7-identique",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "identique",
+      "a": "Le conseil de Hautpré adopte un budget de deux millions d'euros.",
+      "b": "Le conseil de Hautpré adopte un budget de deux millions d'euros.",
+      "label": 1
+    },
+    {
+      "id": "7-reformulation",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "reformulation",
+      "a": "Le conseil de Hautpré adopte un budget de deux millions d'euros.",
+      "b": "Les élus de Hautpré approuvent un budget de deux millions d'euros.",
+      "label": 1
+    },
+    {
+      "id": "7-ponctuation",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "ponctuation",
+      "a": "Le conseil de Hautpré adopte un budget de deux millions d'euros.",
+      "b": "LE CONSEIL DE HAUTPRÉ ADOPTE UN BUDGET DE DEUX MILLIONS D'EUROS !",
+      "label": 1
+    },
+    {
+      "id": "7-reformulation_inverse",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "reformulation_2",
+      "a": "Les élus de Hautpré approuvent un budget de deux millions d'euros.",
+      "b": "Un budget de 2 millions d'euros est voté par le conseil de Hautpré.",
+      "label": 1
+    },
+    {
+      "id": "7-copie_typographie",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "reformulation_3",
+      "a": "Les élus de Hautpré approuvent un budget de deux millions d'euros.",
+      "b": "Le conseil municipal de Hautpré valide une enveloppe budgétaire de deux millions d'euros.",
+      "label": 1
+    },
+    {
+      "id": "7-contradiction",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "contradiction",
+      "a": "Le conseil de Hautpré adopte un budget de deux millions d'euros.",
+      "b": "Le conseil de Hautpré rejette un budget de deux millions d'euros.",
+      "label": 0
+    },
+    {
+      "id": "7-fait_modifie",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "fait_modifie",
+      "a": "Le conseil de Hautpré adopte un budget de deux millions d'euros.",
+      "b": "Le conseil de Hautpré adopte un budget de trois millions d'euros.",
+      "label": 0
+    },
+    {
+      "id": "7-meme_sujet",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "meme_sujet",
+      "a": "Le conseil de Hautpré adopte un budget de deux millions d'euros.",
+      "b": "Le conseil de Hautpré débat de la rénovation du stade.",
+      "label": 0
+    },
+    {
+      "id": "7-hors_sujet",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "hors_sujet",
+      "a": "Le conseil de Hautpré adopte un budget de deux millions d'euros.",
+      "b": "La gare de Lacdor installe de nouveaux bancs.",
+      "label": 0
+    },
+    {
+      "id": "7-contradiction_reformulee",
+      "famille": 7,
+      "split": "validation",
+      "categorie": "contradiction_reformulee",
+      "a": "Les élus de Hautpré approuvent un budget de deux millions d'euros.",
+      "b": "Le conseil de Hautpré rejette un budget de deux millions d'euros.",
+      "label": 0
+    },
+    {
+      "id": "8-identique",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "identique",
+      "a": "Le train de Lacdor arrive avec vingt minutes de retard.",
+      "b": "Le train de Lacdor arrive avec vingt minutes de retard.",
+      "label": 1
+    },
+    {
+      "id": "8-reformulation",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "reformulation",
+      "a": "Le train de Lacdor arrive avec vingt minutes de retard.",
+      "b": "Le train de Lacdor atteint sa destination vingt minutes après l'heure prévue.",
+      "label": 1
+    },
+    {
+      "id": "8-ponctuation",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "ponctuation",
+      "a": "Le train de Lacdor arrive avec vingt minutes de retard.",
+      "b": "LE TRAIN DE LACDOR ARRIVE AVEC VINGT MINUTES DE RETARD !",
+      "label": 1
+    },
+    {
+      "id": "8-reformulation_inverse",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "reformulation_2",
+      "a": "Le train de Lacdor atteint sa destination vingt minutes après l'heure prévue.",
+      "b": "Le train de Lacdor accuse un retard de vingt minutes à l'arrivée.",
+      "label": 1
+    },
+    {
+      "id": "8-copie_typographie",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "reformulation_3",
+      "a": "Le train de Lacdor atteint sa destination vingt minutes après l'heure prévue.",
+      "b": "À son arrivée, le train de Lacdor affiche vingt minutes de retard.",
+      "label": 1
+    },
+    {
+      "id": "8-contradiction",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "contradiction",
+      "a": "Le train de Lacdor arrive avec vingt minutes de retard.",
+      "b": "Le train de Lacdor arrive vingt minutes en avance.",
+      "label": 0
+    },
+    {
+      "id": "8-fait_modifie",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "fait_modifie",
+      "a": "Le train de Lacdor arrive avec vingt minutes de retard.",
+      "b": "Le train de Lacdor arrive avec cinquante minutes de retard.",
+      "label": 0
+    },
+    {
+      "id": "8-meme_sujet",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "meme_sujet",
+      "a": "Le train de Lacdor arrive avec vingt minutes de retard.",
+      "b": "La gare de Lacdor installe de nouveaux bancs.",
+      "label": 0
+    },
+    {
+      "id": "8-hors_sujet",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "hors_sujet",
+      "a": "Le train de Lacdor arrive avec vingt minutes de retard.",
+      "b": "Les organisateurs du festival cherchent des techniciens.",
+      "label": 0
+    },
+    {
+      "id": "8-contradiction_reformulee",
+      "famille": 8,
+      "split": "validation",
+      "categorie": "contradiction_reformulee",
+      "a": "Le train de Lacdor atteint sa destination vingt minutes après l'heure prévue.",
+      "b": "Le train de Lacdor arrive vingt minutes en avance.",
+      "label": 0
+    },
+    {
+      "id": "9-identique",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "identique",
+      "a": "Le festival de Présoleil programme six concerts en juin.",
+      "b": "Le festival de Présoleil programme six concerts en juin.",
+      "label": 1
+    },
+    {
+      "id": "9-reformulation",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "reformulation",
+      "a": "Le festival de Présoleil programme six concerts en juin.",
+      "b": "Six concerts sont prévus en juin au festival de Présoleil.",
+      "label": 1
+    },
+    {
+      "id": "9-ponctuation",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "ponctuation",
+      "a": "Le festival de Présoleil programme six concerts en juin.",
+      "b": "LE FESTIVAL DE PRÉSOLEIL PROGRAMME SIX CONCERTS EN JUIN !",
+      "label": 1
+    },
+    {
+      "id": "9-reformulation_inverse",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "reformulation_2",
+      "a": "Six concerts sont prévus en juin au festival de Présoleil.",
+      "b": "En juin, six concerts figurent au programme du festival de Présoleil.",
+      "label": 1
+    },
+    {
+      "id": "9-copie_typographie",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "reformulation_3",
+      "a": "Six concerts sont prévus en juin au festival de Présoleil.",
+      "b": "Le festival de Présoleil prévoit une série de six concerts pour juin.",
+      "label": 1
+    },
+    {
+      "id": "9-contradiction",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "contradiction",
+      "a": "Le festival de Présoleil programme six concerts en juin.",
+      "b": "Le festival de Présoleil annule ses six concerts de juin.",
+      "label": 0
+    },
+    {
+      "id": "9-fait_modifie",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "fait_modifie",
+      "a": "Le festival de Présoleil programme six concerts en juin.",
+      "b": "Le festival de Présoleil programme huit concerts en juin.",
+      "label": 0
+    },
+    {
+      "id": "9-meme_sujet",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "meme_sujet",
+      "a": "Le festival de Présoleil programme six concerts en juin.",
+      "b": "Les organisateurs du festival cherchent des techniciens.",
+      "label": 0
+    },
+    {
+      "id": "9-hors_sujet",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "hors_sujet",
+      "a": "Le festival de Présoleil programme six concerts en juin.",
+      "b": "Les commerçants de Bellelande discutent du stationnement.",
+      "label": 0
+    },
+    {
+      "id": "9-contradiction_reformulee",
+      "famille": 9,
+      "split": "validation",
+      "categorie": "contradiction_reformulee",
+      "a": "Six concerts sont prévus en juin au festival de Présoleil.",
+      "b": "Le festival de Présoleil annule ses six concerts de juin.",
+      "label": 0
+    }
+  ]
+}

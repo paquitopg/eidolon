@@ -24,6 +24,8 @@ optional-dependencies.contenu = { file = ["requirements-contenu.txt"] }
 # Indice B05 (ressemblance visuelle) : pip install -e ".[visuel]", puis python -m playwright install chromium-headless-shell
 optional-dependencies.visuel = { file = ["requirements-visuel.txt"] }
 
+optional-dependencies.coordination = { file = ["requirements-coordination.txt"] }
+
 [tool.setuptools.packages.find]
 where = ["src", "scripts"]
 include = ["eidolon*", "cppap_lib*", "logos_lib*"]
