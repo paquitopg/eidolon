@@ -18,7 +18,9 @@ Règles (contrat T01, docs/data/contrat.md) :
 """
 from __future__ import annotations
 
+import gzip
 import importlib
+import json
 import shutil
 import time
 from collections import Counter, defaultdict
@@ -44,6 +46,7 @@ class Resultat:
     evidences: list[Evidence]
     alertes: list[Alert]
     bilan: dict = field(default_factory=dict)
+    second_axe: list[dict] = field(default_factory=list)  # S8 (EIDOLON_S8=1) : score/second_axe.py, hors contrat T01
 
 
 def maintenant_utc() -> str:
@@ -165,6 +168,14 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
 
     # ③ SCORE (B06) : les Evidence d'un candidat → une Alert
     alertes = scorer(evidences, candidats)
+    # S8 (score/second_axe.py), expérimental, désactivé par défaut (EIDOLON_S8=1) : complète l'explication,
+    # sans toucher à indice_usurpation, alerte ni contributions
+    from eidolon.score import second_axe
+    cfg_s8 = second_axe.charger_config()
+    s8 = []
+    if second_axe.active(cfg_s8):
+        s8 = second_axe.enregistrements(alertes, evidences, cfg_s8)
+        alertes = second_axe.annoter(alertes, evidences, cfg_s8)
 
     bilan = dict(bilan or {})
     bilan["avertissements"] = list(contexte.get("avertissements", []))
@@ -173,7 +184,9 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     for nom in RAPIDES + COUTEUX:
         for statut, n in Counter(e.statut for e in evidences if e.indice == nom).items():
             bilan[f"{nom} : {statut}"] = n
-    return Resultat(candidats, evidences, alertes, bilan)
+    if s8:
+        bilan["second_axe"] = {"version": cfg_s8["version"], "notes": len(s8), "dossiers": sum(x["dossier"] for x in s8)}
+    return Resultat(candidats, evidences, alertes, bilan, s8)
 
 
 def executer(afnic=(), certstream=(), contexte: dict | None = None, fictifs=()) -> Resultat:
@@ -203,7 +216,8 @@ def lecteur_fictif(titres: dict[str, list[str]], fictifs: list[Candidate]):
 
 # ------------------------------------------------------------------ écriture dans data/out/
 def ecrire(resultat: Resultat, sortie: Path = config.SORTIES) -> list[Path]:
-    """Écrit un fichier par jour d'alerte : <sortie>/{candidates,evidence,alerts}/AAAA-MM-JJ.jsonl.gz.
+    """Écrit un fichier par jour d'alerte : <sortie>/{candidates,evidence,alerts}/AAAA-MM-JJ.jsonl.gz, et, si S8 est
+    actif, <sortie>/second_axe/AAAA-MM-JJ.jsonl.gz (hors contrat T01 ; voir docs/second_axe.md).
 
     - Le jour est celui de la plus ancienne observation du candidat (contrat, section 3).
     - Les fichiers des jours traités sont remplacés (régénérés à partir du brut) ; les autres jours,
@@ -219,10 +233,29 @@ def ecrire(resultat: Resultat, sortie: Path = config.SORTIES) -> list[Path]:
         lots["evidence"][jour_de[e.id_candidat]].append(e)
     for a in resultat.alertes:
         lots["alerts"][a.jour_alerte].append(a)
+    s8 = defaultdict(list)
+    for x in resultat.second_axe:
+        s8[x["jour_alerte"]].append(x)
 
     tmp = Path(sortie) / ".en-cours"  # dossier caché : l'interface ne lit que les fichiers .jsonl(.gz) des dossiers
     shutil.rmtree(tmp, ignore_errors=True)
     ecrits = []
+    for jour in sorted(lots["alerts"]):  # S8 : un jour traité sans S8 ne garde pas un fichier S8 périmé
+        final = Path(sortie) / "second_axe" / f"{jour}.jsonl.gz"
+        if s8.get(jour):
+            from eidolon.score import second_axe
+            fautifs = [e for x in s8[jour] for e in second_axe.erreurs(x)]
+            if fautifs:
+                raise ValueError(f"second_axe {jour} : {fautifs[:3]}")
+            provisoire = tmp / "second_axe" / f"{jour}.jsonl.gz"
+            provisoire.parent.mkdir(parents=True, exist_ok=True)
+            with gzip.open(provisoire, "wt", encoding="utf-8") as f:
+                f.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in s8[jour])
+            final.parent.mkdir(parents=True, exist_ok=True)
+            provisoire.replace(final)
+            ecrits.append(final)
+        elif final.exists():
+            final.unlink()
     for dossier in ("candidates", "evidence", "alerts"):  # alertes en dernier
         for jour, lot in sorted(lots[dossier].items()):
             provisoire = tmp / dossier / f"{jour}.jsonl.gz"
