@@ -39,7 +39,7 @@ Ouvrir l'interface comme pour `make app` sur ce service (redirection du port 800
 ## Gel des fonctionnalités
 
 - À partir de la préparation finale : plus de fusion dans `main` qui touche `src/`, `app/` ou `scripts/`, sauf correctif de démo accepté par Paco.
-- Marquer le commit de la démo : `git tag demo-j3 && git push origin demo-j3`. Le manifeste donne aussi le commit.
+- Marquer le commit de la préparation finale d'un tag par démo, `demo-<jalon>` (par exemple `demo-j3`, déjà posé) : `git tag demo-<jalon> && git push origin demo-<jalon>`. Le manifeste donne aussi le commit ; il doit être celui du tag.
 - Sur le service de démo : plus de `make maj` ni de `git pull` ; ne pas supprimer `data/demo/`.
 
 ## Plan de secours
