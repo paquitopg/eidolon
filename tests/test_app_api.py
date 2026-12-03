@@ -70,6 +70,18 @@ def test_pagination_et_facettes(client):
     assert sum(f["statuts"].values()) == 17 and f["indices"]["nom"] > 0 and "certstream" in f["sources"]
 
 
+def test_cartes_kpi_portent_sur_tout_avant_filtres(client):
+    c, _ = client
+    r = c.get("/api/alertes").json()
+    kpi, f = r["kpi"], r["facettes"]
+    assert kpi["analysees"] == 17 == sum(f["statuts"].values())
+    assert kpi["a_examiner"] == f["statuts"]["à examiner"]
+    assert kpi["a_approfondir"] == f["statuts"]["à approfondir"]
+    assert kpi["levees"] == len(c.get("/api/alertes?seulement_levees=true&par_page=100").json()["alertes"])
+    # Un filtre change le total affiché, jamais les cartes KPI (comme les facettes).
+    assert c.get("/api/alertes?indice=nom").json()["kpi"] == kpi
+
+
 def test_tri_les_non_scorees_restent_a_la_fin(client):
     c, _ = client
     for ordre in ("asc", "desc"):

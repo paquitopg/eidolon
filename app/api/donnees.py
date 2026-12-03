@@ -34,6 +34,7 @@ REVUES_FIXTURES = config.SORTIES / "revues_fixtures.jsonl"
 A_EXAMINER = "à examiner"  # statut d'un domaine sans revue (pas une valeur du contrat : l'absence de Revue ; mot de la maquette E01)
 DECISIONS = [d.value for d in Decision]
 STATUTS_REVUE = [A_EXAMINER, *DECISIONS]
+A_APPROFONDIR = Decision.A_APPROFONDIR.value  # repris pour les cartes KPI de la file (E03)
 
 # Indices dont l'absence de calcul est signalée dans la file (« non calculé » n'est pas un négatif).
 INDICES_PRINCIPAUX = ("nom", "commune_presse", "infra")
