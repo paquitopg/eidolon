@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from eidolon.contract import Revue
 
 from . import donnees as D
+from .coordination import router as coordination_router
 
 WEB = Path(__file__).resolve().parents[1] / "web" / "dist"  # front React construit (npm run build)
 
@@ -35,6 +36,9 @@ _toutes_cache: tuple[tuple, list[dict]] | None = None
 _toutes_verrou = threading.Lock()
 
 app = FastAPI(title="Eidolon : interface analyste", docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+
+app.include_router(coordination_router)
 
 
 def _motifs(evs) -> list[dict]:
