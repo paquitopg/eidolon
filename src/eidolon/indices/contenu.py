@@ -23,8 +23,10 @@ Site injoignable ou moins de TITRES_SITE_MIN titres : non calculé (entrée manq
 """
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import socket
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -66,7 +68,44 @@ def _adresse_publique(url: str) -> None:
     for *_, sockaddr in socket.getaddrinfo(p.hostname, p.port or 443, proto=socket.IPPROTO_TCP):
         if not ipaddress.ip_address(sockaddr[0].split("%")[0]).is_global:
             raise ValueError(f"adresse non publique refusée : {p.hostname} → {sockaddr[0]}")
-    # shortcut: la résolution est refaite par urllib (rebinding DNS possible) ; épingler l'IP si le site sort du labo
+    # Rejet précoce. La vérification qui compte est dans connect() ci-dessous : elle résout et se
+    # connecte dans le MÊME appel, donc l'IP vérifiée est exactement celle contactée (pas de rebinding).
+
+
+def _ip_publique(hote: str, port: int) -> str:
+    """Résout `hote` une seule fois, exige que TOUTES ses IP soient publiques, et renvoie celle à
+    contacter. Utilisée dans connect() pour que vérification et connexion partagent cette résolution."""
+    ips = [sa[0].split("%")[0] for *_, sa in socket.getaddrinfo(hote, port, proto=socket.IPPROTO_TCP)]
+    for ip in ips:
+        if not ipaddress.ip_address(ip).is_global:
+            raise ValueError(f"adresse non publique refusée : {hote} → {ip}")
+    if not ips:
+        raise ValueError(f"adresse introuvable : {hote}")
+    return ips[0]
+
+
+class _ConnexionVerifiee(http.client.HTTPSConnection):
+    """HTTPS vers une IP résolue et vérifiée publique dans le même appel (ferme le rebinding DNS) ;
+    SNI et validation du certificat gardés sur le nom d'hôte, pas sur l'IP."""
+    def connect(self):
+        self.sock = socket.create_connection((_ip_publique(self.host, self.port), self.port), self.timeout)
+        self.sock = self._context.wrap_socket(self.sock, server_hostname=self.host)
+
+
+class _ConnexionVerifieeHTTP(http.client.HTTPConnection):
+    """HTTP (suivi d'une redirection http) : même garde atomique, sans TLS."""
+    def connect(self):
+        self.sock = socket.create_connection((_ip_publique(self.host, self.port), self.port), self.timeout)
+
+
+class _HTTPSVerifie(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_ConnexionVerifiee, req, context=self._context, check_hostname=self._check_hostname)
+
+
+class _HTTPVerifie(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_ConnexionVerifieeHTTP, req)
 
 
 class _Redirection(urllib.request.HTTPRedirectHandler):
@@ -75,14 +114,21 @@ class _Redirection(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-_OUVREUR = urllib.request.build_opener(_Redirection)  # sans gestionnaire de cookies
+_OUVREUR = urllib.request.build_opener(_Redirection, _HTTPSVerifie, _HTTPVerifie)  # sans cookies, IP vérifiée
 
 
 def telecharger(url: str) -> bytes:
     _adresse_publique(url)
     req = urllib.request.Request(url, headers={"User-Agent": "eidolon-contenu"})
+    fin = time.monotonic() + DELAI  # délai TOTAL, pas seulement d'inactivité (un serveur lent ne bloque plus)
+    donnees = bytearray()
     with _OUVREUR.open(req, timeout=DELAI) as r:
-        return r.read(TAILLE_MAX)  # tronqué au-delà : on ne lit que les titres
+        while len(donnees) < TAILLE_MAX and time.monotonic() < fin:
+            bloc = r.read(min(65536, TAILLE_MAX - len(donnees)))
+            if not bloc:
+                break
+            donnees += bloc
+    return bytes(donnees)  # tronqué au-delà de TAILLE_MAX ou du délai : on ne lit que les titres
 
 
 class _Titres(HTMLParser):
