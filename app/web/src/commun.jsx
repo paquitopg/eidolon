@@ -31,6 +31,11 @@ export const LIBELLE_STATUT_INDICE = {
 // Domaine neutralisé (lemonde[.]fr) : affiché sans lien, impossible à ouvrir par erreur.
 export const neutraliser = (domaine) => (domaine ?? '').replaceAll('.', '[.]')
 
+// Neutralise les domaines à l'intérieur d'un texte libre (explications, identifiants, messages
+// d'erreur) : seul un point entre un caractère de mot et une lettre est neutralisé (un vrai domaine,
+// liberation[.]fr), jamais une fin de phrase, une décimale (0.88) ni un numéro de version (v0.8.0).
+export const neutraliserTexte = (texte) => (texte ?? '').replace(/([\w-])\.(?=[a-zA-Z])/g, '$1[.]')
+
 // La cible du contrat porte le préfixe du référentiel (dom:lemonde.fr, inst:…) : on l'enlève pour l'affichage.
 export const sansPrefixe = (cible) => cible.replace(/^[a-z]+:/, '')
 

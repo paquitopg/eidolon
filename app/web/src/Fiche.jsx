@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { enregistrerRevue, lireFiche } from './api.js'
 import Infrastructure from './Infrastructure.jsx'
 import {
-  Fictif, LIBELLE_STATUT_INDICE, Problemes, dateLisible, libelleIndice, libelleSource, libelleStatut, neutraliser, nomAffiche,
+  Fictif, LIBELLE_STATUT_INDICE, Problemes, dateLisible, libelleIndice, libelleSource, libelleStatut, neutraliser, neutraliserTexte, nomAffiche,
 } from './commun.jsx'
 
 const DECISIONS = ['confirmé', 'à approfondir', 'écarté', 'indéterminé']
@@ -85,7 +85,7 @@ export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrece
           titreSuivant={titreSuivant}
           onNaviguer={onNaviguer}
         />
-        <p className={erreur ? 'erreur' : ''}>{erreur ?? 'Chargement…'}</p>
+        <p className={erreur ? 'erreur' : ''}>{erreur ? neutraliserTexte(erreur) : 'Chargement…'}</p>
       </section>
     )
   }
@@ -106,7 +106,7 @@ export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrece
       )}
       <Problemes liste={fiche.problemes} />
       <p className="bandeau">Le score priorise les alertes, il ne constitue pas un verdict.</p>
-      <p>{alerte.explication ?? 'Pas encore passé par le score.'}</p>
+      <p>{alerte.explication ? neutraliserTexte(alerte.explication) : 'Pas encore passé par le score.'}</p>
       <div className="cartes-score">
         <div className="carte">
           <p className="carte-titre">Score de priorité <span className="carte-origine">· automatique</span></p>
@@ -128,7 +128,7 @@ export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrece
         </div>
       </div>
       {fiche.autres_alertes.length > 0 && (
-        <p className="meta">Autres alertes pour ce domaine (autres versions du score) : {fiche.autres_alertes.join(', ')}</p>
+        <p className="meta">Autres alertes pour ce domaine (autres versions du score) : {neutraliserTexte(fiche.autres_alertes.join(', '))}</p>
       )}
 
       <h3>Indices</h3>
@@ -144,7 +144,7 @@ export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrece
                 <td>{e.force ?? '—'}</td>
                 <td>{alerte.contributions[e.indice] ?? 'n/a'}</td>
                 <td className="domaine">{e.cible ? neutraliser(e.cible) : '—'}</td>
-                <td>{e.explication ?? '—'}</td>
+                <td>{e.explication ? neutraliserTexte(e.explication) : '—'}</td>
                 <td className="nowrap">{dateLisible(e.calcule_le)}</td>
               </tr>
             ))}
@@ -182,7 +182,7 @@ export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrece
         ))}
       </div>
       <p className="meta">Une qualification humaine ne modifie pas le score.</p>
-      {erreur && <p className="erreur" role="alert">{erreur}</p>}
+      {erreur && <p className="erreur" role="alert">{neutraliserTexte(erreur)}</p>}
       <h3>Historique des revues</h3>
       <div className="historique-revues">
         {revues.length === 0 ? <p className="meta">Aucune revue enregistrée.</p> : (
