@@ -8,6 +8,8 @@ CERTSTREAM ?=
 .PHONY: aide installer donnees test refs app
 aide:
 	@echo "make installer  crée .venv et installe le paquet eidolon avec ses dépendances"
+	@echo "make onyxia     service neuf (Onyxia ou poste) : installe, télécharge, construit, calcule une journée et vérifie (T05)"
+	@echo "make verifier   contrôle qu'un service est prêt (Python, données, sorties, front, API) : docs/deploiement-onyxia.md"
 	@echo "make maj        tout mettre à jour d'un coup : git pull, dépendances, données (make donnees)"
 	@echo "make donnees    télécharge et met à jour les données de l'équipe (S3, sans identifiants) dans data/"
 	@echo "                options : CERTSTREAM=2026-12-02/12 (une heure) ou CERTSTREAM=tout (plus de 1 Go)"
@@ -30,6 +32,19 @@ installer:
 donnees:
 	$(PY) -I scripts/telecharger_donnees.py $(if $(CERTSTREAM),--certstream $(CERTSTREAM))
 	-$(PY) -I scripts/recuperer_ressources_b01.py  # dictionnaires B01/B02 (web2 reconstruit) + vérification, sans arrêter make
+
+# T05 : tout installer et vérifier sur un service neuf (Onyxia ou poste local), en une commande.
+# Étapes : environnement, données (dictionnaires compris), front, une journée de pipeline, contrôle final (docs/deploiement-onyxia.md).
+.PHONY: onyxia verifier
+onyxia:
+	@test -x $(PY) || $(MAKE) --no-print-directory installer
+	$(MAKE) --no-print-directory donnees
+	$(MAKE) --no-print-directory app/web/dist/index.html
+	$(MAKE) --no-print-directory pipeline
+	$(MAKE) --no-print-directory verifier
+
+verifier:
+	$(PY) -I scripts/verifier_service.py
 
 # Tout mettre à jour d'un coup, à lancer après chaque fusion dans main (ou en début de journée).
 .PHONY: maj

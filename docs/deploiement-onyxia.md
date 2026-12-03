@@ -17,14 +17,16 @@ Prérequis : un compte SSPCloud (gratuit pour l'enseignement supérieur et la re
 
    ```bash
    git clone https://github.com/paquitopg/eidolon.git && cd eidolon
-   make installer                                   # Python 3.13 (le python3 par défaut d'Onyxia, 3.14, ne convient pas)
-   .venv/bin/python -m pip install -q -e ".[app,contenu]"   # contenu : indice B04 (facultatif)
-   make donnees                                     # données de l'équipe, depuis le S3 SSPCloud
-   .venv/bin/python -I scripts/recuperer_ressources_b01.py  # dictionnaires de B01 et B02
-   make test
-   make pipeline                                    # dernière journée Afnic → data/out/
-   make app                                         # interface sur le port 8000
+   make onyxia      # environnement (Python 3.13), données et dictionnaires, front, une journée de pipeline, contrôle final
+   make app         # interface sur le port 8000
    ```
+
+   `make onyxia` enchaîne `make installer` (si `.venv` n'existe pas), `make donnees`, la construction du front
+   (Node.js 18 ou plus), `make pipeline` et `make verifier`. Il s'arrête à la première étape qui échoue.
+   `make verifier` se relance seul à tout moment : il contrôle Python, les données, les sorties, le front et l'API
+   (sans ouvrir de port ni contacter l'extérieur) et dit quoi corriger. `--json` donne un rapport daté à garder
+   comme preuve : `.venv/bin/python -I scripts/verifier_service.py --json > verification.json`.
+   Indice de contenu (B04), facultatif : `.venv/bin/python -m pip install -e ".[contenu]"`.
 
 3. **Ouvrir l'interface** : redirection du port 8000 de VSCode (comme pour la démo). Elle n'est alors visible que par la personne connectée au service.
 
@@ -67,5 +69,6 @@ Aucun LLM, aucune API d'inférence : les indices B01 à B03 et le score sont des
 
 - [ ] Aligner les ressources du service (section 2) avec celles du service de démo.
 - [ ] Copier le modèle de B04 dans le préfixe privé du S3 et le charger depuis là : plus de dépendance à Hugging Face.
-- [ ] `make onyxia` : les commandes de la section 2 en une seule, avec un test de fonctionnement à la fin.
+- [x] `make onyxia` et `make verifier` (section 2).
+- [ ] Lancer `make onyxia` sur un service neuf et noter la durée et le rapport `--json` (preuve pour le jury).
 - [ ] Adresse web de l'interface : seulement avec l'accord de F02 (Chiara), et un accès restreint.
