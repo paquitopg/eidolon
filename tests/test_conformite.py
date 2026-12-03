@@ -73,6 +73,15 @@ def test_journal_d_un_echec(tmp_path):
     assert "panne fictive" in json.loads(lignes[0])["erreur"]
 
 
+def test_journal_echec_masque_les_noms_de_domaine(tmp_path):
+    """F02 : un message d'erreur de validation du contrat contient un domaine ; le journal, conservé
+    30 jours, ne doit en écrire AUCUN."""
+    err = ValueError("id_candidat : attendu « cand:exemple-reel.fr » ; www.exemple-reel.fr manquant")
+    e = journal.entree(journal.maintenant(), journal.maintenant(), "test", [], erreur=err)
+    assert "exemple-reel.fr" not in e["erreur"] and "<domaine>" in e["erreur"]
+    assert e["erreur"].startswith("ValueError")  # le type d'erreur reste lisible
+
+
 def test_la_commande_journalise(tmp_path):
     """python -m eidolon.pipeline écrit une ligne de journal à côté des sorties (journée Afnic réelle si présente)."""
     from pathlib import Path

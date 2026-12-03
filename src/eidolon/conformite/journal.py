@@ -13,12 +13,23 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 CONSERVATION_JOURS = 30  # plafond F02 pour les candidats et preuves (section 4) : date d'expiration du lot
+
+# Un message d'erreur (validation du contrat, panne d'un indice) peut contenir un nom de domaine
+# (« id_candidat : attendu « cand:exemple.fr » »). Le journal est conservé 30 jours justement parce
+# qu'il n'en contient AUCUN (F02) : on masque tout ce qui ressemble à un domaine. Sur-redaction assumée
+# (mieux vaut masquer un nom de fichier qu'un domaine fuie).
+_DOMAINE = re.compile(r"\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b", re.I)
+
+
+def _sans_domaine(texte: str) -> str:
+    return _DOMAINE.sub("<domaine>", texte)
 
 
 def _utc(t: datetime) -> str:
@@ -44,7 +55,7 @@ def entree(debut: datetime, fin: datetime, declencheur: str, sources, resultat=N
         "run_id": uuid.uuid4().hex[:12], "debut_utc": _utc(debut), "fin_utc": _utc(fin),
         "duree_s": round((fin - debut).total_seconds(), 1),
         "statut": "erreur" if erreur else "ok",
-        "erreur": f"{type(erreur).__name__} : {erreur}"[:300] if erreur else None,
+        "erreur": _sans_domaine(f"{type(erreur).__name__} : {erreur}")[:300] if erreur else None,
         "declencheur": declencheur, "sources": [_source(s) for s in sources],
         "sortie": str(sortie) if sortie else None,
         "expiration_utc": _utc(fin + timedelta(days=CONSERVATION_JOURS)), "purge": None,
@@ -67,7 +78,7 @@ def entree(debut: datetime, fin: datetime, declencheur: str, sources, resultat=N
         if resultat.alertes:
             versions.update(resultat.alertes[0].versions)
         e["versions"] = versions
-        e["avertissements"] = b.get("avertissements", [])
+        e["avertissements"] = [_sans_domaine(str(a)) for a in b.get("avertissements", [])]
     return e
 
 
