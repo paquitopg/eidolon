@@ -150,6 +150,14 @@ def lister_alertes(
     toutes = _toutes_les_alertes_resumees(d)
     facettes = {"indices": _compter(toutes, "indices"), "sources": _compter(toutes, "sources"),
                 "statuts": {s: 0 for s in D.STATUTS_REVUE} | _compter(toutes, "statut_revue")}
+    # Cartes KPI de la file (E03, maquette V0.6) : comme les facettes, portent sur toutes les
+    # alertes avant filtres — ce sont des chiffres de pilotage, pas une conséquence du tri en cours.
+    kpi = {
+        "analysees": len(toutes),
+        "levees": sum(1 for l in toutes if l["alerte"]),
+        "a_examiner": facettes["statuts"][D.A_EXAMINER],
+        "a_approfondir": facettes["statuts"][D.A_APPROFONDIR],
+    }
 
     lignes = toutes
     if indice:
@@ -181,7 +189,7 @@ def lister_alertes(
     pages = max(1, -(-total // par_page))
     debut = (page - 1) * par_page
     return {"origine": d.origine, "total": total, "page": page, "par_page": par_page, "pages": pages,
-            "alertes": lignes[debut:debut + par_page], "facettes": facettes,
+            "alertes": lignes[debut:debut + par_page], "facettes": facettes, "kpi": kpi,
             "problemes": d.problemes + _incoherences(d)}
 
 
@@ -206,12 +214,22 @@ def fiche(id_alerte: str) -> dict:
         "candidat": cand.vers_dict() if cand else None,
         "evidence": [d.evidence[i].vers_dict() for i in alerte.ids_evidence if i in d.evidence],
         "evidence_manquantes": [i for i in alerte.ids_evidence if i not in d.evidence],
+        "domaines_lies": _domaines_lies(d, alerte),
         "revues": [r.vers_dict() for r in historique],
         # Les autres alertes du même domaine (autres versions du score), plus récentes en dernier.
         "autres_alertes": [a.id_alerte for a in d.alertes.values()
                            if a.id_candidat == alerte.id_candidat and a.id_alerte != id_alerte],
         "problemes": d.problemes,
     }
+
+
+def _domaines_lies(d: D.Donnees, alerte) -> list[dict]:
+    """E05 : domaines liés par l'infrastructure (B03), avec l'alerte à ouvrir quand il y en a une."""
+    lies = sorted({l for i in alerte.ids_evidence if i in d.evidence for l in d.evidence[i].candidats_lies})
+    if not lies:
+        return []
+    alerte_de = {a.id_candidat: a.id_alerte for a in d.alertes.values() if a.id_candidat in lies}
+    return [{"id_candidat": l, "domaine": l.removeprefix("cand:"), "id_alerte": alerte_de.get(l)} for l in lies]
 
 
 class DemandeRevue(BaseModel):
