@@ -1,7 +1,7 @@
 // E05 : vue infrastructure d'un domaine, dans la fiche. Sépare ce qui est observé (journaux de certificats,
 // liste Afnic), documenté (sources tierces : non branchées) et inféré (groupes calculés par l'indice B03).
 // L'interface ne calcule rien : elle relit les observations du candidat et les détails de l'Evidence « infra ».
-import { dateLisible, libelleSource, neutraliser } from './commun.jsx'
+import { dateLisible, libelleSource, neutraliser, neutraliserTexte } from './commun.jsx'
 
 function Certificats({ observations }) {
   // Un certificat (émetteur + série) peut couvrir plusieurs noms d'hôte : une ligne par certificat.
@@ -75,8 +75,8 @@ export default function Infrastructure({ candidat, evidence, domainesLies, onNav
 
       <h4>Inféré <span className="carte-origine">· calculé par l'indice d'infrastructure, à vérifier</span></h4>
       {!infra ? <p className="meta">Indice d'infrastructure absent de cette alerte.</p>
-        : infra.statut === 'non_calculé' || infra.statut === 'erreur' ? <p className="meta">{infra.explication ?? 'Non calculé.'}</p>
-          : preuves.length === 0 ? <p className="meta">{infra.explication ?? 'Aucun lien trouvé.'}</p> : (
+        : infra.statut === 'non_calculé' || infra.statut === 'erreur' ? <p className="meta">{infra.explication ? neutraliserTexte(infra.explication) : 'Non calculé.'}</p>
+          : preuves.length === 0 ? <p className="meta">{infra.explication ? neutraliserTexte(infra.explication) : 'Aucun lien trouvé.'}</p> : (
             <ul>{preuves.map((p, i) => <Preuve key={i} p={p} />)}</ul>
           )}
       {infra?.details?.certificats_mutualises > 0 && (
