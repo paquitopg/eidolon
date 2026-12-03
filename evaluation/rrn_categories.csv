@@ -1,0 +1,638 @@
+domain,created_on,category,rule_matched,notes
+rrussianews.com,2022-03-10,média inventé,R5_media_invente,
+eventality.ru,2022-03-10,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+nnewws.ru,2022-03-10,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+newsroad.online,2022-04-06,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+memhouse.online,2022-04-15,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+weltereignisse365.de,2022-05-26,média inventé,R5_media_invente,
+librelepresse.fr,2022-05-26,média inventé,R5_media_invente,
+libera-stampa.it,2022-05-28,média inventé,R5_media_invente,
+avisindependent.eu,2022-06-03,média inventé,R5_media_invente,
+factsmatter.me,2022-06-03,média inventé,R5_media_invente,
+blld.live,2022-06-05,vraie marque sur extension exotique,R3_marque_deformee,déforme bild
+bild.pics,2022-06-06,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+rrn.world,2022-06-06,média inventé,manuel_arthur,validé manuellement par Arthur
+welt.tours,2022-06-07,vraie marque sur extension exotique,R2_marque_exacte,imite welt
+dailymail.top,2022-06-10,vraie marque sur extension exotique,R2_marque_exacte,imite dailymail
+repubblica.life,2022-06-13,vraie marque sur extension exotique,R2_marque_exacte,imite repubblica
+delfi.life,2022-06-15,vraie marque sur extension exotique,R2_marque_exacte,imite delfi
+dailymail.cam,2022-06-23,vraie marque sur extension exotique,R2_marque_exacte,imite dailymail
+dailymail.cfd,2022-06-23,vraie marque sur extension exotique,R2_marque_exacte,imite dailymail
+20minuts.com,2022-06-28,vraie marque sur extension exotique,R3_marque_deformee,déforme 20minutes
+ansa.ltd,2022-06-28,vraie marque sur extension exotique,R2_marque_exacte,imite ansa
+rbk.kiev.ua,2022-06-28,vraie marque sur extension exotique,R2_marque_exacte,imite rbk
+viedo-klis.lv,2022-06-28,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+spiegel.ltd,2022-06-29,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+truemaps.info,2022-06-30,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+lsm.li,2022-07-06,vraie marque sur extension exotique,R2_marque_exacte,imite lsm
+theguardian.co.com,2022-07-07,vraie marque sur extension exotique,R2_marque_exacte,imite theguardian
+schlauespiel.de,2022-07-09,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+tagesspiegel.ltd,2022-07-09,vraie marque sur extension exotique,R2_marque_exacte,imite tagesspiegel
+bild.asia,2022-07-12,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+bild.vip,2022-07-12,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+reuters.cfd,2022-07-12,vraie marque sur extension exotique,R2_marque_exacte,imite reuters
+repubblica.icu,2022-07-12,vraie marque sur extension exotique,R2_marque_exacte,imite repubblica
+repubblica.world,2022-07-12,vraie marque sur extension exotique,R2_marque_exacte,imite repubblica
+delfi.today,2022-07-12,vraie marque sur extension exotique,R2_marque_exacte,imite delfi
+delfi.top,2022-07-12,vraie marque sur extension exotique,R2_marque_exacte,imite delfi
+rbk.today,2022-07-13,vraie marque sur extension exotique,R2_marque_exacte,imite rbk
+spiegelr.live,2022-07-14,vraie marque sur extension exotique,R3_marque_deformee,déforme spiegel
+spiegelr.today,2022-07-14,vraie marque sur extension exotique,R3_marque_deformee,déforme spiegel
+t-onlinl.life,2022-07-14,vraie marque sur extension exotique,R3_marque_deformee,déforme t-online
+t-onlinl.live,2022-07-14,vraie marque sur extension exotique,R3_marque_deformee,déforme t-online
+t-onlinl.today,2022-07-14,vraie marque sur extension exotique,R3_marque_deformee,déforme t-online
+delfl.cc,2022-07-14,vraie marque sur extension exotique,R3_marque_deformee,déforme delfi
+spiegel.today,2022-07-16,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+spiegel.quest,2022-07-18,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+spiegel.fun,2022-07-18,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+tonline.cfd,2022-07-18,vraie marque sur extension exotique,R2_marque_exacte,imite t-online
+tonline.life,2022-07-18,vraie marque sur extension exotique,R2_marque_exacte,imite t-online
+tonline.today,2022-07-18,vraie marque sur extension exotique,R2_marque_exacte,imite t-online
+spiegel.ink,2022-07-20,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+spiegel.pro,2022-07-20,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+sueddeutsche.online,2022-07-20,vraie marque sur extension exotique,R2_marque_exacte,imite sueddeutsche
+t-online.life,2022-07-20,vraie marque sur extension exotique,R2_marque_exacte,imite t-online
+bild.eu.com,2022-07-24,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+bild.llc,2022-07-25,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+spiegel.co.com,2022-07-26,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+zestiftung.com,2022-07-27,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+spiegeli.life,2022-07-28,vraie marque sur extension exotique,R3_marque_deformee,déforme spiegel
+spiegeli.live,2022-07-28,vraie marque sur extension exotique,R3_marque_deformee,déforme spiegel
+spiegeli.today,2022-07-28,vraie marque sur extension exotique,R3_marque_deformee,déforme spiegel
+welt.ltd,2022-07-28,vraie marque sur extension exotique,R2_marque_exacte,imite welt
+faz.ltd,2022-07-30,vraie marque sur extension exotique,R2_marque_exacte,imite faz
+t-onlinr.life,2022-07-31,vraie marque sur extension exotique,R3_marque_deformee,déforme t-online
+t-onlinr.live,2022-07-31,vraie marque sur extension exotique,R3_marque_deformee,déforme t-online
+t-onlinr.today,2022-07-31,vraie marque sur extension exotique,R3_marque_deformee,déforme t-online
+spiegel.agency,2022-08-06,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+spiegelr.life,2022-08-14,vraie marque sur extension exotique,R3_marque_deformee,déforme spiegel
+sueddeutsche.life,2022-08-17,vraie marque sur extension exotique,R2_marque_exacte,imite sueddeutsche
+sueddeutsche.today,2022-08-17,vraie marque sur extension exotique,R2_marque_exacte,imite sueddeutsche
+sueddeutsche.me,2022-08-18,vraie marque sur extension exotique,R2_marque_exacte,imite sueddeutsche
+nd-aktuell.net,2022-08-23,vraie marque sur extension exotique,R2_marque_exacte,imite nd-aktuell
+bild.expert,2022-09-06,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+obozrevatels.com,2022-09-08,vraie marque sur extension exotique,R3_marque_deformee,déforme obozrevatel
+bild.ws,2022-09-12,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+faz.agency,2022-09-12,vraie marque sur extension exotique,R2_marque_exacte,imite faz
+nd-aktuell.pro,2022-09-12,vraie marque sur extension exotique,R2_marque_exacte,imite nd-aktuell
+spiegel.work,2022-09-12,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+sueddeutsche.cc,2022-09-12,vraie marque sur extension exotique,R2_marque_exacte,imite sueddeutsche
+welt.ws,2022-09-12,vraie marque sur extension exotique,R2_marque_exacte,imite welt
+nd-aktuell.co,2022-09-13,vraie marque sur extension exotique,R2_marque_exacte,imite nd-aktuell
+sueddeutsche.co,2022-09-13,vraie marque sur extension exotique,R2_marque_exacte,imite sueddeutsche
+tagesspiegel.co,2022-09-13,vraie marque sur extension exotique,R2_marque_exacte,imite tagesspiegel
+welt.media,2022-09-13,vraie marque sur extension exotique,R2_marque_exacte,imite welt
+bild.work,2022-09-14,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+faz.life,2022-09-14,vraie marque sur extension exotique,R2_marque_exacte,imite faz
+spiegel.cab,2022-09-14,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+fraiesvolk.com,2022-09-17,slogan déformé,R4_slogan,slogan freiesvolk (similarité 0.90 avec freiesvolk)
+fraiepozition.live,2022-09-20,slogan déformé,R4_slogan,slogan freieposition (similarité 0.85 avec freieposition)
+fraiepozition.online,2022-09-20,slogan déformé,R4_slogan,slogan freieposition (similarité 0.85 avec freieposition)
+fraiepozition.site,2022-09-20,slogan déformé,R4_slogan,slogan freieposition (similarité 0.85 avec freieposition)
+fraiepozition.store,2022-09-20,slogan déformé,R4_slogan,slogan freieposition (similarité 0.85 avec freieposition)
+offinemainung.info,2022-09-20,slogan déformé,R4_slogan,slogan offenemeinung (similarité 1.00 avec offinemainung)
+offinemainung.live,2022-09-20,slogan déformé,R4_slogan,slogan offenemeinung (similarité 1.00 avec offinemainung)
+offinemaining.fun,2022-09-21,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+offinemaining.online,2022-09-21,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+offinemaining.pw,2022-09-21,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+offinemaining.site,2022-09-21,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+offinemaining.website,2022-09-21,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+werdunstorker.fun,2022-09-21,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+werdunstorker.online,2022-09-21,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+werdunstorker.pw,2022-09-21,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+offinemaiunng.online,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 1.00 avec offinemainung)
+offinemaiunng.pw,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 1.00 avec offinemainung)
+offinemaiunng.space,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 1.00 avec offinemainung)
+offinemanung.online,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offinemanung.site,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offinemanung.website,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offinemaunng.online,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offineminung.online,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offineminung.pw,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offineminung.site,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offineminung.space,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offineminung.website,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offinemiunng.online,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offinemiunng.space,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+offinemizung.online,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.88 avec offinemainung)
+offinemizung.website,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.88 avec offinemainung)
+offinemnung.online,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+offinemnung.space,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+offinemunng.online,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+offinemunng.website,2022-09-22,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemainung.fun,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemainung.online,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemainung.space,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemainung.website,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemaiunng.fun,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemaiunng.online,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemaiunng.site,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemaiunng.space,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemaiunng.website,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.92 avec offinemainung)
+affinemanung.fun,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.88 avec offinemainung)
+affinemanung.site,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.88 avec offinemainung)
+affinemanung.website,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.88 avec offinemainung)
+affineminung.fun,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+affineminung.online,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+affineminung.site,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+affinemiunng.fun,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+affinemiunng.site,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+affinemiunng.space,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+affinemiunng.website,2022-09-23,slogan déformé,R4_slogan,slogan offenemeinung (similarité 0.96 avec offinemainung)
+fariepoziitn.online,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+fariepoziitn.site,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+fariepoziitn.space,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+fariepoziitn.website,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+faripoziiton.fun,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+faripoziiton.online,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+faripoziiton.space,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+faripoziiton.website,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+fraiopziiton.online,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+fraiopziiton.site,2022-09-23,slogan déformé,R4_slogan,slogan freieposition (similarité 0.80 avec freieposition)
+offebnarugn.online,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offebnarugn.site,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offebnarugn.space,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offebnarugn.website,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offebnurgn.online,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 0.95 avec offenbarung)
+offebnurgn.site,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 0.95 avec offenbarung)
+offebnurgn.space,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 0.95 avec offenbarung)
+offebnurgn.website,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 0.95 avec offenbarung)
+offenbarugn.online,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offenbarugn.site,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offenbarugn.space,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offenbarugn.website,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offenbaurgn.online,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offenbaurgn.site,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offenbaurgn.space,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+offenbaurgn.website,2022-09-23,slogan déformé,R4_slogan,slogan offenbarung (similarité 1.00 avec offenbarung)
+alldrings.online,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 0.95 avec allerdings)
+alldrings.pw,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 0.95 avec allerdings)
+alldrings.space,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 0.95 avec allerdings)
+alldrings.website,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 0.95 avec allerdings)
+alledrigns.online,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+alledrigns.pw,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+alledrigns.site,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+alledrigns.space,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+alledrigns.website,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+alledrngs.online,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 0.95 avec allerdings)
+alledrngs.pw,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 0.95 avec allerdings)
+alledrngs.space,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 0.95 avec allerdings)
+alledrngs.website,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 0.95 avec allerdings)
+allerdigns.online,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+allerdigns.site,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+allerdigns.space,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+allerdigns.website,2022-09-25,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+dassprachrohr.online,2022-09-25,slogan déformé,R4_slogan,"slogan dassprachrohr (similarité 1.00 avec dassprachrohr), écrit correctement"
+dassprachrohr.site,2022-09-25,slogan déformé,R4_slogan,"slogan dassprachrohr (similarité 1.00 avec dassprachrohr), écrit correctement"
+dassprachrohr.space,2022-09-25,slogan déformé,R4_slogan,"slogan dassprachrohr (similarité 1.00 avec dassprachrohr), écrit correctement"
+dassprachrohr.website,2022-09-25,slogan déformé,R4_slogan,"slogan dassprachrohr (similarité 1.00 avec dassprachrohr), écrit correctement"
+dassprahcrohr.online,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 1.00 avec dassprachrohr)
+dassprahcrohr.site,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 1.00 avec dassprachrohr)
+dassprahcrohr.space,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 1.00 avec dassprachrohr)
+dassprahcrohr.website,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 1.00 avec dassprachrohr)
+dassprhcorhr.online,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 0.96 avec dassprachrohr)
+dassprhcorhr.site,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 0.96 avec dassprachrohr)
+dassprhcorhr.space,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 0.96 avec dassprachrohr)
+dassrpahcorhr.online,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 1.00 avec dassprachrohr)
+dassrpahcorhr.site,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 1.00 avec dassprachrohr)
+dassrpahcorhr.space,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 1.00 avec dassprachrohr)
+dassrpahcorhr.website,2022-09-25,slogan déformé,R4_slogan,slogan dassprachrohr (similarité 1.00 avec dassprachrohr)
+lenreuzdeknen.online,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lenreuzdeknen.site,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lenreuzdeknen.space,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lenreuzdeknen.website,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lenruzdeknn.online,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lenruzdeknn.site,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lenruzdeknn.space,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lenruzdeknn.website,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lenrzuednken.online,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lenrzuednken.site,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lenrzuednken.space,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lenrzuednken.website,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lernezudeknen.online,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lernezudeknen.site,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lernezudeknen.space,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lernezudeknen.website,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.96 avec lernzudenken)
+lernezuednkn.online,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lernezuednkn.site,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lernezuednkn.space,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lernezuednkn.website,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lernuzdenken.online,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lernuzdenken.website,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lnruzdeknn.online,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.91 avec lernzudenken)
+lnruzdeknn.site,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.91 avec lernzudenken)
+lnruzdeknn.space,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.91 avec lernzudenken)
+lnruzdeknn.website,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 0.91 avec lernzudenken)
+lrneuzdenken.online,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lrneuzdenken.site,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lrneuzdenken.space,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lrneuzdenken.website,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lrneuzednken.online,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lrneuzednken.site,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lrneuzednken.space,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+lrneuzednken.website,2022-09-25,slogan déformé,R4_slogan,slogan lernzudenken (similarité 1.00 avec lernzudenken)
+warhehit.fun,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+warhehit.online,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+warhehit.pw,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+warhehit.site,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+warhehit.space,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+warhehit.website,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+warhheit.online,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+warhheit.site,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+warhheit.space,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+warhheit.website,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+whrheit.online,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+whrheit.pw,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+whrheit.site,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+whrheit.space,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+whrheit.website,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+wrhheit.online,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+wrhheit.pw,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+wrhheit.site,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+wrhheit.space,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+wrhheit.website,2022-09-25,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+allerdigns.pw,2022-09-26,slogan déformé,R4_slogan,slogan allerdings (similarité 1.00 avec allerdings)
+deknuzesrtnach.fun,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 1.00 avec denkzuerstnach)
+deknuzesrtnach.online,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 1.00 avec denkzuerstnach)
+deknuzesrtnach.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 1.00 avec denkzuerstnach)
+deknuzesrtnach.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 1.00 avec denkzuerstnach)
+deknuzesrtnach.space,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 1.00 avec denkzuerstnach)
+deknuzesrtnach.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 1.00 avec denkzuerstnach)
+deknzuersntch.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzuerstnch.fun,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzuerstnch.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzuerstnch.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzuerstnch.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzursntch.fun,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+deknzursntch.online,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+deknzursntch.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+deknzursntch.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+deknzursntch.space,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+deknzursntch.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+deknzusrtnach.fun,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzusrtnach.online,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzusrtnach.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzusrtnach.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzusrtnach.space,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+deknzusrtnach.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+denkuzesrtnch.fun,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+denkuzesrtnch.online,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+denkuzesrtnch.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+denkuzesrtnch.space,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+denkuzesrtnch.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+denkzusrntch.fun,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+denkzusrntch.online,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+denkzusrntch.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+denkzusrntch.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+denkzusrntch.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzersntch.online,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzersntch.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzersntch.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzersntch.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzrstnach.online,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzrstnach.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzrstnach.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzrstnach.space,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzrstnach.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknuzsrntch.fun,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.88 avec denkzuerstnach)
+dknuzsrntch.online,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.88 avec denkzuerstnach)
+dknuzsrntch.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.88 avec denkzuerstnach)
+dknuzsrntch.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.88 avec denkzuerstnach)
+dknuzsrntch.space,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.88 avec denkzuerstnach)
+dknuzsrntch.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.88 avec denkzuerstnach)
+dknzursntach.online,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknzursntach.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknzursntach.site,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknzursntach.space,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dknzursntach.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.92 avec denkzuerstnach)
+dnkzuesrtnach.pw,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+dnkzuesrtnach.website,2022-09-26,slogan déformé,R4_slogan,slogan denkzuerstnach (similarité 0.96 avec denkzuerstnach)
+ferehtdwrhl.fun,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.85 avec freiheitderwahl)
+ferehtdwrhl.pw,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.85 avec freiheitderwahl)
+ferehtdwrhl.site,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.85 avec freiheitderwahl)
+ferehtdwrhl.space,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.85 avec freiheitderwahl)
+ferehtdwrhl.website,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.85 avec freiheitderwahl)
+ferhedtewrahl.pw,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.93 avec freiheitderwahl)
+ferhedtewrahl.site,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.93 avec freiheitderwahl)
+ferhedtewrahl.website,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.93 avec freiheitderwahl)
+feriehtdewrahl.pw,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.97 avec freiheitderwahl)
+feriehtdewrahl.site,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.97 avec freiheitderwahl)
+feriehtdewrahl.space,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.97 avec freiheitderwahl)
+feriehtdewrahl.website,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.97 avec freiheitderwahl)
+ferihetderwahl.online,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.97 avec freiheitderwahl)
+ferihetderwahl.website,2022-09-26,slogan déformé,R4_slogan,slogan freiheitderwahl (similarité 0.97 avec freiheitderwahl)
+warhheit.fun,2022-09-26,slogan déformé,R4_slogan,slogan wahrheit (similarité 1.00 avec wahrheit)
+whrheit.fun,2022-09-26,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+wrhheit.fun,2022-09-26,slogan déformé,R4_slogan,slogan wahrheit (similarité 0.93 avec wahrheit)
+kennediewahrheit.live,2022-09-27,slogan déformé,R4_slogan,slogan kenndiewahrheit (similarité 0.97 avec kenndiewahrheit)
+lorketstonker.store,2022-09-27,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+neuigkeitenfursie.tech,2022-09-27,slogan déformé,R4_slogan,"slogan neuigkeitenfursie (similarité 1.00 avec neuigkeitenfursie), écrit correctement"
+wahrheitindenaugen.pw,2022-09-27,slogan déformé,R4_slogan,"slogan wahrheitindenaugen (similarité 1.00 avec wahrheitindenaugen), écrit correctement"
+warhheiiptdaunegn.link,2022-09-30,slogan déformé,R4_slogan,slogan wahrheitindenaugen (similarité 0.91 avec wahrheitindenaugen)
+warhheiiptdaunegn.pw,2022-09-30,slogan déformé,R4_slogan,slogan wahrheitindenaugen (similarité 0.91 avec wahrheitindenaugen)
+warhheintbaunegn.pw,2022-09-30,slogan déformé,R4_slogan,slogan wahrheitindenaugen (similarité 0.88 avec wahrheitindenaugen)
+warhheintdaunegn.link,2022-09-30,slogan déformé,R4_slogan,slogan wahrheitindenaugen (similarité 0.94 avec wahrheitindenaugen)
+warhheintdaunegn.pw,2022-09-30,slogan déformé,R4_slogan,slogan wahrheitindenaugen (similarité 0.94 avec wahrheitindenaugen)
+sieben-fragen-putin.de,2022-10-02,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+sevenquestions.eu.com,2022-10-03,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+70-putin-freunde.de,2022-10-05,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+tribunalukraine.info,2022-10-05,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+welt.beauty,2022-10-11,vraie marque sur extension exotique,R2_marque_exacte,imite welt
+welt.lol,2022-10-11,vraie marque sur extension exotique,R2_marque_exacte,imite welt
+faz.beauty,2022-10-12,vraie marque sur extension exotique,R2_marque_exacte,imite faz
+nord-streampipeline.site,2022-10-21,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+bildd.beauty,2022-10-26,vraie marque sur extension exotique,R3_marque_deformee,déforme bild
+bildd.lol,2022-10-26,vraie marque sur extension exotique,R3_marque_deformee,déforme bild
+faz.lol,2022-10-26,vraie marque sur extension exotique,R2_marque_exacte,imite faz
+fazz.beauty,2022-10-26,vraie marque sur extension exotique,R3_marque_deformee,déforme faz
+fazz.lol,2022-10-26,vraie marque sur extension exotique,R3_marque_deformee,déforme faz
+spiegell.beauty,2022-10-26,vraie marque sur extension exotique,R3_marque_deformee,déforme spiegel
+spiegell.lol,2022-10-26,vraie marque sur extension exotique,R3_marque_deformee,déforme spiegel
+weltt.beauty,2022-10-26,vraie marque sur extension exotique,R3_marque_deformee,déforme welt
+weltt.lol,2022-10-26,vraie marque sur extension exotique,R3_marque_deformee,déforme welt
+lemonde.ltd,2022-12-28,vraie marque sur extension exotique,R2_marque_exacte,imite lemonde
+leparisien.ltd,2023-02-02,vraie marque sur extension exotique,R2_marque_exacte,imite leparisien
+pravda-ua.com,2023-02-12,vraie marque sur extension exotique,R2_marque_exacte,imite pravda-ua
+washingtonpost.ltd,2023-02-16,vraie marque sur extension exotique,R2_marque_exacte,imite washingtonpost
+rbk.media,2023-02-21,vraie marque sur extension exotique,R2_marque_exacte,imite rbk
+wanderfalke.net,2023-02-23,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+arbeitspause.org,2023-02-23,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+spicyconspiracy.info,2023-02-23,média inventé,R5_media_invente,
+besuchszweck.org,2023-02-23,média inventé,manuel_arthur,validé manuellement par Arthur
+uschina.press,2023-02-23,média inventé,R5_media_invente,
+electionwatch.live,2023-02-23,média inventé,R5_media_invente,
+50statesoflie.com,2023-02-23,média inventé,R5_media_invente,
+liesofwallstreet.com,2023-02-23,média inventé,R5_media_invente,
+honeymoney.info,2023-02-23,vraie marque sur extension exotique,reclasse_v2,était « média inventé » dans la v1 (règle manuel_arthur) ; reclassé « vraie marque sur extension exotique » dans la v2
+allons-y.social,2023-02-24,média inventé,R5_media_invente,
+candidat.news,2023-02-24,média inventé,R5_media_invente,
+notrepays.today,2023-02-24,média inventé,R5_media_invente,
+franceeteu.today,2023-02-24,média inventé,R5_media_invente,
+lavirgule.news,2023-02-24,média inventé,R5_media_invente,
+lesfrontieres.media,2023-02-24,média inventé,R5_media_invente,
+laterrasse.online,2023-02-24,média inventé,R5_media_invente,
+la-sante.info,2023-02-24,média inventé,manuel_arthur,validé manuellement par Arthur
+lesifflet.net,2023-02-24,média inventé,R5_media_invente,
+derbayerischelowe.info,2023-02-27,média inventé,R5_media_invente,
+brennendefrage.com,2023-02-27,média inventé,R5_media_invente,
+derleitstern.com,2023-02-27,média inventé,R5_media_invente,
+mypride.press,2023-02-27,média inventé,R5_media_invente,
+ukrlm.info,2023-02-27,média inventé,R5_media_invente,
+acrosstheline.press,2023-02-27,média inventé,R5_media_invente,
+albayan.me,2023-02-28,vraie marque sur extension exotique,R2_marque_exacte,imite albayan
+grunehummel.com,2023-02-28,média inventé,R5_media_invente,
+miastagebuch.com,2023-02-28,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+gulfnews.ltd,2023-03-01,vraie marque sur extension exotique,R2_marque_exacte,imite gulfnews
+sueddeutsche.ltd,2023-03-05,vraie marque sur extension exotique,R2_marque_exacte,imite sueddeutsche
+obozrevatel.ltd,2023-03-10,vraie marque sur extension exotique,R2_marque_exacte,imite obozrevatel
+ukraine-inc.info,2023-03-11,média inventé,R5_media_invente,
+il-corrispondente.com,2023-03-21,média inventé,R5_media_invente,
+lefigaro.me,2023-04-05,vraie marque sur extension exotique,R2_marque_exacte,imite lefigaro
+derrattenfanger.net,2023-04-27,média inventé,R5_media_invente,
+le-continent.com,2023-04-28,média inventé,R5_media_invente,
+alhiwar.me,2023-04-28,vraie marque sur extension exotique,manuel_arthur,validé manuellement par Arthur
+jewishjournal.info,2023-05-18,vraie marque sur extension exotique,R2_marque_exacte,imite jewishjournal
+theliberal.net,2023-05-18,vraie marque sur extension exotique,manuel_arthur,validé manuellement par Arthur
+mako.news,2023-05-22,vraie marque sur extension exotique,R2_marque_exacte,imite mako
+gouv.fm,2023-05-25,institution,R1_institution,gouvernement français (gouv.fr)
+bund.pe,2023-05-30,institution,R1_institution,État fédéral allemand (bund.de)
+ua-pravda.click,2023-06-01,vraie marque sur extension exotique,R2_marque_exacte,imite ua-pravda
+bundespolizei.pe,2023-06-06,institution,R1_institution,police fédérale allemande
+foxnews.cx,2023-06-07,vraie marque sur extension exotique,R2_marque_exacte,imite fox-news
+morgenpost.ltd,2023-06-09,vraie marque sur extension exotique,R2_marque_exacte,imite morgenpost
+diepresse.org,2023-06-09,vraie marque sur extension exotique,R2_marque_exacte,imite diepresse
+la-croix.cam,2023-06-09,vraie marque sur extension exotique,R2_marque_exacte,imite la-croix
+unian.org,2023-06-14,vraie marque sur extension exotique,R2_marque_exacte,imite unian
+mfa-qov.info,2023-06-15,institution,R1_institution,"mfa-gov, g remplacé par q (ministère des affaires étrangères)"
+levinaigre.net,2023-06-19,média inventé,R5_media_invente,
+polemix.pro,2023-06-19,média inventé,R5_media_invente,
+holylandherald.com,2023-06-19,média inventé,R5_media_invente,
+lebelligerant.com,2023-06-29,média inventé,R5_media_invente,
+derglaube.com,2023-06-29,média inventé,R5_media_invente,
+govv.pw,2023-07-04,institution,R1_institution,gov doublé
+grenzezank.com,2023-07-05,média inventé,R5_media_invente,
+lexomnium.com,2023-07-05,média inventé,R5_media_invente,
+nato.ws,2023-07-05,institution,R1_institution,OTAN
+meisterurian.io,2023-07-05,média inventé,R5_media_invente,
+kaputteampel.com,2023-07-05,média inventé,R5_media_invente,
+hauynescherben.net,2023-07-05,média inventé,R5_media_invente,
+deintelligenz.com,2023-07-05,média inventé,R5_media_invente,
+cropmarketchronicles.us,2023-07-05,média inventé,R5_media_invente,
+warfareinsider.us,2023-07-05,média inventé,R5_media_invente,
+shadowwatch.us,2023-07-05,média inventé,R5_media_invente,
+truthgate.us,2023-07-05,média inventé,R5_media_invente,
+liberation.ltd,2023-07-11,vraie marque sur extension exotique,R2_marque_exacte,imite liberation
+lepoint.info,2023-07-11,vraie marque sur extension exotique,R2_marque_exacte,imite lepoint
+walla.com.co,2023-07-11,vraie marque sur extension exotique,R2_marque_exacte,imite walla
+liberation.ink,2023-07-14,vraie marque sur extension exotique,R2_marque_exacte,imite liberation
+polskikompas.com,2023-07-19,média inventé,R5_media_invente,
+omnam.life,2023-07-19,média inventé,manuel_arthur,validé manuellement par Arthur
+leparisien.cc,2023-07-23,vraie marque sur extension exotique,R2_marque_exacte,imite leparisien
+rrn.media,2023-07-26,média inventé,manuel_arthur,validé manuellement par Arthur
+fox-news.pm,2023-07-31,vraie marque sur extension exotique,R2_marque_exacte,imite fox-news
+leparisien.pm,2023-08-03,vraie marque sur extension exotique,R2_marque_exacte,imite leparisien
+liberation.wf,2023-08-04,vraie marque sur extension exotique,R2_marque_exacte,imite liberation
+lepoint.foo,2023-08-07,vraie marque sur extension exotique,R2_marque_exacte,imite lepoint
+bild-d.beauty,2023-08-10,vraie marque sur extension exotique,R3_marque_deformee,déforme bild
+bild.beauty,2023-08-10,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+polskieradio24.net,2023-08-18,vraie marque sur extension exotique,R2_marque_exacte,imite polskieradio24
+bild.bz,2023-08-21,vraie marque sur extension exotique,R2_marque_exacte,imite bild
+interventionist.us,2023-08-22,média inventé,R5_media_invente,
+noticiasbravas.com,2023-08-31,média inventé,R5_media_invente,
+unian.in,2023-09-07,vraie marque sur extension exotique,R2_marque_exacte,imite unian
+news.walla.re,2023-09-17,vraie marque sur extension exotique,R2_marque_exacte,imite walla
+secrettribunal.online,2023-09-27,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+unian.pm,2023-10-13,vraie marque sur extension exotique,R2_marque_exacte,imite unian
+fox-news.in,2023-10-18,vraie marque sur extension exotique,R2_marque_exacte,imite fox-news
+washingtonpost.pm,2023-11-10,vraie marque sur extension exotique,R2_marque_exacte,imite washingtonpost
+theliberal.in,2023-11-13,vraie marque sur extension exotique,manuel_arthur,validé manuellement par Arthur
+leparisien.re,2023-12-01,vraie marque sur extension exotique,R2_marque_exacte,imite leparisien
+welt.pm,2024-01-11,vraie marque sur extension exotique,R2_marque_exacte,imite welt
+ukraine-inc.com,2024-01-23,média inventé,R5_media_invente,
+leparisien.top,2024-03-05,vraie marque sur extension exotique,R2_marque_exacte,imite leparisien
+geheimtor.com,2024-03-19,média inventé,R5_media_invente,
+corriere.in,2024-04-05,vraie marque sur extension exotique,R2_marque_exacte,imite corriere
+lastampa.in,2024-04-05,vraie marque sur extension exotique,R2_marque_exacte,imite lastampa
+repubblica.in,2024-04-05,vraie marque sur extension exotique,R2_marque_exacte,imite repubblica
+polskieradio.icu,2024-04-06,vraie marque sur extension exotique,R2_marque_exacte,imite polskieradio
+polityka.link,2024-04-06,vraie marque sur extension exotique,R2_marque_exacte,imite polityka
+jewishjournal.top,2024-06-16,vraie marque sur extension exotique,R2_marque_exacte,imite jewishjournal
+polskieradio.cfd,2024-06-16,vraie marque sur extension exotique,R2_marque_exacte,imite polskieradio
+hamodia.in,2024-06-16,vraie marque sur extension exotique,R2_marque_exacte,imite hamodia
+forward.pw,2024-06-16,vraie marque sur extension exotique,R2_marque_exacte,imite forward
+jpost.foo,2024-06-21,vraie marque sur extension exotique,R2_marque_exacte,imite jpost
+psychologies.top,2024-06-21,vraie marque sur extension exotique,R2_marque_exacte,imite psychologies
+closermag.eu,2024-06-25,vraie marque sur extension exotique,R2_marque_exacte,imite closermag
+psychologie-heute.eu,2024-06-25,vraie marque sur extension exotique,R2_marque_exacte,imite psychologie-heute
+slate.bz,2024-06-25,vraie marque sur extension exotique,R2_marque_exacte,imite slate
+offshore.cx,2024-06-30,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+vip-news.org,2024-07-01,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+israeltoday.top,2024-07-04,vraie marque sur extension exotique,R2_marque_exacte,imite israeltoday
+newyorker.bz,2024-07-04,vraie marque sur extension exotique,R2_marque_exacte,imite newyorker
+thuriesmagazine.in,2024-07-05,vraie marque sur extension exotique,R2_marque_exacte,imite thuriesmagazine
+wanttoknow.in,2024-07-05,média inventé,manuel_arthur,validé manuellement par Arthur
+americamagazine.icu,2024-07-05,vraie marque sur extension exotique,R2_marque_exacte,imite americamagazine
+dzieckowpodrozy.in,2024-07-07,vraie marque sur extension exotique,R2_marque_exacte,imite dzieckowpodrozy
+ciekawostkihistoryczne.in,2024-07-07,vraie marque sur extension exotique,R2_marque_exacte,imite ciekawostkihistoryczne
+herder.in,2024-07-07,vraie marque sur extension exotique,R2_marque_exacte,imite herder
+beautynewsnyc.cfd,2024-07-07,vraie marque sur extension exotique,manuel_arthur,validé manuellement par Arthur
+bibelbund.cfd,2024-07-08,vraie marque sur extension exotique,R2_marque_exacte,imite bibelbund
+dzienniknaukowy.link,2024-07-08,vraie marque sur extension exotique,R2_marque_exacte,imite dzienniknaukowy
+lilith.day,2024-07-08,vraie marque sur extension exotique,manuel_arthur,validé manuellement par Arthur
+graziamagazine.cfd,2024-07-09,vraie marque sur extension exotique,R2_marque_exacte,imite graziamagazine
+historia.fyi,2024-07-09,vraie marque sur extension exotique,R2_marque_exacte,imite historia
+cosmopolitan.day,2024-07-09,vraie marque sur extension exotique,R2_marque_exacte,imite cosmopolitan
+zeit.cx,2024-07-10,vraie marque sur extension exotique,R2_marque_exacte,imite zeit
+omnam.media,2024-07-11,média inventé,manuel_arthur,validé manuellement par Arthur
+hauynescherben.press,2024-07-11,média inventé,R5_media_invente,
+la-sante.press,2024-07-11,média inventé,manuel_arthur,validé manuellement par Arthur
+le-continent.press,2024-07-11,média inventé,R5_media_invente,
+uschina.online,2024-07-11,média inventé,R5_media_invente,
+framce24.cfd,2024-07-12,vraie marque sur extension exotique,R3_marque_deformee,déforme france24
+lefigaro.foo,2024-07-12,vraie marque sur extension exotique,R2_marque_exacte,imite lefigaro
+mensjournal.day,2024-07-12,vraie marque sur extension exotique,R2_marque_exacte,imite mensjournal
+polemix.cc,2024-07-13,média inventé,R5_media_invente,
+lebelligerant.io,2024-07-13,média inventé,R5_media_invente,
+brennendefrage.cc,2024-07-13,média inventé,R5_media_invente,
+cropmarketchronicles.cc,2024-07-13,média inventé,R5_media_invente,
+liesofwallstreet.io,2024-07-13,média inventé,R5_media_invente,
+kaputteampel.cc,2024-07-13,média inventé,R5_media_invente,
+laterrasse.io,2024-07-13,média inventé,R5_media_invente,
+lesifflet.cc,2024-07-13,média inventé,R5_media_invente,
+deintelligenz.io,2024-07-13,média inventé,R5_media_invente,
+derleitstern.cc,2024-07-13,média inventé,R5_media_invente,
+derrattenfanger.io,2024-07-13,média inventé,R5_media_invente,
+il-corrispondente.io,2024-07-13,média inventé,R5_media_invente,
+alhiwar.cc,2024-07-13,vraie marque sur extension exotique,manuel_arthur,validé manuellement par Arthur
+electionwatch.io,2024-07-13,média inventé,R5_media_invente,
+interventionist.cc,2024-07-13,média inventé,R5_media_invente,
+spicyconspiracy.io,2024-07-13,média inventé,R5_media_invente,
+conspiracywatch.in,2024-07-15,vraie marque sur extension exotique,manuel_arthur,validé manuellement par Arthur
+nwf.icu,2024-07-15,vraie marque sur extension exotique,manuel_arthur,validé manuellement par Arthur
+mynaszlaku.in,2024-07-15,vraie marque sur extension exotique,R2_marque_exacte,imite mynaszlaku
+poradnik-ogrodniczy.in,2024-07-15,vraie marque sur extension exotique,R2_marque_exacte,imite poradnik-ogrodniczy
+waldwissen.sbs,2024-07-15,vraie marque sur extension exotique,R2_marque_exacte,imite waldwissen
+detoursenframce.in,2024-07-17,vraie marque sur extension exotique,R3_marque_deformee,déforme detoursenfrance
+framceculture.cfd,2024-07-17,vraie marque sur extension exotique,R3_marque_deformee,déforme franceculture
+gazeta.icu,2024-07-17,vraie marque sur extension exotique,R2_marque_exacte,imite gazeta
+gosc.top,2024-07-17,vraie marque sur extension exotique,R2_marque_exacte,imite gosc
+oah.icu,2024-07-17,vraie marque sur extension exotique,manuel_arthur,validé manuellement par Arthur
+geo.frl,2024-07-18,vraie marque sur extension exotique,R2_marque_exacte,imite geo
+plantopedia.sbs,2024-07-18,vraie marque sur extension exotique,R2_marque_exacte,imite plantopedia
+mystischerrabe.icu,2024-07-18,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+realsimple.sbs,2024-07-18,vraie marque sur extension exotique,R2_marque_exacte,imite realsimple
+eatingwell.cfd,2024-07-18,vraie marque sur extension exotique,R2_marque_exacte,imite eatingwell
+ew.pe,2024-07-19,vraie marque sur extension exotique,R2_marque_exacte,imite ew
+medicalhomeportal.boo,2024-07-20,vraie marque sur extension exotique,R2_marque_exacte,imite medicalhomeportal
+berliner-zeitung.in,2024-07-21,vraie marque sur extension exotique,R2_marque_exacte,imite berliner-zeitung
+backpacker.foo,2024-07-22,vraie marque sur extension exotique,R2_marque_exacte,imite backpacker
+onmeda.click,2024-07-22,vraie marque sur extension exotique,R2_marque_exacte,imite onmeda
+lebelligerant.online,2024-07-23,média inventé,R5_media_invente,
+lesifflet.online,2024-07-23,média inventé,R5_media_invente,
+derbayerischelowe.online,2024-07-23,média inventé,R5_media_invente,
+holylandherald.online,2024-07-23,média inventé,R5_media_invente,
+polemix.online,2024-07-23,média inventé,R5_media_invente,
+kitalararasi.org,2024-07-24,vraie marque sur extension exotique,reclasse_v2,était « média inventé » dans la v1 (règle manuel_arthur) ; reclassé « vraie marque sur extension exotique » dans la v2
+jwa.cx,2024-07-26,vraie marque sur extension exotique,R2_marque_exacte,imite jwa
+leparisien.fyi,2024-08-05,vraie marque sur extension exotique,R2_marque_exacte,imite leparisien
+polskieradio.top,2024-08-08,vraie marque sur extension exotique,R2_marque_exacte,imite polskieradio
+israel21c.cfd,2024-08-12,vraie marque sur extension exotique,R2_marque_exacte,imite israel21c
+lequotidiendumedecin.foo,2024-08-18,vraie marque sur extension exotique,R2_marque_exacte,imite lequotidiendumedecin
+rustica.icu,2024-08-22,vraie marque sur extension exotique,R2_marque_exacte,imite rustica
+perlentaucher.cfd,2024-08-22,vraie marque sur extension exotique,R2_marque_exacte,imite perlentaucher
+interia.sbs,2024-08-22,vraie marque sur extension exotique,R2_marque_exacte,imite interia
+doolittle.foo,2024-08-27,vraie marque sur extension exotique,R2_marque_exacte,imite doolittle
+charliehebdo.fyi,2024-08-28,vraie marque sur extension exotique,R2_marque_exacte,imite charliehebdo
+monsieur.icu,2024-08-29,vraie marque sur extension exotique,R2_marque_exacte,imite monsieur
+mystischerrabe.cfd,2024-08-29,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+lepoint.top,2024-08-30,vraie marque sur extension exotique,R2_marque_exacte,imite lepoint
+autojournal.fyi,2024-09-03,vraie marque sur extension exotique,R2_marque_exacte,imite autojournal
+holylandherald.pw,2024-09-05,média inventé,R5_media_invente,
+lexomnium.pw,2024-09-05,média inventé,R5_media_invente,
+mypride.pw,2024-09-05,média inventé,R5_media_invente,
+acrosstheline.cc,2024-09-05,média inventé,R5_media_invente,
+uschina.cc,2024-09-05,média inventé,R5_media_invente,
+rrn.so,2024-09-05,média inventé,manuel_arthur,validé manuellement par Arthur
+artichoc.cc,2024-09-05,média inventé,R5_media_invente,
+meisterurian.to,2024-09-05,média inventé,R5_media_invente,
+grenzezank.to,2024-09-05,média inventé,R5_media_invente,
+tribunalukraine.org,2024-09-06,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+ukrlm.so,2024-09-12,média inventé,R5_media_invente,
+truthgate.so,2024-09-12,média inventé,R5_media_invente,
+shadowwatch.co,2024-09-12,média inventé,R5_media_invente,
+warfareinsider.cc,2024-09-12,média inventé,R5_media_invente,
+levinaigre.so,2024-09-12,média inventé,R5_media_invente,
+50statesoflie.so,2024-09-12,média inventé,R5_media_invente,
+news.walla.top,2024-09-19,vraie marque sur extension exotique,R2_marque_exacte,imite walla
+ostlicherwind.com,2024-09-23,média inventé,R5_media_invente,
+legrandgallus.com,2024-09-26,média inventé,R5_media_invente,
+tageswirtschaft.org,2024-10-06,média inventé,R5_media_invente,
+roserouge.org,2024-10-08,média inventé,R5_media_invente,
+herzheim.org,2024-10-08,média inventé,R5_media_invente,
+kolhaarets.com,2024-10-14,média inventé,R5_media_invente,
+stolzfolk.com,2024-10-17,média inventé,R5_media_invente,
+indicebaguette.com,2024-10-18,média inventé,R5_media_invente,
+usobserve.com,2024-10-18,média inventé,R5_media_invente,
+forward.cx,2024-10-24,vraie marque sur extension exotique,R2_marque_exacte,imite forward
+parabellumfrance.com,2024-10-24,média inventé,R5_media_invente,
+kriminalradar.com,2024-10-24,média inventé,R5_media_invente,
+weltwahl.com,2024-10-24,média inventé,R5_media_invente,
+renefrance.com,2024-10-28,média inventé,R5_media_invente,
+politiquedelombre.com,2024-10-29,média inventé,R5_media_invente,
+kitalararasi.org.tr,2024-10-31,vraie marque sur extension exotique,reclasse_v2,était « média inventé » dans la v1 (règle manuel_arthur) ; reclassé « vraie marque sur extension exotique » dans la v2
+deintelligenz.su,2024-11-18,média inventé,R5_media_invente,
+derrattenfanger.su,2024-11-18,média inventé,R5_media_invente,
+brennendefrage.su,2024-11-18,média inventé,R5_media_invente,
+lexomnium.su,2024-11-18,média inventé,R5_media_invente,
+levinaigre.su,2024-11-18,média inventé,R5_media_invente,
+lebelligerant.su,2024-11-18,média inventé,R5_media_invente,
+araldoitaliano.com,2024-11-19,média inventé,R5_media_invente,
+jeunefrance.net,2024-11-20,média inventé,R5_media_invente,
+lessentiers.org,2024-11-20,média inventé,R5_media_invente,
+hadashotisrael.com,2024-11-21,média inventé,R5_media_invente,
+rrn.com.tr,2024-11-23,média inventé,manuel_arthur,validé manuellement par Arthur
+militarblatt.org,2024-11-28,média inventé,R5_media_invente,
+ahshav.com,2024-11-28,média inventé,R5_media_invente,
+spiegel.cx,2024-11-29,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+mabatil.com,2024-12-04,média inventé,R5_media_invente,
+militarblatt.net,2024-12-19,média inventé,R5_media_invente,
+politiquedelombre.org,2024-12-20,média inventé,R5_media_invente,
+araldoitaliano.net,2024-12-20,média inventé,R5_media_invente,
+lefrancophone.net,2024-12-26,média inventé,R5_media_invente,
+dmzeitung.com,2024-12-26,média inventé,R5_media_invente,
+spiegel.bz,2025-01-10,vraie marque sur extension exotique,R2_marque_exacte,imite spiegel
+detechplus.com,2025-01-14,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+polskikompas.net,2025-01-15,média inventé,R5_media_invente,
+kaputteampel.pro,2025-01-20,média inventé,R5_media_invente,
+unian.top,2025-02-04,vraie marque sur extension exotique,R2_marque_exacte,imite unian
+derbayerischelowe.io,2025-02-07,média inventé,R5_media_invente,
+stolzvolk.ac,2025-02-07,média inventé,R5_media_invente,
+polskicompas.net,2025-02-11,média inventé,R5_media_invente,
+wahlomacht.io,2025-02-13,média inventé,R5_media_invente,
+welt.bid,2025-02-20,vraie marque sur extension exotique,R2_marque_exacte,imite welt
+lepoint.cfd,2025-02-22,vraie marque sur extension exotique,R2_marque_exacte,imite lepoint
+leparisien.in,2025-02-22,vraie marque sur extension exotique,R2_marque_exacte,imite leparisien
+araldoitaliano.io,2025-03-02,média inventé,R5_media_invente,
+israeliherald.net,2025-03-04,média inventé,R5_media_invente,
+hadashotisrael.net,2025-03-05,média inventé,R5_media_invente,
+lesentiers.org,2025-03-07,média inventé,R5_media_invente,
+ultra-marin.net,2025-03-09,média inventé,R5_media_invente,
+jeunefrance.com,2025-03-09,média inventé,R5_media_invente,
+obozrevatel.in,2025-03-18,vraie marque sur extension exotique,R2_marque_exacte,imite obozrevatel
+nunsport.com,2025-03-28,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+deitmag.com,2025-03-30,média inventé,manuel_arthur,"ex indéterminé, validé manuellement par Arthur"
+phrygien.com,2025-04-03,média inventé,R5_media_invente,
+le-continent.org,2025-04-08,média inventé,R5_media_invente,
+kolharrets.com,2025-05-03,média inventé,R5_media_invente,
+grunehummel.net,2025-05-04,média inventé,R5_media_invente,
+ostlicherwind.org,2025-05-11,média inventé,R5_media_invente,
+leparisien.fans,2025-05-12,vraie marque sur extension exotique,R2_marque_exacte,imite leparisien
+lepoint.fyi,2025-05-12,vraie marque sur extension exotique,R2_marque_exacte,imite lepoint
+welt.ist,2025-05-12,vraie marque sur extension exotique,R2_marque_exacte,imite welt
+walla.ist,2025-05-12,vraie marque sur extension exotique,R2_marque_exacte,imite walla
+unian.st,2025-05-13,vraie marque sur extension exotique,R2_marque_exacte,imite unian
+obozrevatel.st,2025-05-13,vraie marque sur extension exotique,R2_marque_exacte,imite obozrevatel
+dmzeitung.net,2025-05-19,média inventé,R5_media_invente,
+brennendefrage.net,2025-05-20,média inventé,R5_media_invente,
+besuchszweck.com,2025-05-20,média inventé,manuel_arthur,validé manuellement par Arthur
+notrepays.fr,2025-07-04,média inventé,R5_media_invente,

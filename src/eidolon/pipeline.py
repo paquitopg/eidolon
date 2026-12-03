@@ -121,7 +121,7 @@ def ressources_manquantes(racine: Path = config.RACINE) -> list[str]:
 def contexte_par_defaut() -> dict:
     """Ce que les indices reçoivent, chargé une fois par passage : l'heure du calcul et leurs ressources.
 
-    - « ressources » : commune + presse (B02), noms de lieux et lexique de cppap_lib ;
+    - « ressources » : commune + presse (B02), noms de lieux, lexique de presse v1 et stoplist des lieux v1 (A04) ;
     - « b01 » : références de l'indice de nom (B01), avec les institutions (A05) et les médias étrangers (A06) ;
     - « corpus » : titres des médias de référence des 7 derniers jours (A08), pour le contenu (B04) ;
     - « fenetre » : ajoutée par analyser() (tous les candidats du passage, pour les groupes de B03).
@@ -131,7 +131,9 @@ def contexte_par_defaut() -> dict:
     from eidolon.reference.charger import corpus_rss
     ici = Path(__file__).resolve().parent / "reference"
     calcule_le = maintenant_utc()
-    return {"calcule_le": calcule_le, "ressources": load_resources(), "corpus": corpus_rss(calcule_le),
+    ressources = load_resources(lexicon=str(ici / "lexique_presse_v1.csv"),        # A04 (Arthur, Chiara)
+                                geo_stoplist=str(ici / "stoplist_lieux_v1.csv"))
+    return {"calcule_le": calcule_le, "ressources": ressources, "corpus": corpus_rss(calcule_le),
             "b01": nom.construire_contexte(config.RACINE, csv_complementaires={
                 "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"}),
             "avertissements": ressources_manquantes()}
