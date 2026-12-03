@@ -1,0 +1,35 @@
+# S8 : second axe d'investigation (médias potentiellement inventés, diffusion suspecte). Doc : docs/second_axe.md.
+# Lecture : src/eidolon/score/second_axe.py. EXPÉRIMENTAL, désactivé par défaut (EIDOLON_S8=1 pour l'activer).
+# Distinct de l'indice d'usurpation (B06) : S8 n'écrit ni indice_usurpation, ni alerte, ni contributions.
+# Paramètres heuristiques posés a priori (2026-12-03), non réglés sur des données. Ce n'est pas une probabilité.
+
+version = "s8-0.1.0"
+actif = false
+
+# Familles d'indices lues (jamais B01 nom ni B05 visuel : ils appartiennent à l'indice d'usurpation).
+# Clé = famille, valeur = nom de l'indice dans les Evidence. « propagation » (D02) n'existe pas encore : toujours inconnu.
+[familles]
+b02 = "commune_presse"
+infra = "infra"
+contenu = "contenu"
+d02 = "propagation"
+
+#   note S8 = 100 × [ 1 − Π (1 − β_f · valeur_f) ]
+[beta]
+b02 = 0.5
+infra = 0.5
+contenu = 0.8
+d02 = 0.8
+
+# Valeur maximale atteignable (borne haute quand une famille est inconnue). B03 v0.2.0 : 0,3 ou 0,6.
+[valeur_max]
+b02 = 1.0
+infra = 0.6
+contenu = 1.0
+d02 = 1.0
+
+# Dossier à approfondir : au moins `familles_min` familles > 0 ET note ≥ seuil.
+# Seuil ANCRÉ : la note du cas « B02 0,75 + B03 0,6 » = 100 × [1 − (1 − 0,375)(1 − 0,3)] = 56,25.
+[decision]
+familles_min = 2
+seuil = 56.25
