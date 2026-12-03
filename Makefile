@@ -37,7 +37,7 @@ donnees:
 # Étapes : environnement, données (dictionnaires compris), front, une journée de pipeline, contrôle final (docs/deploiement-onyxia.md).
 .PHONY: onyxia verifier
 onyxia:
-	@test -x $(PY) || $(MAKE) --no-print-directory installer
+	@$(PY) -c "import eidolon, fastapi" 2>/dev/null || $(MAKE) --no-print-directory installer  # aussi si une installation a été interrompue
 	$(MAKE) --no-print-directory donnees
 	$(MAKE) --no-print-directory app/web/dist/index.html
 	$(MAKE) --no-print-directory pipeline
