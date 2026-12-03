@@ -62,13 +62,18 @@ def journal(msg: str) -> None:
         f.write(ligne + "\n")
 
 
+class Abandon(Exception):
+    """La Wayback Machine n'a pas répondu (panne, refus de débit) : on ne sait PAS si la page existe.
+    Le domaine n'est pas marqué terminé : la prochaine collecte le retente."""
+
+
 def obtenir(url: str, binaire: bool = False, avec_url: bool = False):
-    """Une page de la Wayback Machine, ou None (ou (None, None) avec avec_url).
+    """Une page de la Wayback Machine, ou None si elle n'existe pas (ou (None, None) avec avec_url).
 
     - 429 « trop de requêtes » : on attend le délai demandé (Retry-After, 60 s au plus par défaut), 4 essais :
       c'est le seul cas où insister est utile, et le seul qui protège d'un blocage ;
-    - erreur de la page elle-même (5xx, délai dépassé, connexion coupée) : 2 essais courts, puis on passe ;
-    - 403 / 404 : on passe tout de suite.
+    - erreur de la page elle-même (5xx, délai dépassé, connexion coupée) : 2 essais courts, puis Abandon ;
+    - 403 / 404 / 410 : None tout de suite (la page n'existe pas : c'est une réponse, pas un échec).
     """
     rien = (None, None) if avec_url else None
     essais_page, essais_debit = 0, 0
@@ -92,8 +97,9 @@ def obtenir(url: str, binaire: bool = False, avec_url: bool = False):
                 essais_debit += 1
                 if essais_debit > 4:
                     journal(f"  abandon après 4 refus de débit ({url[:80]})")
-                    return rien
-                attente = min(int(e.headers.get("Retry-After") or 60), 300)
+                    raise Abandon(url)
+                ra = e.headers.get("Retry-After") or ""
+                attente = min(int(ra) if ra.isdigit() else 60, 300)  # Retry-After peut aussi être une date
                 journal(f"  429 : attente {attente} s ({url[:80]})")
                 time.sleep(attente)
                 continue
@@ -103,7 +109,7 @@ def obtenir(url: str, binaire: bool = False, avec_url: bool = False):
         essais_page += 1
         if essais_page >= 2:
             journal(f"  abandon ({raison}) : {url[:80]}")
-            return rien
+            raise Abandon(url)
         journal(f"  {raison} : nouvel essai dans 10 s ({url[:80]})")
         time.sleep(10)
 
@@ -228,11 +234,32 @@ def lignes_jsonl(motif: str) -> list[dict]:
     return out
 
 
+def _ligne_sure(x: dict) -> bool:
+    """Une ligne cdx dont le résultat est sûr. Les lignes écrites depuis la gestion des abandons portent
+    complet = True. Les plus anciennes ne distinguaient pas « rien d'archivé » de « Wayback en panne » : sans
+    capture, ou avec une page retenue absente du disque, elles sont reprises."""
+    if x.get("choix") != "v2":
+        return False  # règle de choix antérieure à « première + plus riche »
+    if x.get("complet"):
+        return True
+    return x["nb_captures"] > 0 and all((SORTIE / "pages" / x["domaine"] / f"{t}.html.gz").exists()
+                                        for t in x["retenues"])
+
+
 def deja_faits() -> set[str]:
-    """Domaines terminés. Les faux sites traités avant la règle « première + plus riche » (sans le champ
-    choix = v2) sont repris : seules les pages manquantes sont téléchargées."""
-    lignes = lignes_jsonl("cdx*.jsonl")
-    return {x["domaine"] for x in lignes if x.get("choix") == "v2"}
+    """Domaines terminés : au moins une ligne cdx sûre. Les autres sont repris ; les pages déjà sur le disque
+    ne sont pas retéléchargées."""
+    return {x["domaine"] for x in lignes_jsonl("cdx*.jsonl") if _ligne_sure(x)}
+
+
+def lignes_cdx() -> list[dict]:
+    """Une ligne cdx par domaine : la plus sûre (complète d'abord, puis celle qui a le plus de pages)."""
+    par = {}
+    for x in lignes_jsonl("cdx*.jsonl"):
+        cle = (_ligne_sure(x), bool(x.get("complet")), len(x.get("retenues") or []))
+        if x["domaine"] not in par or cle >= par[x["domaine"]][0]:
+            par[x["domaine"]] = (cle, x)
+    return [x for _, x in par.values()]
 
 
 def deja_indexees() -> set[tuple[str, str]]:
@@ -293,12 +320,17 @@ def collecter(partie: int = 0, parties: int = 1) -> None:
                 ts = captures(c["domaine"])
                 retenues = choisir(c, ts)
         except Exception as exc:  # noqa: BLE001 — un domaine fautif ne doit jamais arrêter la collecte
-            journal(f"  domaine sauté ({type(exc).__name__}) : {c['domaine']}")
-            continue
+            journal(f"  domaine sauté, à retenter ({type(exc).__name__}) : {c['domaine']}")
+            continue  # aucune ligne cdx : la prochaine collecte le reprend
+        complet = True
         for t in retenues:
             fichier = SORTIE / "pages" / c["domaine"] / f"{t}.html.gz"
             if not fichier.exists():
-                brut = obtenir(f"https://web.archive.org/web/{t}id_/http://{c['domaine']}/", binaire=True)
+                try:
+                    brut = obtenir(f"https://web.archive.org/web/{t}id_/http://{c['domaine']}/", binaire=True)
+                except Abandon:
+                    complet = False
+                    continue
                 if brut is None:
                     continue
                 fichier.parent.mkdir(parents=True, exist_ok=True)
@@ -311,7 +343,8 @@ def collecter(partie: int = 0, parties: int = 1) -> None:
                                    ensure_ascii=False) + "\n")
         with open(SORTIE / f"cdx{SUFFIXE}.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({**c, "nb_captures": len(ts), "premiere": ts[0][0] if ts else None,
-                                "derniere": ts[-1][0] if ts else None, "retenues": retenues, "choix": "v2"}) + "\n")
+                                "derniere": ts[-1][0] if ts else None, "retenues": retenues, "choix": "v2",
+                                "complet": complet}) + "\n")
         if k % 25 == 0:
             journal(f"{k}/{len(tout)} domaines traités")
     journal("TERMINÉ")
@@ -352,7 +385,7 @@ def reextraire() -> None:
 
 
 def bilan() -> None:
-    cdx, pages = lignes_jsonl("cdx*.jsonl"), lignes_jsonl("index*.jsonl")
+    cdx, pages = lignes_cdx(), lignes_jsonl("index*.jsonl")
     print(f"\n{len(cdx)} domaines interrogés, {len(pages)} pages archivées récupérées")
     for g in ("faux_rrn", "faux_copycop", "vrai_cppap", "botte_signalee"):
         dg = [x for x in cdx if x["groupe"] == g]
