@@ -1,0 +1,192 @@
+"""T04 : démo hors ligne reproductible. Mode d'emploi : docs/demo.md.
+
+    python -I scripts/demo.py preparer   # la veille, avec le réseau : calcule l'instantané dans data/demo/
+    python -I scripts/demo.py lancer     # le jour J, sans réseau : sert cet instantané dans l'interface
+
+`preparer` fige tout ce qui change d'un passage à l'autre : l'heure de calcul, le corpus RSS (copié),
+l'extrait de certstream (les N premières minutes d'une heure archivée) et la lecture des sites pour
+l'indice de contenu (titres servis aux seuls candidats fictifs). Deux préparations avec les mêmes
+entrées donnent les mêmes sorties une fois décompressées.
+
+Rien n'est lu ni écrit dans data/out/ : la démo a ses sorties (data/demo/out/) et ses revues
+(data/demo/revues.jsonl, vidées à chaque lancement).
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[1]
+DATA = RACINE / "data"
+DEMO = DATA / "demo"
+PY = sys.executable
+FIXTURES = RACINE / "tests" / "fixtures" / "demo"
+DIST = RACINE / "app" / "web" / "dist" / "index.html"
+
+JOUR, HEURE, MINUTES, CALCULE_LE, PORT = "2026-12-01", "2026-12-02/12", 10, "2026-12-02T13:00:00Z", 8000
+TITRES_REPRIS = 8  # titres du corpus copiés sur chaque site fictif, en plus de ses titres inventés
+
+
+class Arret(Exception):
+    """Une condition manquante : message clair, code de sortie 1."""
+
+
+# ------------------------------------------------------------------ préparer (la veille)
+def extraire_certstream(source: Path, cible: Path, minutes: int) -> int:
+    """Garde les lignes reçues pendant les `minutes` premières minutes de l'heure. Renvoie leur nombre."""
+    limite, n = None, 0
+    cible.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(source, "rt", encoding="utf-8") as f, \
+            gzip.GzipFile(cible, "wb", mtime=0) as brut:
+        for ligne in f:
+            recu = json.loads(ligne)["recu"]
+            limite = limite or (recu // 3600 * 3600 + minutes * 60)
+            if recu < limite:
+                brut.write(ligne.encode("utf-8"))
+                n += 1
+    return n
+
+
+def copier_rss(source: Path, cible: Path, calcule_le: str, jours: int = 7) -> int:
+    """Copie figée des fichiers du corpus RSS dans la fenêtre de l'indice de contenu."""
+    shutil.rmtree(cible, ignore_errors=True)
+    cible.mkdir(parents=True)
+    fin = datetime.fromisoformat(calcule_le)
+    copies = 0
+    for k in range(jours + 1):
+        f = source / f"{(fin - timedelta(days=k)).date().isoformat()}.jsonl.gz"
+        if f.exists():
+            shutil.copyfile(f, cible / f.name)
+            copies += 1
+    return copies
+
+
+def sites_par_defaut(corpus: list[dict], fictifs: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Sites fictifs : titres inventés des fixtures plus des titres du corpus recopiés à l'identique.
+    Choix déterministe (titres triés) ; jamais versionné, car il contient des titres de presse."""
+    titres = sorted({a["titre"] for a in corpus if len(a["titre"]) >= 40})
+    k = max(len(fictifs), 1)
+    return {d: titres[i::k][:TITRES_REPRIS] + inventes for i, (d, inventes) in enumerate(sorted(fictifs.items()))}
+
+
+def verifier_encodeur() -> None:
+    """Le modèle de l'indice de contenu doit se charger sans réseau, sinon chaque candidat retenu
+    échouerait un par un (relance domaine par domaine de la chaîne)."""
+    code = ("from eidolon.indices.contenu import encoder_e5; "
+            "assert encoder_e5(['essai']).shape[0] == 1")
+    r = subprocess.run([PY, "-c", code], env={**os.environ, "HF_HUB_OFFLINE": "1"}, capture_output=True, text=True)
+    if r.returncode:
+        cause = (r.stderr.strip().splitlines() or [""])[-1]
+        raise Arret("le modèle de l'indice de contenu ne se charge pas hors ligne. Installer `pip install -e \".[contenu]\"`,"
+                    f" puis le télécharger une fois avec le réseau (voir src/eidolon/indices/README.md). {cause}")
+
+
+def preparer(a) -> dict:
+    afnic = DATA / "afnic" / "quotidien" / f"{a.jour.replace('-', '')}_CREA_fr.txt"
+    heure = DATA / "certstream" / f"{a.heure}.jsonl.gz"
+    for f, commande in ((afnic, "make donnees"), (heure, f"make donnees CERTSTREAM={a.heure}"),
+                        (DATA / "rss", "le corpus RSS (préfixe privé du S3, voir docs/demo.md)")):
+        if not f.exists():
+            raise Arret(f"{f.relative_to(RACINE)} absent : lancer {commande}")
+    verifier_encodeur()
+
+    sortie = DEMO / "out"
+    shutil.rmtree(sortie, ignore_errors=True)  # une préparation précédente ne laisse aucun jour en trop
+    # L'extrait garde le chemin AAAA-MM-JJ/HH.jsonl.gz : les références brutes restent celles de l'archive.
+    extrait = DEMO / "certstream" / a.heure.split("/")[0] / heure.name
+    shutil.rmtree(DEMO / "certstream", ignore_errors=True)
+    lignes = extraire_certstream(heure, extrait, a.minutes)
+    nb_rss = copier_rss(DATA / "rss", DEMO / "rss", a.calcule_le)
+
+    sites = DEMO / "sites.json"
+    if not sites.exists():
+        from eidolon.reference.charger import corpus_rss
+        inventes = json.loads((FIXTURES / "sites_fictifs.json").read_text(encoding="utf-8"))
+        sites.write_text(json.dumps(sites_par_defaut(corpus_rss(a.calcule_le, dossier=DEMO / "rss"), inventes),
+                                    ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"{sites.relative_to(RACINE)} écrit (titres du corpus recopiés) : le modifier puis relancer pour des reformulations")
+
+    commande = [PY, "-m", "eidolon.pipeline", "--afnic", str(afnic), "--certstream", str(extrait),
+                "--sortie", str(sortie), "--calcule-le", a.calcule_le, "--corpus-rss", str(DEMO / "rss"),
+                "--fictifs", str(FIXTURES / "candidats_fictifs.jsonl"), "--sites", str(sites)]
+    debut = datetime.now(timezone.utc)
+    env = {**os.environ, "HF_HUB_OFFLINE": "1", "EIDOLON_SORTIES": str(sortie)}
+    if subprocess.run(commande, env=env, cwd=RACINE).returncode:
+        raise Arret("la chaîne a échoué (message ci-dessus)")
+    alertes = [json.loads(l) for f in sorted((sortie / "alerts").glob("*.jsonl.gz"))
+               for l in gzip.open(f, "rt", encoding="utf-8")]
+    manifeste = {
+        "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=RACINE, capture_output=True, text=True).stdout.strip(),
+        "jour_afnic": a.jour, "heure_certstream": a.heure, "minutes_extraites": a.minutes,
+        "lignes_certstream": lignes, "fichiers_rss": nb_rss, "calcule_le": a.calcule_le,
+        "alertes": len(alertes), "alertes_levees": sum(x["alerte"] for x in alertes),
+        "alertes_fictives": sum(x["provenance"]["nature"] == "fictif" for x in alertes),
+        "prepare_le": debut.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "duree_s": round((datetime.now(timezone.utc) - debut).total_seconds()),
+    }
+    (DEMO / "manifeste.json").write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(manifeste, ensure_ascii=False, indent=1))
+    return manifeste
+
+
+# ------------------------------------------------------------------ lancer (le jour J)
+def controler(port: int, host: str) -> None:
+    if not any((DEMO / "out" / "alerts").glob("*.jsonl.gz")):
+        raise Arret("aucune alerte de démo dans data/demo/out/alerts/ : lancer d'abord make demo-preparer (avec le réseau)")
+    if not DIST.exists():
+        raise Arret("front non construit (app/web/dist/index.html absent) : le construire avec le réseau,"
+                    " par make demo-preparer ou make app")
+    try:
+        import fastapi, uvicorn  # noqa: F401
+    except ImportError:
+        raise Arret("fastapi ou uvicorn absent de .venv : pip install -e \".[app]\" (avec le réseau)") from None
+    with socket.socket() as s:
+        try:
+            s.bind((host, port))
+        except OSError:
+            raise Arret(f"port {port} déjà pris : arrêter l'autre serveur ou choisir un autre port (make demo PORT=8001)") from None
+
+
+def lancer(a) -> None:
+    controler(a.port, a.host)
+    revues = DEMO / "revues.jsonl"
+    revues.write_text("", encoding="utf-8")  # chaque démo part de zéro décision
+    env = {**os.environ, "EIDOLON_SORTIES": str(DEMO / "out"), "EIDOLON_DONNEES": "sorties",
+           "EIDOLON_REVUES": str(revues), "HF_HUB_OFFLINE": "1"}
+    print(f"Démo sur http://{a.host}:{a.port} (Ctrl-C pour arrêter)")
+    os.chdir(RACINE)
+    os.execvpe(PY, [PY, "-m", "uvicorn", "app.api.main:app", "--host", a.host, "--port", str(a.port)], env)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="scripts/demo.py", description=__doc__.split("\n")[0])
+    sous = ap.add_subparsers(dest="commande", required=True)
+    p = sous.add_parser("preparer", help="calcule l'instantané de démo dans data/demo/ (la veille, avec le réseau)")
+    p.add_argument("--jour", default=JOUR, help=f"journée Afnic (défaut : {JOUR})")
+    p.add_argument("--heure", default=HEURE, help=f"heure certstream AAAA-MM-JJ/HH (défaut : {HEURE})")
+    p.add_argument("--minutes", type=int, default=MINUTES, help=f"minutes gardées de cette heure (défaut : {MINUTES})")
+    p.add_argument("--calcule-le", default=CALCULE_LE, help=f"heure de calcul figée (défaut : {CALCULE_LE})")
+    p.set_defaults(action=preparer)
+    l = sous.add_parser("lancer", help="sert l'instantané dans l'interface (le jour J, sans réseau)")
+    l.add_argument("--port", type=int, default=PORT)
+    l.add_argument("--host", default="127.0.0.1")
+    l.set_defaults(action=lancer)
+    a = ap.parse_args(argv)
+    try:
+        a.action(a)
+    except Arret as e:
+        print(f"Démo impossible : {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -17,6 +17,8 @@ aide:
 	@echo "make refs       reconstruit les référentiels hors ligne (scripts/run_cppap.sh)"
 	@echo "make app        construit le front et lance l'interface analyste sur http://127.0.0.1:8000"
 	@echo "                options : DONNEES=fixtures ou DONNEES=sorties (défaut : sorties si data/out/alerts/ contient un fichier)"
+	@echo "make demo-preparer  la veille, avec le réseau : calcule l'instantané de démo dans data/demo/ (docs/demo.md)"
+	@echo "make demo       le jour J, sans réseau : sert l'instantané de démo sur http://127.0.0.1:8000 (option PORT=8001)"
 
 installer:
 	$(PYTHON) -m venv .venv
@@ -60,3 +62,12 @@ app/web/dist/index.html: app/web/package.json app/web/index.html app/web/vite.co
 
 app: app/web/dist/index.html
 	$(if $(DONNEES),EIDOLON_DONNEES=$(DONNEES)) $(PY) -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
+
+# T04 : démo hors ligne (docs/demo.md). La veille, avec le réseau : instantané calculé à heure fixe dans data/demo/
+# et front construit. Le jour J : make demo ne touche ni au réseau, ni à npm, ni à data/out/.
+.PHONY: demo-preparer demo
+demo-preparer: app/web/dist/index.html
+	$(PY) -I scripts/demo.py preparer
+
+demo:
+	$(PY) -I scripts/demo.py lancer $(if $(PORT),--port $(PORT))
