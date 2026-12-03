@@ -51,6 +51,10 @@ Le banc d'essai A07b (`evaluation/rejeu.py`) ne mesure que **l'étage 1**. L'ét
 | Cas fictifs lisibles | paramètres du score par corroboration (plafond 0,7, β, seuils 75 et 0,90) | posés a priori, rien de réglé sur RRN ou CopyCop |
 | certstream 2/12 (00 h à 02 h) | audit qui motive le score par corroboration ([score.md](score.md)) | heures à exclure d'une mesure de bruit comparant V0 et la corroboration |
 | certstream 2/12 (14 h, puis 23 h dans la PR #88) | mesure de volume C04 ([c04_volume.md](../evaluation/c04_volume.md)) | mesure, pas réglage ; l'heure 20 h est réservée (jamais ouverte) |
+| RRN jusqu'au 31/08/2024, Afnic novembre 2026 | régler le partage du budget de l'analyste entre les files S7 et S8 (C03, `evaluation/c03_rappel.py`) | entraînement seulement |
+| test_rrn, test_copycop | vus une première fois le 3/12 avec le score V0 (variante « nom + commune + presse », abandonnée pour l'architecture S7/S8), puis une seconde fois avec S7/S8, part figée sur l'entraînement avant | fuite légère : deux regards au lieu d'un, à dire avec le chiffre ; plus aucun autre |
+| Botte de foin CopyCop | journées de référence pour classer RRN 2024-2025 (C03), sans rien régler | reste un jeu de test |
+| Pages archivées du lot 1 (`evaluation/annotation_etage2.py`) | régler visuel et contenu (valeurs annotées à la main) | entraînement seulement ; le lot 2 mesure |
 
 À compléter à chaque nouvelle règle ou nouveau réglage.
 
@@ -58,12 +62,11 @@ Le banc d'essai A07b (`evaluation/rejeu.py`) ne mesure que **l'étage 1**. L'ét
 
 | Partie | Faux sites | Autres domaines | Usage |
 |---|---|---|---|
-| **entrainement** | RRN 2022 | Afnic novembre 2026, échantillon certstream 2/12 12 h | régler les poids |
-| **validation** | RRN 2023 | — | choisir le seuil, comparer des versions du score |
-| **test_rrn** | RRN 2024-2025 | — | « eidolon suit-il une campagne qui évolue ? » |
+| **entrainement** | RRN jusqu'au 31/08/2024 (2022, 2023, début 2024 : 533) | journées Afnic novembre 2026 | régler les poids, validation croisée groupée par jour |
+| **test_rrn** | RRN à partir du 01/09/2024 (104) | journées de la botte CopyCop, comme référence | « eidolon suit-il une campagne qui évolue ? » |
 | **test_copycop** | CopyCop (hors domaines réenregistrés) | botte de foin des mêmes jours (2025) | « eidolon repère-t-il une campagne inconnue ? » |
 
-Peu de faux sites en entraînement (~350) : préférer une validation croisée **groupée par jour**. Biais connu : RRN 2022 est surtout fait de slogans allemands vus par l'infrastructure, CopyCop de médias génériques français vus par le vocabulaire. Un poids appris sur l'un peut mal se transposer : le dire avec le chiffre.
+Découpage C03 du 3/12 (`evaluation/c03_rappel.py`), qui remplace la colonne `partie` de la livraison. Il mesure les deux axes de l'architecture : **S7** (usurpation, `score/regles_corroboration.py`) et **S8** (média inventé, `score/second_axe.py`). À la naissance, S7 classe par `nom` et S8 par commune + presse : le seul paramètre réglé est le partage du budget de l'analyste entre les deux files. RRN 2022 seul (~350 faux sites, `nom` et commune + presse presque muets) ne suffisait pas à régler. La partie **validation** (RRN 2023) disparaît : elle passe en entraînement et la validation croisée **groupée par jour** la remplace. La coupure reste chronologique (régler sur le passé, mesurer sur la suite). L'infrastructure est exclue du réglage : elle ne s'allume que sur RRN 2022, qui a réglé B03, et vaut 0 ailleurs dans le rejeu (pas de certificats dans le fichier Afnic, pas de rafales après 2022). Biais connu : RRN 2022 est surtout fait de slogans allemands vus par l'infrastructure, CopyCop de médias génériques français vus par le vocabulaire. Un poids appris sur l'un peut mal se transposer : le dire avec le chiffre.
 
 Jeu de domaines prêt à l'emploi : `python evaluation/jeu_score.py` → `data/evaluation/jeu_score/jeu_score.csv` (une ligne par domaine : valeurs des indices, étiquette, partie).
 
