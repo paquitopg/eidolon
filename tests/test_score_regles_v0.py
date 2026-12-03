@@ -154,6 +154,22 @@ def test_evidence_sans_candidat(cfg):
         scorer([_ev("nom", "calculé", 0.5, cand="cand:autre-fictif.fr")], [_cand()], cfg)
 
 
+def test_appoint_calcule_a_zero_n_explique_sans_crash(cfg):
+    """Un indice d'appoint « calculé » à 0.0 est exclu du total (comme un absent) : scorer ne doit pas
+    planter (KeyError) en cherchant sa contribution absente, et l'explication le dit « hors du total »."""
+    a = scorer([_ev("nom", "calculé", 0.9), _ev("infra", "calculé", 0.0)], [_cand()], cfg)[0]
+    assert "infra" not in a.contributions and a.indice_usurpation == pytest.approx(90)
+    assert "infra 0.00 (indice d'appoint), hors du total" in a.explication
+
+
+def test_version_enregistree_est_celle_de_l_evidence_retenue(cfg):
+    """versions['indices'] porte la version de l'Evidence retenue pour le score, pas la dernière vue."""
+    v1 = Evidence(**{**_ev("nom", "calculé", 0.9).__dict__, "version_indice": "v1", "id_evidence": "ev:nom:v1:x"})
+    v2 = Evidence(**{**_ev("nom", "erreur").__dict__, "version_indice": "v2", "id_evidence": "ev:nom:v2:x"})
+    a = scorer([v1, v2], [_cand()], cfg)[0]
+    assert a.versions["indices"]["nom"] == "v1"  # l'Evidence calculée retenue, pas l'erreur vue en dernier
+
+
 # ---------- fixtures du contrat
 def test_une_alerte_valide_par_candidat(fx, alertes):
     assert list(alertes) == [c.id_candidat for c in fx["c"]]
