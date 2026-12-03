@@ -36,6 +36,15 @@ def test_fiche_domaine(client):
     assert c.get("/api/alertes/alert:inconnu.fr:none").status_code == 404
 
 
+def test_fiche_domaines_lies_par_l_infrastructure(client):
+    c, _ = client
+    ids = {l["domaine"]: l["id_alerte"] for l in c.get("/api/alertes?par_page=100").json()["alertes"]}
+    f = c.get(f"/api/alertes/{ids['presse-a-fictif.fr']}").json()
+    assert f["domaines_lies"] == [{"id_candidat": "cand:presse-b-fictif.fr", "domaine": "presse-b-fictif.fr",
+                                   "id_alerte": ids["presse-b-fictif.fr"]}]
+    assert c.get("/api/alertes/alert:gouv.fm:score-exemple-0").json()["domaines_lies"] == []
+
+
 def test_revue_ajoutee_au_fichier_a_part(client):
     c, chemin = client
     r = c.post("/api/alertes/alert:liberation.xyz:score-exemple-0/revue",
