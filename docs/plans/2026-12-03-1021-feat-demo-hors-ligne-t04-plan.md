@@ -7,6 +7,8 @@ product_contract_source: ce-plan-bootstrap
 execution: code
 ---
 
+> **Plan réalisé, gardé pour mémoire.** La documentation de référence est dans [docs/](../index.md) ; l'état actuel dans [etat-projet.md](../etat-projet.md).
+
 # Démo hors ligne reproductible (T04) - Plan
 
 ## Goal Capsule

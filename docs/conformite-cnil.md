@@ -28,7 +28,10 @@ Les décisions ci-dessous sont des règles de projet prudentes, non des autorisa
 | Telegram (D01/D02/D03) | Collecte réelle suspendue | CGU et conditions de licence limitent le scraping et les usages IA. Aucune collecte des 27 chaînes sans autorisation et validation du traitement ; graphe et journaux sur événements synthétiques. Pas de messages privés, abonnés, photos ni interactions. |
 | Bluesky / Jetstream (D04) | Collecte réelle suspendue jusqu'à validation | API publique ne signifie pas réutilisation illimitée. Si autorisée ultérieurement, filtre de domaines signalés, fenêtre bornée, suppression des événements hors cible et respect des suppressions ; pas de stockage du flux entier. |
 | Lecture du site suspect (B04) | Seulement les candidats signalés par un indice peu coûteux | `/feed`, `/rss` puis `/` : titres seulement (50 au plus), 1 Mo et 10 s au plus, sans JavaScript ni cookies ; adresses privées ou locales refusées, y compris après redirection ; pas de contournement d'un refus (403, mur de cookies) : « non calculé ». Les titres lus ne sont gardés que dans l'Evidence (10 paires au plus). À valider par F02. |
-| Captures / visuel (B05) | Fixtures ou sites de test autorisés | Environnement isolé, sans compte ni cookies personnels ; vérifier droits sur contenus/logos, restrictions d'accès, minimisation et diffusion ; pas de publication de captures réelles par défaut. |
+| Captures / visuel (B05) | Fixtures ou sites de test autorisés. **Écart au 3/12** : le code fusionné (PR #60) visite de vrais sites candidats ; il n'est pas encore branché dans la chaîne | Chromium sans tête avec bac à sable, contexte neuf par site, robots.txt respecté, adresses non publiques refusées, aucune capture écrite sur disque ; l'Evidence ne garde que des nombres et l'URL. Vérifier droits sur contenus/logos, restrictions d'accès, minimisation et diffusion ; pas de publication de captures réelles par défaut. **À valider par F02.** |
+| Juge LLM des logos (B05) | Désactivé sans `LLM_SANDBOX_URL` et `LLM_SANDBOX_KEY` dans `.env` | En cas de doute (similarité 0,87 à 0,95), la zone de logo et le logo de référence sont envoyés à la passerelle LLM de la sandbox, puis au fournisseur du modèle (Google Vertex AI pour Claude) : **sous-traitant et transfert**, à inscrire au registre. Images de sites publics, pas de donnée personnelle attendue ; prompts et réponses hors des journaux. **À valider par F02.** |
+| Référentiel visuel A09 (logos, favicons) | Paquet public : logos sous licence libre ; paquet restreint : images des sites officiels, sur le préfixe privé | Logos et favicons de 976 domaines CPPAP, A05 et A06 ; images des sites conservées 30 jours (`expires_at`) puis purgées ([logos.md](data/logos.md)). Dépôt du paquet restreint **à valider par F02**. |
+| Pages archivées Wayback (évaluation, C03-C05) | Évaluation seulement (`evaluation/`), jamais une entrée du produit | Pages HTML brutes de faux sites connus et de vrais médias (`data/evaluation/wayback/pages/`), texte extrait jusqu'à 20 000 caractères par page. Ce sont des textes de presse : préfixe privé seulement. **Écart au 3/12 :** `pages.jsonl` et `jeu_complet.csv` sont sur le préfixe **public** (`s3://paquitop/eidolon/evaluation/dataset/`), décision de retrait reportée (Paco). Conservation à fixer par F02. |
 | RDAP / DNS (B03, P1) | Conditionnel | Métadonnées techniques nécessaires seulement ; ne pas collecter contacts, emails, adresses ou titulaires ; respecter conditions et quotas du fournisseur. |
 
 Sources (consultées le 02/12/2026) :
@@ -54,8 +57,10 @@ Sources (consultées le 02/12/2026) :
 |---|---|---|
 | Flux domaine brut autorisé | 7 jours maximum, purge à fin du hackathon si plus tôt | Suppression, agrégats non identifiants seulement |
 | Candidats et preuves techniques autorisés | 30 jours maximum, purge à fin du hackathon sauf validation explicite de prolongation | Suppression ou agrégation réellement anonyme |
-| Texte RSS (titres, chapôs) | 7 jours glissants. **Nécessité documentée :** une reformulation paraît de quelques heures à quelques jours après l'original ; 24 h ne permettrait de voir que les reprises du jour même. Purge automatique (`scripts/archiver_rss.py`, miroir S3 avec suppression). **À valider par F02.** | Suppression des copies, résultats minimisés |
-| Capture autorisée | Durée du test, au plus 24 h sauf licence/nécessité documentée | Suppression des copies, résultats minimisés |
+| Texte RSS (titres, chapôs) | 7 jours glissants. **Nécessité documentée :** une reformulation paraît de quelques heures à quelques jours après l'original ; 24 h ne permettrait de voir que les reprises du jour même. Purge automatique (`scripts/archiver_rss.py`) ; le miroir S3 ne supprime (`--delete`) que sur le collecteur désigné (`EIDOLON_RSS_COLLECTEUR=1`), ailleurs il n'envoie que le jour courant. La démo fige une copie dans `data/demo/rss/` (`scripts/demo.py`), que rien ne purge : à effacer après le jury (D05). **À valider par F02.** | Suppression des copies, résultats minimisés |
+| Capture autorisée | Durée du test, au plus 24 h sauf licence/nécessité documentée. B05 n'écrit aucune capture sur disque | Suppression des copies, résultats minimisés |
+| Images des sites officiels (A09) | 30 jours (`expires_at`), purge `--stages purge` | Suppression |
+| Pages Wayback de l'évaluation | Non fixé : jusqu'à la fin des mesures C03-C05, à valider par F02 | Suppression des pages brutes, résultats agrégés seulement |
 | Événements sociaux réels | Aucune collecte dans le prototype actuel | Pas de stockage |
 | Fixtures synthétiques et référentiels non personnels licenciés | Durée du projet, révision à chaque version | Archivage versionné si droits confirmés |
 | Journaux techniques minimisés | 30 jours maximum sauf obligation documentée | Purge des logs et sauvegardes |
@@ -114,3 +119,16 @@ Le [contrat v0.5](data/contrat.md) prévoit des revues séparées ; [l'API](../a
 Souveraineté : documenter données, modèles, infrastructure, plateforme et exploitation ; privilégier règles explicables, formats ouverts et composants remplaçables. Un rejeu hors réseau et un export/réimport sont des tests proposés, non des garanties acquises. Aucun LLM requis pour le MVP. Si extension LLM, traiter les contenus externes comme données non fiables, séparer données privées et outils d'action, borner temps/coût/itérations, vérifier sources et sorties, tester les injections de prompt, exclure prompts bruts et secrets des logs. Maintenir les restrictions de collecte des sections précédentes.
 
 [Documentation F02 enrichie](https://docs.google.com/document/d/1GlsBzRXB-xpoWhWrv2pqDo_tx79c-mXxt6bA0vuL57Q/edit) ; [fiche développeurs](https://docs.google.com/document/d/17V1xUMklNV_a4cFJjnDvjZfHoa-wApI3E2zb942ey5g/edit). Les recommandations inspirées des masterclasses ne constituent ni certification ni validation juridique. Contrôles techniques, droits et réception par les responsables restent à confirmer.
+
+## 10. Écarts constatés le 3 décembre 2026 au soir
+
+Relevés en relisant `main` après les fusions du 3/12 (PR #60 à #88). Rien n'est validé tant que F02 ne l'a pas tranché.
+
+| Écart | Où | Décision attendue |
+|---|---|---|
+| Texte de presse (pages Wayback, jusqu'à 20 000 caractères) lisible en anonyme | `s3://paquitop/eidolon/evaluation/dataset/pages.jsonl` | Retrait vers `eidolon-prive/` : reporté par Paco le 3/12 |
+| `LISEZMOI.md` du même dossier : étiquette 0 = « vrai média (CPPAP) », corrigé dans `main` mais pas republié | `s3://paquitop/eidolon/evaluation/dataset/` | Republier avec le dossier |
+| B05 visite de vrais sites et peut envoyer des images à un tiers (juge LLM) | `src/eidolon/indices/visuel.py` | Validation F02 avant de brancher B05 dans la chaîne |
+| Conservation des pages Wayback non fixée | `data/evaluation/wayback/` | Durée et lieu de stockage |
+| Copie RSS de la démo jamais purgée | `data/demo/rss/` | Effacer après le jury (D05) |
+| Aucune validation F02 tracée pour : conservation RSS 7 jours, lecture du site suspect (B04), délai de 30 jours des logos, paquet restreint A09 | sections 2 et 4 | Validation écrite, à tracer dans ce document |
