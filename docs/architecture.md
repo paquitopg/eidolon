@@ -1,6 +1,6 @@
 # Architecture
 
-Deux étages : la sentinelle (cœur du projet) et le module de coordination (deuxième étage, déclenché par la sentinelle). Chaque étage produit un **score expliqué indice par indice** et des **objets STIX 2.1**.
+Deux étages : la sentinelle (cœur du projet) et le module de coordination (deuxième étage, déclenché par la sentinelle). La sentinelle produit un **score expliqué indice par indice** et des **objets STIX 2.1** ; l'étage 2 produit des **liens statistiques expliqués** entre comptes pseudonymisés, sans score ni export STIX à ce stade.
 
 **Périmètre du MVP** ([TODO.md](../TODO.md)) : la sentinelle, une file d'alertes expliquées et une revue humaine (confirmer / écarter / à approfondir / indéterminé). L'étage 2, l'export STIX et la ressemblance visuelle viennent ensuite (P1, P2). Aucun verdict automatique : une alerte est un **indice d'usurpation** soumis à un analyste.
 
@@ -12,14 +12,14 @@ Cette page décrit ce que fait le produit. Pour savoir où se trouve le code et 
 
 - **Nouveaux domaines** : journaux Certificate Transparency (temps réel + historique), et, pour le `.fr`, la liste quotidienne Afnic des domaines créés la veille (voir [donnees.md](donnees.md)).
 - **Liste de référence** des médias et institutions français : médias nationaux, presse régionale et locale, domaines `gouv.fr`, sites de tous les partis et candidats, avec leur nom, leur domaine et leur logo.
-- **Corpus de référence** : flux RSS de ces médias, archivés en continu.
+- **Corpus de référence** : flux RSS de ces médias (archiveur `scripts/archiver_rss.py` prêt ; corpus réel non vérifié, CGU flux par flux à valider par F02).
 
 ### Indices
 
 | # | Indice | Méthode | Technique DISARM associée |
 |---|---|---|---|
 | 1 | **Ressemblance du nom** | Distance d'édition, homoglyphes, changement d'extension (`.ltd`, `.pics`, `.co.com`…), ajout de lettres (`spiegelr`, `20minuts`), génération des variantes à la manière de dnstwist. Comparer des **noms entiers**, pas des sous-chaînes : une recherche naïve donne 28 fausses alertes en une heure de flux (voir [certificats.md](certificats.md)) | T0099.004 *Impersonate Existing Media Outlet*, T0099.002 *Spoof/Parody Account/Site* |
-| 2 | **Ressemblance visuelle** | Capture de l'en-tête dans un Chromium sans tête (Playwright), zones de logo repérées dans le DOM, comparées aux logos du référentiel A09 par le modèle siamois de Phishpedia ; en cas de doute, un modèle de vision juge « identique », « imitation » ou « sans rapport » ([indice-visuel.md](indice-visuel.md)). Codé, **pas encore branché dans la chaîne** | T0099.004 |
+| 2 | **Ressemblance visuelle** | Capture de l'en-tête dans un Chromium sans tête (Playwright), zones de logo repérées dans le DOM, comparées aux logos du référentiel A09 par le modèle siamois de Phishpedia ; en cas de doute, un modèle de vision juge « identique », « imitation » ou « sans rapport » ([indice-visuel.md](indice-visuel.md)). **Raccordé au pipeline** (contexte visuel) ; sans capture autorisée par F02, il reste « non calculé ». Référentiel A09 : 3 993 images distinctes livrées, couverture effectivement exploitable par B05 plus faible (logos seulement en SVG, notamment) et à chiffrer | T0099.004 |
 | 3 | **Contenu reformulé** | Titres du site suspect comparés au corpus RSS des 7 derniers jours avec la **méthode de D3lta** (copier-coller, reformulation ; traduction reportée), modèle `multilingual-e5-base`. Les médias se reprennent entre eux : seule une part de titres repris au-dessus de celle des médias légitimes est un indice ([réglage](../evaluation/b04_seuils.md)) | T0084.002 *Plagiarize Content*, T0085.003 *Develop Inauthentic News Articles* |
 | 4 | **Infrastructure** | Certificat partagé avec un autre candidat, même nom sur plusieurs extensions, création en rafale (moins d'une heure d'écart). Hébergeur et bureau d'enregistrement : non collectés (pas de RDAP ni de DNS, P1) | T0098.001 *Create Inauthentic News Sites*, T0013 *Create Inauthentic Websites* |
 
@@ -31,7 +31,7 @@ S'y ajoute un **drapeau « commune + vocabulaire de presse »** (`lejournaldemon
 2. **Passage aux indices coûteux si au moins un indice peu coûteux signale le candidat** (un OU, pas le nom seul) : contenu reformulé (B04) et ressemblance visuelle (B05). Pour les autres candidats, ces indices sont « non calculé (filtré) », jamais « absent ». Pour la liste Afnic (~4 600 domaines par jour), le passage peut être plus large.
 3. **Le score combine en parallèle tous les indices calculés**, poids renormalisés sur ceux qui comptent ([score.md](score.md)).
 
-Deux options, désactivées par défaut : la **priorisation P** donne à B04 et B05 un budget par heure, au lieu de tous les retenus ([priorisation.md](priorisation.md), `EIDOLON_PRIORISATION=1`) ; le **second axe S8** signale les médias potentiellement inventés, qui n'imitent aucun nom ([second_axe.md](second_axe.md), `EIDOLON_S8=1`).
+**S7** (corroboration, `score-c1.0.0`, `EIDOLON_SCORE=corroboration`) est implémenté à côté de V0 (méthode par défaut). Deux options implémentées, désactivées par défaut : la **priorisation P** (V1 par budgets, V2 par décisions en jeu) donne à B04 et B05 un budget par heure, au lieu de tous les retenus ([priorisation.md](priorisation.md), `EIDOLON_PRIORISATION=1`) ; le **second axe S8** signale les médias potentiellement inventés, qui n'imitent aucun nom ([second_axe.md](second_axe.md), `EIDOLON_S8=1`), et ses dossiers sont consultables dans l'interface.
 
 Pourquoi pas le nom seul comme filtre : une partie des campagnes n'imite aucun nom de média (médias inventés de RRN, slogans déformés, faux journaux locaux de CopyCop) ; elles passent par l'infrastructure, l'indice commune + presse ou le contenu. Garde-fou : un indice fréquent chez des sites légitimes ne doit pas déclencher une alerte seul. C'est le cas de l'infrastructure (~5 % d'une heure de certstream, valeur au plus 0,6, donc 60/100 sous le seuil de 90) et de commune + presse (de vrais journaux locaux portent ce type de nom).
 
@@ -52,34 +52,35 @@ Format commun des candidats, des indices et des alertes : voir [data/contrat.md]
 - Fiche par domaine : score, indices, captures, extraits de contenu reformulé mis en regard de l'original.
 - Objets STIX 2.1 (E07, `export/stix.py`) : `domain-name`, `indicator` avec `x_opencti_score`, `infrastructure` (groupes B03), relations vers les `attack-pattern` DISARM (E08). Pas d'objet `url`. Import OpenCTI non essayé.
 
-## Étage 2 : le module de coordination
+## Étage 2 : le module de coordination (Bluesky)
 
-> **Ce qui existe au 3/12 :** D02 ([graphe-coordination.md](graphe-coordination.md)) relie des **domaines signalés** qui publient les mêmes titres dans une fenêtre courte (flux RSS, similarité de B04, modèle nul par permutations, communautés). Il tourne sur des fixtures. La collecte Telegram et Bluesky décrite ci-dessous est suspendue tant que F02 ne l'a pas validée ([conformite-cnil.md](conformite-cnil.md)).
+> **État au 3/12 au soir.** Implémenté et testé **hors ligne, sur un scénario fictif** : watchlist (D04), collecteur Bluesky (D04), pseudonymisation et journal (D03), graphe de co-partage (D02), vue (E06). **Collecte réelle suspendue** tant que F02 ne l'a pas validée ([conformite-cnil.md](conformite-cnil.md)). Telegram est **hors périmètre**. Détail et limites : [propagation-bluesky.md](propagation-bluesky.md). Le D02 « éditorial » entre domaines signalés ([graphe-coordination.md](graphe-coordination.md)) reste une population distincte, sur le même moteur.
 
 ### Déclenchement
 
-Uniquement à partir d'un **domaine signalé** par l'étage 1 (ou d'une liste fournie par l'analyste). C'est à la fois un choix d'efficacité et de conformité : pas de surveillance large des réseaux sociaux.
+Uniquement à partir des **domaines signalés** par l'étage 1 : alertes S7 levées, dossiers S8, et éventuellement une liste historique autorisée fournie par l'analyste (`coordination/watchlist.py`, normalisation A07). Jamais l'ensemble des candidats certstream. Les scores S7/S8 sont lus, jamais modifiés ; **aucun raccord D02 → S8**. C'est à la fois un choix d'efficacité et de conformité : pas de surveillance large des réseaux sociaux.
 
-### Collecte
+### Collecte (D04)
 
-- **Telegram** : chaînes publiques (Telethon). Terrain de test : les 27 chaînes Portal Kombat du STIX de VIGINUM.
-- **Bluesky** : flux Jetstream filtré sur les URL des domaines signalés.
-- X et Facebook : hors périmètre (accès coûteux ou réservé aux chercheurs agréés par le DSA).
+- **Bluesky, temps réel** : Jetstream V2 (`app.bsky.feed.post`, `app.bsky.feed.repost`), filtrage local immédiat sur les URL de la watchlist, curseur, reconnexion, dédoublonnage, suppressions respectées. Pas de compte.
+- **Bluesky, historique** : `app.bsky.feed.searchPosts` par domaine, URL et période ; sans authentification sur `api.bsky.app` (vérifié le 3/12) ; résultats non exhaustifs.
+- Liens extraits des facettes, des embeds externes et des URL explicites du texte ; une simple mention n'est pas un partage ; aucun lien résolu ni visité. Publications originales, citations, republications natives et mentions distinguées ; republications et citations sans lien rattachées à l'original uniquement depuis les données locales.
+- DID pseudonymisé dès la lecture (D03, HMAC) ; aucun texte conservé ; heure déclarée et heure d'observation séparées ; conservation proposée 7 jours (à valider par F02).
+- Telegram, X et Facebook : hors périmètre.
 
 ### Indices
 
-| # | Indice | Méthode | Technique DISARM associée |
-|---|---|---|---|
-| 1 | **Co-partage synchronisé** | Deux comptes sont reliés s'ils partagent la même URL dans une fenêtre de quelques secondes (méthode CooRnet / *coordinated link sharing*) ; seuil de fenêtre estimé sur les données | T0049.003 *Bots Amplify via Automated Forwarding and Reposting*, T0119 *Cross-Posting* |
-| 2 | **Copier-coller** | D3lta sur les textes des publications | T0084.001 *Use Copypasta* |
-| 3 | **Création en rafale** | Distribution des dates de création des comptes d'un même groupe | T0090 *Create Inauthentic Accounts* |
-| 4 | **Rôle dans le graphe** | Centralité et détection de communautés : super-diffuseurs, nœuds-ponts entre plateformes | — |
+| # | Indice | État au 3/12 | Méthode | Technique DISARM associée |
+|---|---|---|---|---|
+| 1 | **Co-partage synchronisé** | Fait (fixtures) | Deux comptes reliés s'ils partagent la même URL dans une fenêtre de 10, 30, 60 ou 300 s (exploratoires, fixées a priori) ; moteur D02 : minimum 3 URL communes, modèle nul par permutations, Benjamini-Hochberg, Louvain. Republications exclues des tests | T0049.003 *Bots Amplify via Automated Forwarding and Reposting*, T0119 *Cross-Posting* |
+| 2 | **Copier-coller** | Partiel (fixtures) | Égalité exacte d'empreintes HMAC des textes, par URL commune ; similarité approchée (D3lta, D02/B04) non branchée car elle exige de conserver les textes (F02) | T0084.001 *Use Copypasta* |
+| 3 | **Création en rafale** | Non implémenté | Dates de création des comptes non collectées ; jamais déduites de la première publication | T0090 *Create Inauthentic Accounts* |
+| 4 | **Rôle dans le graphe** | Fait (fixtures) | Communautés Louvain, degré, force, intermédiarité : indicateurs descriptifs | — |
 
 ### Sorties
 
-- Graphe interactif des groupes de comptes, avec score de coordination par groupe.
-- Objets STIX : `user-account` / `channel`, relations `related-to` vers les domaines amplifiés.
-- **Identifiants pseudonymisés dans l'interface** (voir [conformite-cnil.md](conformite-cnil.md)).
+- **Implémenté** : vue E06 « Propagation Bluesky » (comptes ↔ domaines, comptes ↔ comptes avec communautés, chronologie de diffusion ; explication de chaque lien) ; instantané `data/out/propagation/graphe_bluesky.json` ; journal des collectes. **Identifiants pseudonymisés uniquement.**
+- **Futur, non construit** : score de coordination par groupe (aucun score global calibré à ce stade) ; objets STIX `user-account` / relations vers les domaines amplifiés (l'export STIX actuel ne contient ni compte ni groupe).
 
 ## Bonus (si le temps le permet)
 

@@ -44,3 +44,7 @@ export const enregistrerRevue = (id, revue) =>
   })
 
 export const lireCoordination = (signal) => appeler('api/coordination', { signal })
+export const lirePropagation = (signal) => appeler('api/propagation', { signal })
+
+// Origine des données (sorties du pipeline ou fixtures), nombre d'alertes lues et problèmes de données.
+export const lireSante = (signal) => appeler('api/sante', { signal })
