@@ -100,6 +100,47 @@ def test_candidat_sans_alerte_correspondante_ignore_sans_planter(fx):
     assert not any("inconnu.fr" == o.get("value") for o in bundle["objects"])
 
 
+def test_attack_pattern_seulement_pour_un_indice_calcule(bundle, fx):
+    """E08 (disarm.csv) : nom -> T0099.004 et T0099.002. liberation.xyz a nom=calculé (fixtures)."""
+    alertes, _, _ = fx
+    lib = next(a for a in alertes if a.id_candidat == "cand:liberation.xyz")
+    rels = [r for r in _objets(bundle, "relationship") if r["relationship_type"] == "indicates"
+            and r["source_ref"] == _id("indicator", lib.id_alerte)]
+    aps = {o["id"]: o for o in _objets(bundle, "attack-pattern")}
+    techniques = {aps[r["target_ref"]]["external_references"][0]["external_id"] for r in rels}
+    assert techniques == {"T0099.004", "T0099.002"}
+
+
+def test_aucun_attack_pattern_pour_indice_absent_ou_non_calcule(bundle, fx):
+    """revue-fictif.fr (fixtures) : nom=absent, contenu=non_calculé -> aucune technique DISARM."""
+    alertes, _, _ = fx
+    revue = next(a for a in alertes if a.id_candidat == "cand:revue-fictif.fr")
+    rels = [r for r in _objets(bundle, "relationship") if r["relationship_type"] == "indicates"
+            and r["source_ref"] == _id("indicator", revue.id_alerte)]
+    assert rels == []
+
+
+def test_attack_pattern_jamais_un_verdict(bundle):
+    for ap in _objets(bundle, "attack-pattern"):
+        assert "attack_pattern_types" not in ap and "resource_level" not in ap  # pas de qualificatif ajouté
+        assert ap["external_references"][0]["source_name"] == "disarm"
+        assert ap["external_references"][0]["external_id"].startswith("T0")
+
+
+def test_meme_technique_dedupliquee_entre_alertes(bundle):
+    """T0099.004 (nom) est cité par plusieurs alertes des fixtures : un seul objet attack-pattern."""
+    ids_t0099_004 = {o["id"] for o in _objets(bundle, "attack-pattern")
+                     if o["external_references"][0]["external_id"] == "T0099.004"}
+    assert len(ids_t0099_004) == 1
+
+
+def test_mapping_absent_pour_un_indice_donne_aucune_technique(fx):
+    """commune_presse (B02) est volontairement sans mapping dans disarm.csv (arbitrage E08)."""
+    alertes, candidats, evidence = fx
+    bundle_vide = construire_bundle(alertes, candidats, evidence, mapping_disarm={})
+    assert _objets(bundle_vide, "attack-pattern") == []
+
+
 def test_ecrire_bundle(tmp_path, bundle):
     chemin = tmp_path / "stix" / "2026-12-02.json"
     ecrire_bundle(bundle, chemin)

@@ -294,15 +294,26 @@ def main(argv=None) -> None:
     except ValueError as exc:
         ap.error(str(exc))
 
-    debut = time.time()
-    contexte = contexte_par_defaut(a.calcule_le, a.corpus_rss)
-    if a.sites:
-        contexte["lire_site"] = lecteur_fictif(json.loads(a.sites.read_text(encoding="utf-8")), fictifs)
-    resultat = executer(afnic=afnic, certstream=a.certstream, contexte=contexte, fictifs=fictifs)
-    ecrits = ecrire(resultat, a.sortie)
-    afficher_bilan(resultat, time.time() - debut)
+    from eidolon.conformite import journal
+
+    debut, t0 = journal.maintenant(), time.time()
+    sources = afnic + list(a.certstream)
+    declencheur = "python -m eidolon.pipeline " + " ".join(argv if argv is not None else __import__("sys").argv[1:])
+    try:
+        contexte = contexte_par_defaut(a.calcule_le, a.corpus_rss)
+        if a.sites:
+            contexte["lire_site"] = lecteur_fictif(json.loads(a.sites.read_text(encoding="utf-8")), fictifs)
+        resultat = executer(afnic=afnic, certstream=a.certstream, contexte=contexte, fictifs=fictifs)
+        ecrits = ecrire(resultat, a.sortie)
+    except Exception as exc:  # le passage échoué est journalisé, puis l'erreur remonte
+        journal.ecrire(journal.entree(debut, journal.maintenant(), declencheur, sources, erreur=exc, sortie=a.sortie), a.sortie)
+        raise
+    ligne = journal.entree(debut, journal.maintenant(), declencheur, sources, resultat=resultat, sortie=a.sortie)
+    chemin = journal.ecrire(ligne, a.sortie)
+    afficher_bilan(resultat, time.time() - t0)
     for f in ecrits:
         print(f"  → {f}")
+    print(f"  journal : {chemin} (passage {ligne['run_id']}, à effacer après le {ligne['expiration_utc'][:10]})")
 
 
 if __name__ == "__main__":
