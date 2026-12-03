@@ -206,7 +206,9 @@ def main() -> None:
         lecteur = csv.DictReader(f)
         colonnes = lecteur.fieldnames
         for l in lecteur:
-            if l["domaine"] in m:
+            # Un domaine présent en entraînement ET en validation/test (recréé en 2026) : la ligne hors
+            # entraînement l'emporte, sinon le contenu d'un faux site de test fuirait vers l'entraînement.
+            if l["domaine"] in m and (l["domaine"] not in jeu or jeu[l["domaine"]]["partie"] == "entrainement"):
                 jeu[l["domaine"]] = l
     lignes = []
     for d, c in sorted(m.items()):

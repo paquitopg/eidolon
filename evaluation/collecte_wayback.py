@@ -6,6 +6,7 @@ ne montrent pas : titre, texte, identifiants Google Analytics / Tag Manager part
     python evaluation/collecte_wayback.py            # reprenable : ce qui est déjà téléchargé est sauté
     python evaluation/collecte_wayback.py --partie 0/2 & python evaluation/collecte_wayback.py --partie 1/2   # en parallèle
     python evaluation/collecte_wayback.py --bilan
+    python evaluation/collecte_wayback.py --reextraire   # après une correction de l'extraction, sans réseau
 
 Cibles
 - faux sites : RRN (evaluation/rrn_categories.csv, 637) et CopyCop (PROPAGIA, 84) ; pour chacun, jusqu'à
@@ -35,6 +36,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from collections import Counter
 from html.parser import HTMLParser
 from datetime import date, timedelta
@@ -128,13 +130,21 @@ def captures(domaine: str, debut: str = "", fin: str = "") -> list[tuple[str, in
     return [(l[0], int(l[1]) if str(l[1]).isdigit() else 0) for l in lignes[1:]]
 
 
+VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+EXCLUS = {"script", "style", "noscript", "nav", "footer"}
+
+
 class Extraire(HTMLParser):
+    """Titre, description et texte visible, sans scripts, menus (nav) ni pied de page (footer).
+    Les éléments vides (img, br, hr, meta…) n'ont pas de fermeture : jamais empilés. Une fermeture referme aussi
+    les balises restées ouvertes au-dessus d'elle (<p>, <li> sans fin)."""
     def __init__(self):
         super().__init__()
         self.titre, self.texte, self.description, self._pile, self._titre_en_cours = "", [], "", [], False
 
     def handle_starttag(self, tag, attrs):
-        self._pile.append(tag)
+        if tag not in VIDES:
+            self._pile.append(tag)
         if tag == "title":
             self._titre_en_cours = True
         if tag == "meta":
@@ -145,13 +155,14 @@ class Extraire(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "title":
             self._titre_en_cours = False
-        if self._pile and self._pile[-1] == tag:
-            self._pile.pop()
+        if tag in self._pile:
+            while self._pile.pop() != tag:
+                pass
 
     def handle_data(self, data):
         if self._titre_en_cours:
             self.titre += data
-        elif not any(t in ("script", "style", "noscript", "nav", "footer") for t in self._pile[-3:]):
+        elif not EXCLUS.intersection(self._pile):
             s = data.strip()
             if len(s) > 2:
                 self.texte.append(s)
@@ -305,8 +316,39 @@ def collecter(partie: int = 0, parties: int = 1) -> None:
             journal(f"{k}/{len(tout)} domaines traités")
     journal("TERMINÉ")
     bilan()
-    import jeu_contenu  # le tableau pour régler le score, construit automatiquement à la fin
+    _jeu_contenu()
+
+
+def _jeu_contenu() -> None:
+    """Le tableau pour régler le score, construit automatiquement à la fin (marche aussi avec python -I)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import jeu_contenu
     jeu_contenu.main()
+
+
+def reextraire() -> None:
+    """Recalcule titre, texte et identifiants de toutes les pages déjà téléchargées (après une correction de
+    l'extraction), sans rien redemander à la Wayback Machine. Réécrit index*.jsonl, puis jeu_contenu."""
+    for f in sorted(SORTIE.glob("index*.jsonl")):
+        lignes, n = [], 0
+        for l in f.read_text(encoding="utf-8").split("\n"):
+            try:
+                x = json.loads(l)
+            except json.JSONDecodeError:
+                continue  # ligne vide ou incomplète
+            try:
+                html = gzip.decompress((DATA / x["fichier"]).read_bytes()).decode("utf-8", errors="replace")
+                x.update(extraire(html))
+                n += 1
+            except (OSError, EOFError, zlib.error):
+                pass  # page illisible : ancienne extraction gardée
+            lignes.append(json.dumps(x, ensure_ascii=False))
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text("\n".join(lignes) + "\n", encoding="utf-8")
+        tmp.replace(f)
+        print(f"{f.name} : {n} pages réextraites")
+    bilan()
+    _jeu_contenu()
 
 
 def bilan() -> None:
@@ -327,6 +369,8 @@ def bilan() -> None:
 if __name__ == "__main__":
     if "--bilan" in sys.argv:
         bilan()
+    elif "--reextraire" in sys.argv:
+        reextraire()
     else:
         i, n = 0, 1
         if "--partie" in sys.argv:  # ex. --partie 0/2 et --partie 1/2 : deux collectes en parallèle, sans conflit

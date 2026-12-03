@@ -18,6 +18,7 @@ from __future__ import annotations
 import csv
 import json
 import random
+from datetime import datetime, timedelta
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -67,7 +68,8 @@ def main() -> None:
                        "site_actuel": f"https://{d}/",
                        "source_jugement": "" if riche else "juge sur le site actuel",
                        "reponse_A": "", "reponse_B": "", "commentaire": ""})
-        cle.append({"numero": k, "domaine": d, "jour_apparition": cdx[d]["apres"], "a_une_page": int(bool(ps))})
+        cle.append({"numero": k, "domaine": d, "jour_apparition": (datetime.strptime(cdx[d]["apres"], "%Y%m%d").date()
+                                                                + timedelta(days=1)).isoformat(), "a_une_page": int(bool(ps))})
     SORTIE.mkdir(parents=True, exist_ok=True)
     # CSV : la ligne d'en-tête en premier (sinon les tableurs décalent les colonnes) ; utf-8-sig pour les accents
     # dans Excel. Les consignes sont dans consignes.txt et dans l'onglet « Consignes » du .xlsx.

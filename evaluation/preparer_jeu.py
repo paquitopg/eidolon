@@ -127,11 +127,15 @@ def main() -> None:
     garder = ("domaine", "etiquette", "partie", "origine", "horodatage", "moment", "vide", "url_archive", "titre_site",
               "titres", "texte", "nb_caracteres", "ids_suivi", "nom_dans_page")
     n_pages = 0
+    par_domaine = {l["domaine"]: l for l in lignes}  # partie, étiquette, origine : une seule source, jeu_complet.csv
     with open(EVAL / "jeu_contenu" / "jeu_contenu.jsonl", encoding="utf-8") as src, \
             open(SORTIE / "pages.jsonl", "w", encoding="utf-8") as out:
         for l in src:
             if l.strip():
                 x = json.loads(l)
+                if x["domaine"] in par_domaine:
+                    b = par_domaine[x["domaine"]]
+                    x.update(partie=b["partie"], origine=b["origine"], etiquette=int(b["etiquette"] or 0))
                 out.write(json.dumps({k: x[k] for k in garder if k in x}, ensure_ascii=False) + "\n")
                 n_pages += 1
     comptes = {}
