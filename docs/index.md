@@ -24,7 +24,7 @@ Détection précoce des sites qui usurpent l'identité de médias, et des résea
 - [Priorisation P](priorisation.md) et [second axe S8](second_axe.md) : options expérimentales
 - [Graphe de coordination D02](graphe-coordination.md)
 - [Parcours analyste](produit/parcours-analyste.md) et [scénario de démo en 5 minutes](produit/scenario-demo.md)
-- [Démo hors ligne et ouverture au jury](demo.md)
+- [Démo hors ligne et ouverture au jury](demo.md) · [Déploiement sur Onyxia (T05)](deploiement-onyxia.md)
 
 ## Données et référentiels
 
