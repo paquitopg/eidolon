@@ -741,3 +741,99 @@ def test_ocr_depuis_env(tmp_path, monkeypatch):
     assert isinstance(ocr, visuel.OcrMistralVertex) and "us-central1" in ocr.url
     env.write_text("VERTEX_PROJET=projet-fictif\nOPENROUTER_API_KEY=sk-or-factice\n", encoding="utf-8")
     assert isinstance(visuel.ocr_depuis_env(env), visuel.OcrOpenRouter)
+
+
+# ------------------------------------------------------------ juge en cas de doute (zone et logo de référence)
+
+class FauxJuge:
+    modele = "faux-juge"
+
+    def __init__(self, meme, raison="raison factice", erreur=None):
+        self.meme, self.raison, self.erreur, self.appels = meme, raison, erreur, []
+
+    def juger(self, zone_png, ref_png, nom):
+        self.appels.append(nom)
+        assert zone_png.startswith(b"\x89PNG") and ref_png.startswith(b"\x89PNG")
+        if self.erreur:
+            raise self.erreur
+        return {"meme": self.meme, "raison": self.raison}
+
+
+@pytest.fixture
+def dossier_banque(tmp_path):
+    for domaine, image in [("gazette-fictive.fr", GAZETTE), ("courrier-imaginaire.fr", COURRIER)]:
+        (tmp_path / domaine).mkdir()
+        image.save(tmp_path / domaine / "logo.png")
+    return tmp_path
+
+
+def evaluer_avec_juge(banque, dossier, juge, s, ocr=None):
+    capture = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None), logos=[zone(MEME_STYLE)])
+    ctx = visuel.Contexte(banque=banque, encodeur=StyleEncodeur(s), ocr=ocr, capturer=lambda h: capture,
+                          juge=juge, dossier=dossier)
+    (e,) = visuel.evaluer_lot([cand("copie-fictive.xyz")], {"calcule_le": MAINTENANT, "visuel": ctx})
+    assert e.erreurs() == [], e.erreurs()
+    return e
+
+
+@pytest.mark.parametrize("meme, statut", [(False, "absent"), (True, "calculé"), (None, "calculé")])
+def test_juge_ecarte_seulement_sur_un_non(banque, dossier_banque, meme, statut):
+    juge = FauxJuge(meme)
+    e = evaluer_avec_juge(banque, dossier_banque, juge, 0.91)
+    assert e.statut == statut and juge.appels == ["Gazette Fictive"]
+    if statut == "calculé":
+        assert e.valeur == 0.91                                  # la valeur reste la similarité siamoise
+    if meme is False:
+        assert e.details["ecartes_par_le_nom"]["gazette-fictive.fr"]["avis_juge"] == "raison factice"
+    if meme is True:
+        assert "juge" in e.details["confirmations"] and "modèle de vision" in e.explication
+
+
+@pytest.mark.parametrize("s", [0.80, 0.96])
+def test_juge_pas_appele_hors_du_doute(banque, dossier_banque, s):
+    juge = FauxJuge(False)
+    evaluer_avec_juge(banque, dossier_banque, juge, s)
+    assert juge.appels == []
+
+
+def test_juge_prioritaire_sur_l_ocr(banque, dossier_banque):
+    ocr = FauxOcr("MEMORIAL FICTIF")                          # l'OCR écarterait la paire
+    e = evaluer_avec_juge(banque, dossier_banque, FauxJuge(True), 0.91, ocr=ocr)
+    assert e.statut == "calculé" and ocr.appels == 0
+
+
+def test_une_panne_du_juge_garde_la_paire(banque, dossier_banque):
+    e = evaluer_avec_juge(banque, dossier_banque, FauxJuge(None, erreur=TimeoutError("lent")), 0.91)
+    assert e.statut == "calculé"
+    assert e.details["avis_juge"][0]["erreur"] == "TimeoutError"
+
+
+@pytest.mark.parametrize("texte, meme", [
+    ('{"reponse": "oui", "raison": "même nom"}', True),
+    ('```json\n{"reponse": "non", "raison": "autre marque"}\n```', False),
+    ('{"reponse": "incertain", "raison": "flou"}', None),
+    (None, None),                                             # limite de jetons atteinte pendant la réflexion
+    ("pas du JSON", None),
+])
+def test_reponse_du_juge_lue(texte, meme):
+    assert visuel.JugeLogo.lire_reponse(texte)["meme"] is meme
+
+
+def test_requete_du_juge_bien_formee():
+    req = visuel.JugeLogo("https://passerelle.example/", "cle-factice").requete(b"\x89PNGa", b"\x89PNGb", "Le Figaro")
+    corps = json.loads(req.data)
+    assert req.full_url == "https://passerelle.example/v1/chat/completions"
+    assert req.get_header("User-agent") == visuel.AGENT_API             # la passerelle refuse « Python-urllib »
+    assert corps["model"] == visuel.MODELE_JUGE and corps["temperature"] == 0
+    contenu = corps["messages"][0]["content"]
+    assert "Le Figaro" in contenu[0]["text"] and [c["type"] for c in contenu] == ["text", "image_url", "image_url"]
+
+
+def test_juge_depuis_env(tmp_path, monkeypatch):
+    for v in ("LLM_SANDBOX_URL", "LLM_SANDBOX_KEY"):
+        monkeypatch.delenv(v, raising=False)
+    env = tmp_path / ".env"
+    env.write_text("LLM_SANDBOX_KEY=sk-factice\n", encoding="utf-8")
+    assert visuel.juge_depuis_env(env) is None                          # pas d'adresse
+    env.write_text("LLM_SANDBOX_KEY=sk-factice\nLLM_SANDBOX_URL=https://passerelle.example\n", encoding="utf-8")
+    assert visuel.juge_depuis_env(env).url == "https://passerelle.example/v1/chat/completions"

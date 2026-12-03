@@ -52,7 +52,16 @@ OpenCV n'est plus une dépendance. pHash reste, mais seulement pour repérer les
 2. **Modèle siamois (seul signal qui fait la valeur).** Chaque zone de logo devient un vecteur de 2048 dimensions. Le modèle est un ResNetV2 BiT-M-R50x1, avec les poids de Phishpedia (entraînés sur Logo2K+, puis sur 277 marques). Le prétraitement est celui de Phishpedia : marges blanches pour rendre l'image carrée, 128×128, valeurs dans [-1, 1]. On compare ensuite chaque zone à chaque logo de référence par similarité cosinus. **Seuil : 0,87**, celui du code de Phishpedia. Plusieurs logos par domaine sont permis (variantes). D'après l'article, le modèle reconnaît aussi des logos jamais vus à l'entraînement : 87,5 % des pages sur 51 marques nouvelles.
    **Logos en négatif.** Les logos de référence sont sur fond clair. Une zone à **fond sombre** (bordure de luminance moyenne < 100 sur 255) est donc aussi comparée **en négatif**, et la meilleure des deux similarités compte. Sur lemonde.fr, le logo est blanc sur fond noir : 0,859 en positif, **0,971 en négatif**. Une zone à fond clair n'est comparée qu'en positif, ce qui limite le risque de faux positifs. Réglages : `negatif_fond_sombre` et `fond_sombre_max` dans `visuel.toml` ; `details["siamois"]["negatif"]` indique si le négatif a servi.
 
-   **Vérification du nom par l'OCR.** Le modèle compare des formes et des couleurs, il ne lit pas. Sur lefigaro.fr, le logo « LE FIGARO » est rapproché de « BLOCKCHAIN » à 0,83, parce que ce sont deux mots en capitales grasses bleu marine. Avec une clé Mistral, une correspondance **entre le seuil (0,87) et 0,95** est **lue par l'OCR**, et vérifiée :
+   **Juge en cas de doute (choix actuel, `b05-0.10.0`).** Une correspondance **entre le seuil (0,87) et 0,95**, qui n'est pas une copie exacte du fichier, est montrée à un modèle de vision avec le logo de référence qui l'a fait monter. Question posée : « l'image 1 reproduit-elle ce logo, **ou l'imite-t-elle** (même nom de marque, même si une lettre, la couleur ou le recadrage changent) ? ». On ne demande pas « est-ce le même logo ? » : une copie retouchée (« LE FIGAR0 ») doit rester signalée. Seule une autre marque dans un style proche (« BLOCKCHAIN » face à LE FIGARO) est écartée.
+   - « non » : la paire est **écartée**, avec la raison donnée par le modèle (`details["ecartes_par_le_nom"][…]["avis_juge"]`) ;
+   - « oui » : elle est gardée et confirmée (`details["confirmations"]["juge"]`, citée dans l'explication) ;
+   - « incertain », pas de réponse ou panne : elle est gardée.
+
+   La valeur reste la similarité siamoise. Le juge voit les deux images, il couvre donc aussi les logos sans texte, que l'OCR ne peut pas vérifier. Modèle : `juge.modele` dans `visuel.toml` (`claude-haiku-5-5`, par la passerelle LLM de la sandbox : `LLM_SANDBOX_URL` et `LLM_SANDBOX_KEY` dans `.env`). Coût : environ 800 jetons par paire, soit 0,0001 $. Tous les avis sont dans `details["avis_juge"]`. S'il est configuré, le juge remplace l'OCR.
+
+   Essai (3/12, 6 paires) : « oui » pour trois imitations du Figaro (« LE FIGARO » dans une autre police, « LE FIGAR0 », « LE FIGARRO ») et pour les vrais logos du Figaro (0,909, version Radio) et de L'Humanité (0,903, couleurs inversées) ; « non » pour BLOCKCHAIN et « LE PARISIEN » dans le style du Figaro. Il faut au moins 1 000 jetons de sortie : le modèle réfléchit parfois avant de répondre, et 60 ou 400 jetons ne suffisaient pas toujours.
+
+   **Vérification du nom par l'OCR (sans juge).** Le modèle compare des formes et des couleurs, il ne lit pas. Sur lefigaro.fr, le logo « LE FIGARO » est rapproché de « BLOCKCHAIN » à 0,83, parce que ce sont deux mots en capitales grasses bleu marine. Avec une clé Mistral, une correspondance **entre le seuil (0,87) et 0,95** est **lue par l'OCR**, et vérifiée :
    - **au-dessus de 0,95, pas d'OCR** : la correspondance est prise telle quelle (vrais logos essayés : 0,95 à 0,98) ;
    - si le texte lu nomme autre chose que la marque, la paire est **écartée** ;
    - s'il nomme la marque, elle est gardée et confirmée ;
@@ -161,7 +170,7 @@ Banque : paquet public A09 `logo-ref-0.2.0_20261203T101500Z` (190 logos raster, 
 
 1. **Banque de logos des médias** (A09, Rose) : branchée. Restent le paquet restreint (après validation F02), le rendu des SVG en bac à sable et les variantes anciennes des logos refaits.
 2. **Calibrage** sur des paires construites avec la banque, selon le protocole de Phishpedia : taux de bonne marque identifiée, précision, rappel. Positifs : logo contre ses variantes et ses copies retouchées. Négatifs : logos d'autres médias, surtout ceux de même style. Les domaines RRN ne servent qu'à la mesure, dans `evaluation/`.
-3. **OCR** : branché sur OpenRouter (voir « OCR Mistral » ci-dessous ; Vertex bloqué par une règle de l’organisation GCP), reste un essai réel sur des logos de presse (titres stylisés, gothique du Monde). **À valider avec F02 avant tout usage réel** : l'image des zones de logo part chez un tiers (Google, sous-traitant, à inscrire au registre).
+3. **Juge en cas de doute** : branché sur la passerelle LLM de la sandbox (Claude Haiku) et essayé (voir la méthode). Mistral OCR n'est pas proposé par la passerelle (à demander à l'équipe Skaff) et Vertex est bloqué par une règle de l'organisation GCP. **À valider avec F02 avant tout usage réel** : l'image des zones de logo et le logo de référence partent chez un tiers (passerelle de la sandbox, puis Google Vertex AI pour Claude ; sous-traitant, à inscrire au registre).
 4. **Branchement T02** : `contexte["visuel"] = visuel.construire_contexte()` et, si possible, `contexte["cibles"]` construit à partir des `cible` des Evidence de B01.
 5. **Score B06** : `visuel` « absent » compte pour 0 et ferait baisser le score des sites sans logo imité. Décider s'il passe en indice d'appoint (comme `infra`) tant que la banque est incomplète.
 
@@ -175,7 +184,7 @@ Banque : paquet public A09 `logo-ref-0.2.0_20261203T101500Z` (190 logos raster, 
 
 ```python
 from eidolon.indices import visuel
-ctx = visuel.construire_contexte()   # banque data/reference/logos/ (cache), modèle siamois, OCR selon le .env
+ctx = visuel.construire_contexte()   # banque data/reference/logos/ (cache), modèle siamois, juge ou OCR selon le .env
 evidences = visuel.evaluer_lot(candidats, {"visuel": ctx, "calcule_le": "2026-12-03T10:00:00Z"})
 ```
 

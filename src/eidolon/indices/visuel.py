@@ -19,7 +19,8 @@ marque la plus proche), sans conversion ni combinaison, si elle atteint 0,87 (se
 Seuils et réglages : visuel.toml (changer une valeur = changer la version).
 
 Le modèle ne lit pas : deux logos-mots de même style se ressemblent quoi qu'ils disent (LE FIGARO et BLOCKCHAIN :
-0,83). Avec une clé Mistral, l'OCR lit le nom écrit dans l'image d'une zone retenue entre le seuil et 0,95 ; s'il
+0,83). En cas de doute (entre le seuil et 0,95), un modèle de vision (JugeLogo, passerelle LLM de la sandbox) voit la
+zone et le logo de référence : « ce logo ou une imitation ? » ; un « non » écarte la paire. Sans juge, l'OCR lit le nom écrit dans l'image d'une zone retenue entre le seuil et 0,95 ; s'il
 nomme une autre marque, la paire est écartée (sauf copie exacte du fichier). Au-dessus de 0,95 : pas d'OCR. Le texte HTML de la page (alt, liens,
 texte de l'en-tête) n'est pas lu : un autre indice s'en charge.
 
@@ -116,6 +117,9 @@ NEGATIF_FOND_SOMBRE, FOND_SOMBRE_MAX = CFG["siamois"]["negatif_fond_sombre"], CF
 SANS_OCR_AU_DESSUS = CFG["ocr"]["sans_ocr_au_dessus"]
 RESSEMBLANCE_NOM = CFG["ocr"]["ressemblance_nom"]
 MODELE_OPENROUTER = CFG["ocr"].get("modele_openrouter", "mistralai/mistral-small-2603")
+MODELE_JUGE = CFG.get("juge", {}).get("modele", "claude-haiku-5-5")
+MAX_TOKENS_JUGE = CFG.get("juge", {}).get("max_tokens", 1000)
+AGENT_API = "eidolon-b05"        # en-tête User-Agent des appels d'API (la passerelle refuse « Python-urllib »)
 PHASH_MAX, PHASH_MAX_FAVICON = CFG["phash"]["logo_max"], CFG["phash"]["favicon_max"]
 TIMEOUT_MS, ATTENTE_RESEAU_MS = CFG["capture"]["timeout_ms"], CFG["capture"]["attente_reseau_ms"]
 REGLAGES_ZONES = {k: CFG["capture"][k] for k in ("zones_max", "largeur_max", "cote_min_px")}   # pour le JS
@@ -444,7 +448,7 @@ class OcrMistral:
 
     def entetes(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.cle}", "Content-Type": "application/json",
-                "Accept": "application/json"}
+                "Accept": "application/json", "User-Agent": AGENT_API}
 
     def requete(self, png: bytes) -> urllib.request.Request:
         corps = {"model": self.modele,
@@ -521,6 +525,53 @@ class OcrOpenRouter(OcrMistral):
         return (reponse["choices"][0]["message"].get("content") or "").strip()
 
 
+class JugeLogo:
+    """En cas de doute, un modèle de vision compare la zone du site et le logo de référence.
+
+    Passerelle LLM compatible OpenAI (celle de la sandbox : LiteLLM). La question n'est pas « même logo ? » mais
+    « ce logo ou une imitation ? » : une copie retouchée (LE FIGAR0) doit rester signalée, seule une autre marque
+    dans un style proche (BLOCKCHAIN contre LE FIGARO) est écartée. Rend {"meme": True | False | None, "raison"}.
+    """
+
+    CONSIGNE = ("Image 1 : une zone trouvée sur un site web. Image 2 : le logo officiel de « {nom} ».\n"
+                "L'image 1 reproduit-elle ce logo, ou l'imite-t-elle (même nom de marque, même si une lettre, la "
+                "couleur, le recadrage ou les proportions changent) ? Réponds « non » si l'image 1 montre un autre "
+                "nom ou une autre marque, même dans un style proche. Réponds seulement en JSON : "
+                '{{"reponse": "oui" | "non" | "incertain", "raison": "une phrase courte"}}')
+
+    def __init__(self, url: str, cle: str, modele: str | None = None, max_tokens: int | None = None,
+                 timeout: float = 60):
+        self.url = url.rstrip("/") + "/v1/chat/completions"
+        self.cle, self.modele = cle, modele or MODELE_JUGE
+        self.max_tokens, self.timeout = max_tokens or MAX_TOKENS_JUGE, timeout
+
+    def requete(self, zone_png: bytes, ref_png: bytes, nom: str) -> urllib.request.Request:
+        def image(b: bytes) -> dict:
+            return {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(b).decode()}}
+        corps = {"model": self.modele, "temperature": 0, "max_tokens": self.max_tokens,
+                 "messages": [{"role": "user", "content": [{"type": "text", "text": self.CONSIGNE.format(nom=nom)},
+                                                           image(zone_png), image(ref_png)]}]}
+        return urllib.request.Request(self.url, data=json.dumps(corps).encode(), method="POST", headers={
+            "Authorization": f"Bearer {self.cle}", "Content-Type": "application/json", "User-Agent": AGENT_API})
+
+    @staticmethod
+    def lire_reponse(texte: str | None) -> dict:
+        trouve = re.search(r"\{.*\}", texte or "", re.S)
+        try:
+            avis = json.loads(trouve.group(0)) if trouve else {}
+        except json.JSONDecodeError:
+            avis = {}
+        reponse = str(avis.get("reponse", "")).strip().lower()
+        return {"meme": True if reponse == "oui" else False if reponse == "non" else None,
+                "raison": str(avis.get("raison", ""))[:300]}
+
+    def juger(self, zone_png: bytes, ref_png: bytes, nom: str) -> dict:
+        with urllib.request.urlopen(self.requete(zone_png, ref_png, nom), timeout=self.timeout,
+                                    context=_contexte_ssl()) as r:
+            reponse = json.load(r)
+        return self.lire_reponse(reponse["choices"][0]["message"].get("content"))
+
+
 def variable_env(nom: str, fichier_env: Path = config.RACINE / ".env") -> str | None:
     """Variable d'environnement, sinon ligne NOM=… du .env (jamais versionné)."""
     if os.environ.get(nom):
@@ -536,6 +587,12 @@ def variable_env(nom: str, fichier_env: Path = config.RACINE / ".env") -> str | 
 def cle_mistral(fichier_env: Path = config.RACINE / ".env") -> str | None:
     """MISTRAL_API_KEY : variable d'environnement, sinon ligne MISTRAL_API_KEY=… du .env."""
     return variable_env("MISTRAL_API_KEY", fichier_env)
+
+
+def juge_depuis_env(fichier_env: Path = config.RACINE / ".env") -> JugeLogo | None:
+    """Juge en cas de doute si LLM_SANDBOX_URL et LLM_SANDBOX_KEY sont donnés (passerelle LLM de la sandbox)."""
+    url, cle = variable_env("LLM_SANDBOX_URL", fichier_env), variable_env("LLM_SANDBOX_KEY", fichier_env)
+    return JugeLogo(url, cle) if url and cle and url.startswith("https://") else None
 
 
 def ocr_depuis_env(fichier_env: Path = config.RACINE / ".env") -> OcrMistral | None:
@@ -844,19 +901,23 @@ class Contexte:
     encodeur: EncodeurSiamois | None = None          # sans lui : pas de signal siamois
     ocr: OcrMistral | None = None
     capturer: Callable[[str], Capture] | None = None   # remplace le navigateur (tests, captures rejouées)
+    juge: JugeLogo | None = None                     # en cas de doute : zone et logo de référence (prioritaire sur l'OCR)
+    dossier: Path | None = None                      # dossier de la banque : LogoRef.fichier y est relatif
 
     @property
     def noms(self) -> dict[str, str]:
         return {r.domaine: r.nom for r in self.banque}
 
 
-def construire_contexte(dossier: Path = LOGOS, siamois: bool = True, ocr: bool = True) -> Contexte:
-    """Banque de logos, modèle siamois si ses poids sont présents (sinon None), OCR selon le .env (ocr_depuis_env)."""
+def construire_contexte(dossier: Path = LOGOS, siamois: bool = True, ocr: bool = True, juge: bool = True) -> Contexte:
+    """Banque de logos, modèle siamois si ses poids sont présents (sinon None), juge et OCR selon le .env
+    (juge_depuis_env, ocr_depuis_env)."""
     encodeur = None
     if siamois and POIDS_SIAMOIS.exists():
         encodeur = EncodeurSiamois()
     return Contexte(banque=charger_banque(dossier, encodeur=encodeur), encodeur=encodeur,
-                    ocr=ocr_depuis_env() if ocr else None)
+                    ocr=ocr_depuis_env() if ocr else None, juge=juge_depuis_env() if juge else None,
+                    dossier=dossier)
 
 
 def fond_sombre(zone: np.ndarray) -> bool:
@@ -917,14 +978,28 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
                 lus[i], erreurs_ocr[i] = "", type(exc).__name__   # est gardée comme sans OCR (jamais tout le lot)
         return lus[i]
 
-    def contredit(i: int, domaine: str, s: float) -> bool:
-        if ctx.ocr is None or s < SEUIL_SIAMOIS:                # OCR seulement quand il change le résultat
+    avis: dict[tuple[int, str], dict] = {}       # avis du juge par (zone, logo de référence) : un appel au plus
+    juge = ctx.juge if ctx.dossier is not None else None
+
+    def juger(i: int, r: LogoRef) -> dict:
+        if (i, r.fichier) not in avis:
+            try:
+                ref = vers_rgb((ctx.dossier / r.fichier).read_bytes())
+                avis[(i, r.fichier)] = juge.juger(png(zones[i]), png(ref), r.nom)
+            except Exception as exc:             # délai, refus, réponse illisible : paire gardée (jamais tout le lot)
+                avis[(i, r.fichier)] = {"meme": None, "raison": "", "erreur": type(exc).__name__}
+        return avis[(i, r.fichier)]
+
+    def contredit(i: int, r: LogoRef, s: float) -> bool:
+        if (ctx.ocr is None and juge is None) or s < SEUIL_SIAMOIS:   # vérification seulement en cas de doute
             return False
         if s >= SANS_OCR_AU_DESSUS:                             # similarité très élevée : prise telle quelle
             return False
-        if any(hamming(hz[i], h) <= PHASH_MAX for h in hashes_ref.get(domaine, [])):
+        if any(hamming(hz[i], h) <= PHASH_MAX for h in hashes_ref.get(r.domaine, [])):
             return False                                        # copie exacte du fichier
-        return nom_correspond(noms.get(domaine, domaine), domaine, lire(i)) is False
+        if juge is not None:                                    # la zone et le logo de référence, côte à côte
+            return juger(i, r)["meme"] is False
+        return nom_correspond(noms.get(r.domaine, r.domaine), r.domaine, lire(i)) is False
 
     # images encodées : chaque zone, plus son négatif si son fond est sombre (références sur fond clair)
     images, origine = [], []                        # origine[k] = (indice de la zone, négatif ?)
@@ -941,10 +1016,11 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
                 (i, negatif), s = origine[int(k)], round(float(sim[k, j]), 3)
                 if s <= siamois.get(r.domaine, {}).get("similarite", -2):
                     break
-                if contredit(i, r.domaine, s):
+                if contredit(i, r, s):
                     if s > ecartes.get(r.domaine, {}).get("similarite", -2):
                         ecartes[r.domaine] = {"similarite": s, "zone": i, "fichier": r.fichier, "negatif": negatif,
-                                              "lu_par_ocr": lus.get(i, "")[:200]}
+                                              "lu_par_ocr": lus.get(i, "")[:200],
+                                              "avis_juge": avis.get((i, r.fichier), {}).get("raison", "")}
                     continue
                 siamois[r.domaine] = {"similarite": s, "zone": i, "fichier": r.fichier, "negatif": negatif}
                 break
@@ -969,11 +1045,16 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     for domaine, x in siamois.items():
         if x["zone"] in lus and nom_correspond(noms.get(domaine, domaine), domaine, lus[x["zone"]]):
             confirmer(domaine, "nom", {"lu": lus[x["zone"]][:200], "zone": x["zone"]}, lambda a, b: False)
+        a = avis.get((x["zone"], x["fichier"]), {})
+        if a.get("meme") is True:
+            confirmer(domaine, "juge", {"raison": a["raison"], "zone": x["zone"]}, lambda a, b: False)
 
     ecartes = dict(sorted(ecartes.items(), key=lambda kv: -kv[1]["similarite"])[:5])
     return {"siamois": siamois, "confirmations": confirmations, "zones": len(zones), "refs_comparees": len(refs),
             "ocr": ctx.ocr is not None, "ecartes_par_le_nom": ecartes,
-            "lu_par_ocr": {i: t[:200] for i, t in sorted(lus.items())}, "erreurs_ocr": erreurs_ocr}
+            "lu_par_ocr": {i: t[:200] for i, t in sorted(lus.items())}, "erreurs_ocr": erreurs_ocr,
+            "juge": juge.modele if juge is not None else None,
+            "avis_juge": [{"zone": i, "fichier": f, **a} for (i, f), a in avis.items()]}
 
 
 def _force(similarite: float) -> str:
@@ -989,6 +1070,7 @@ _CONFIRMATIONS = {
     "logo": lambda s: f"image de logo identique (distance {s['distance']}/64)",
     "favicon": lambda s: f"favicon identique (distance {s['distance']}/64)",
     "nom": lambda s: f"nom lu dans le logo par l'OCR (« {s['lu'][:60]} »)",
+    "juge": lambda s: f"même logo ou imitation selon le modèle de vision (« {s['raison'][:120]} »)",
 }
 
 
@@ -1004,7 +1086,7 @@ def evaluer_capture(candidat: Candidate, hote: str, capture: Capture, ctx: Conte
                  if len(classes) > 1 else None} if classes else {})
     details = {"zones": r["zones"], "refs_comparees": r["refs_comparees"], "ocr": r["ocr"],
                "ecartes_par_le_nom": r["ecartes_par_le_nom"], "lu_par_ocr": r["lu_par_ocr"],
-               "erreurs_ocr": r["erreurs_ocr"],
+               "erreurs_ocr": r["erreurs_ocr"], "juge": r["juge"], "avis_juge": r["avis_juge"],
                "meilleur_siamois": meilleur, "url": capture.url, "en_tete": capture.source_en_tete,
                "voiles_masques": capture.voiles_masques, "zones_ecartees": capture.zones_ecartees,
                "modele": ctx.encodeur.nom}

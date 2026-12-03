@@ -2,7 +2,7 @@
 # Lecture : src/eidolon/indices/visuel.py (charger_config). Doc : docs/indice-visuel.md.
 # Changer une valeur = changer la version : elle part dans Evidence.version_indice et Evidence.id_evidence.
 
-version = "b05-0.9.2"
+version = "b05-0.10.0"
 
 [siamois]
 # Similarité cosinus entre une zone de logo et un logo de référence (modèle siamois de Phishpedia).
@@ -23,6 +23,14 @@ ressemblance_nom = 85     # rapidfuzz ratio (0-100) entre un mot lu et un mot du
 # Par OpenRouter (OPENROUTER_API_KEY) : un modèle de vision recopie le texte du logo (pas Mistral OCR, que
 # OpenRouter ne sert que pour les PDF). mistral-small-2603 : 0,15 $ le million de jetons en entrée (déc. 2026).
 modele_openrouter = "mistralai/mistral-small-2603"
+
+[juge]
+# En cas de doute (similarité entre siamois.seuil et ocr.sans_ocr_au_dessus, sans copie exacte du fichier), un
+# modèle de vision reçoit la zone du site et le logo de référence : « ce logo ou une imitation de ce logo ? ».
+# Un « non » écarte la paire ; « oui » ou « incertain » la garde. La valeur reste la similarité siamoise.
+# Passerelle LLM de la sandbox (LLM_SANDBOX_URL, LLM_SANDBOX_KEY dans .env) ; prioritaire sur l'OCR.
+modele = "claude-haiku-5-5"   # 0,10 $ le million de jetons en entrée, ~800 jetons par paire (déc. 2026)
+max_tokens = 1000             # le modèle peut réfléchir avant de répondre : 400 ne suffit pas toujours
 
 [phash]
 # Distance de Hamming sur 64 bits : en dessous, même fichier (copie, recompression). Confirmation seulement.
