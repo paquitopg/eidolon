@@ -128,7 +128,7 @@ def test_ecrire_par_jour_sans_toucher_au_reste(indices, tmp_path):
     jours = {pipeline.jour_alerte(c) for c in CANDIDATS}
     assert {f.name for f in ecrits} == {f"{j}.jsonl.gz" for j in jours}
     assert [f.parent.name for f in ecrits][-len(jours):] == ["alerts"] * len(jours)  # alertes en dernier
-    assert not (tmp_path / ".en-cours").exists()  # écriture atomique : rien ne traîne
+    assert not list(tmp_path.glob(".en-cours*"))  # écriture atomique : aucun dossier temporaire ne traîne
     assert (tmp_path / "revues.jsonl").read_text(encoding="utf-8") == "décisions de l'analyste\n"
     assert autre_jour.read_bytes() == b"autre jour"
     relus = sum(len(lire_jsonl(f, Alert)) for f in (tmp_path / "alerts").glob("2*.jsonl.gz") if f != autre_jour)
@@ -136,6 +136,19 @@ def test_ecrire_par_jour_sans_toucher_au_reste(indices, tmp_path):
 
     pipeline.ecrire(r, tmp_path)  # relancer remplace les mêmes fichiers, sans doublon
     assert sum(len(lire_jsonl(f, Candidate)) for f in (tmp_path / "candidates").glob("*.jsonl.gz")) == len(CANDIDATS)
+
+
+def test_ecrire_n_efface_pas_le_temporaire_d_un_autre_passage(indices, tmp_path):
+    """Dossier temporaire unique par passage : deux passages concurrents (heure certstream qui déborde,
+    rejeu pendant un passage automatique) ne doivent pas partager le même « .en-cours » et effacer
+    mutuellement leurs fichiers provisoires."""
+    indices([("t_ok", _ok("t_ok"))])
+    r = pipeline.analyser(CANDIDATS, CONTEXTE)
+    autre = tmp_path / ".en-cours-autre-passage"
+    autre.mkdir(parents=True)
+    (autre / "temoin").write_bytes(b"provisoire d'un autre passage")
+    pipeline.ecrire(r, tmp_path)
+    assert (autre / "temoin").read_bytes() == b"provisoire d'un autre passage"  # intact
 
 
 def test_une_journee_afnic_reelle(tmp_path):
