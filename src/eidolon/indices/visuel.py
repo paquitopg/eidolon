@@ -312,7 +312,8 @@ def _ecrire_cache(chemin: Path, banque: list[LogoRef], signatures: dict[str, str
     for i, r in enumerate(banque):
         if r.vecteur is not None:
             vecteurs[i] = r.vecteur
-    temporaire = chemin.with_name(chemin.name + ".tmp.npz")
+    # un fichier temporaire par processus : plusieurs passages lancés ensemble ne se volent plus le même (essai du 3/12)
+    temporaire = chemin.with_name(f"{chemin.name}.{os.getpid()}.tmp.npz")
     np.savez(temporaire, fichiers=np.array([r.fichier for r in banque]),
              signatures=np.array([signatures[r.fichier] for r in banque]),
              phash=np.array([r.phash for r in banque], dtype=np.uint64), vecteurs=vecteurs,
