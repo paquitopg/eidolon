@@ -89,6 +89,26 @@ def test_certstream_lire(tmp_path):
     assert vues[0].certificat == {"emetteur": "/CN=Autorite-fictive", "serie": "AB01", "valide_des": "2026-12-02T08:20:59Z"}
 
 
+def test_certstream_ligne_date_non_numerique_ignoree_sans_tout_perdre(tmp_path):
+    """Une ligne JSON valide mais au « recu »/« not_before » non numérique est ignorée, pas fatale :
+    une seule ligne abîmée ne doit jamais faire perdre toute l'heure."""
+    d = tmp_path / "2026-12-02"
+    d.mkdir()
+    f = d / "09.jsonl.gz"
+    bonne = {"recu": 1796203172.4, "domaines": ["a-fictif.fr"], "not_before": 1796199659, "serie": "AB01"}
+    mauvaises = [
+        {"recu": "pas-un-nombre", "domaines": ["x-fictif.fr"]},            # recu non numérique
+        {"recu": 1796203172, "domaines": ["y-fictif.fr"], "not_before": "abc"},  # not_before non numérique
+        {"recu": 1796203172, "domaines": 42},                              # « domaines » non itérable
+    ]
+    with gzip.open(f, "wt", encoding="utf-8") as g:
+        g.write(json.dumps(bonne) + "\n")
+        for m in mauvaises:
+            g.write(json.dumps(m) + "\n")
+    vues = list(certstream.lire(f))
+    assert [v.nom_brut for v in vues] == ["a-fictif.fr"]  # seule la bonne ligne ressort, aucune exception
+
+
 # --- regroupement en Candidate --------------------------------------------------------------------
 
 def test_un_domaine_plusieurs_sources_un_seul_candidat(psl):
