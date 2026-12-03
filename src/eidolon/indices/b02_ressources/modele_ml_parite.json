@@ -1,0 +1,1260 @@
+{
+"objet": "Parité inférence Python pur (nom_media.score_ml) ↔ scikit-learn (predict_proba) pour modele_ml.json",
+"modele_sha256": "c6a08a8a6e41fecc90a2005cd11b088c4fc4fb8441445d3a1fec5c056701e02a",
+"sklearn": "1.5.2",
+"tolerance": 1e-06,
+"ecart_max_mesure": 2.410180166556586e-07,
+"noms": [
+{
+"domaine": "courrier-francais.com",
+"texte": "courrier francais",
+"score_sklearn": 0.962028912
+},
+{
+"domaine": "pourparlers.eu",
+"texte": "pourparlers",
+"score_sklearn": 0.1631344617
+},
+{
+"domaine": "lelegis.fr",
+"texte": "lelegis",
+"score_sklearn": 0.6978992036
+},
+{
+"domaine": "lesclesdudigital.fr",
+"texte": "lesclesdudigital",
+"score_sklearn": 0.1158530154
+},
+{
+"domaine": "rayons-brico-jardin.com",
+"texte": "rayons brico jardin",
+"score_sklearn": 0.2357267882
+},
+{
+"domaine": "lefigaro.fr",
+"texte": "lefigaro",
+"score_sklearn": 0.2767079671
+},
+{
+"domaine": "foot-sur7.fr",
+"texte": "foot sur7",
+"score_sklearn": 0.9000323434
+},
+{
+"domaine": "lequipe.fr",
+"texte": "lequipe",
+"score_sklearn": 0.5655776085
+},
+{
+"domaine": "filiere-3e.fr",
+"texte": "filiere 3e",
+"score_sklearn": 0.4422179254
+},
+{
+"domaine": "lequotidienlesmarches.fr",
+"texte": "lequotidienlesmarches",
+"score_sklearn": 0.8825214271
+},
+{
+"domaine": "lyon-entreprises.com",
+"texte": "lyon entreprises",
+"score_sklearn": 0.8183451836
+},
+{
+"domaine": "acpresse.fr",
+"texte": "acpresse",
+"score_sklearn": 0.9421094534
+},
+{
+"domaine": "corsematin.com",
+"texte": "corsematin",
+"score_sklearn": 0.8107748159
+},
+{
+"domaine": "larpf.fr",
+"texte": "larpf",
+"score_sklearn": 0.41623131
+},
+{
+"domaine": "linfotoutcourt.com",
+"texte": "linfotoutcourt",
+"score_sklearn": 0.7525978324
+},
+{
+"domaine": "lagazettedemontpellier.fr",
+"texte": "lagazettedemontpellier",
+"score_sklearn": 0.8764155402
+},
+{
+"domaine": "lepopulaire.fr",
+"texte": "lepopulaire",
+"score_sklearn": 0.9421213883
+},
+{
+"domaine": "lechatillonnaisetlauxois.fr",
+"texte": "lechatillonnaisetlauxois",
+"score_sklearn": 0.7187946671
+},
+{
+"domaine": "actu-environnement.com",
+"texte": "actu environnement",
+"score_sklearn": 0.9670399747
+},
+{
+"domaine": "harpersbazaar.fr",
+"texte": "harpersbazaar",
+"score_sklearn": 0.0727356118
+},
+{
+"domaine": "paysantarnais.com",
+"texte": "paysantarnais",
+"score_sklearn": 0.798164433
+},
+{
+"domaine": "happinez.fr",
+"texte": "happinez",
+"score_sklearn": 0.2513988788
+},
+{
+"domaine": "geopolcrim.info",
+"texte": "geopolcrim",
+"score_sklearn": 0.1629489821
+},
+{
+"domaine": "gazettesportslemag.fr",
+"texte": "gazettesportslemag",
+"score_sklearn": 0.9993487612
+},
+{
+"domaine": "globalmagazine.info",
+"texte": "globalmagazine",
+"score_sklearn": 0.9617237181
+},
+{
+"domaine": "agefiactifs.com",
+"texte": "agefiactifs",
+"score_sklearn": 0.167988179
+},
+{
+"domaine": "sports.fr",
+"texte": "sports",
+"score_sklearn": 0.8894573385
+},
+{
+"domaine": "actu44.fr",
+"texte": "actu44",
+"score_sklearn": 0.9274105917
+},
+{
+"domaine": "scarlettemagazine.com",
+"texte": "scarlettemagazine",
+"score_sklearn": 0.9531109108
+},
+{
+"domaine": "nicematin.com",
+"texte": "nicematin",
+"score_sklearn": 0.7997337693
+},
+{
+"domaine": "journaldunet.com",
+"texte": "journaldunet",
+"score_sklearn": 0.9815249966
+},
+{
+"domaine": "transitionvelo.com",
+"texte": "transitionvelo",
+"score_sklearn": 0.4776955771
+},
+{
+"domaine": "oise-agricole.fr",
+"texte": "oise agricole",
+"score_sklearn": 0.9783662823
+},
+{
+"domaine": "geo.fr",
+"texte": "geo",
+"score_sklearn": 0.1855391235
+},
+{
+"domaine": "purepeople.com",
+"texte": "purepeople",
+"score_sklearn": 0.2718826401
+},
+{
+"domaine": "hiphopcorner.fr",
+"texte": "hiphopcorner",
+"score_sklearn": 0.0910331173
+},
+{
+"domaine": "gomet.net",
+"texte": "gomet",
+"score_sklearn": 0.0663129655
+},
+{
+"domaine": "lettreducadre.fr",
+"texte": "lettreducadre",
+"score_sklearn": 0.9193783697
+},
+{
+"domaine": "filys.fr",
+"texte": "filys",
+"score_sklearn": 0.2897105415
+},
+{
+"domaine": "lemoniteur77.com",
+"texte": "lemoniteur77",
+"score_sklearn": 0.698776706
+},
+{
+"domaine": "forks.fr",
+"texte": "forks",
+"score_sklearn": 0.7456623924
+},
+{
+"domaine": "xrmust.com",
+"texte": "xrmust",
+"score_sklearn": 0.034157903
+},
+{
+"domaine": "lyondecideurs.com",
+"texte": "lyondecideurs",
+"score_sklearn": 0.7787201057
+},
+{
+"domaine": "larepubliquedespyrenees.fr",
+"texte": "larepubliquedespyrenees",
+"score_sklearn": 0.9018192909
+},
+{
+"domaine": "rhonealpespassions.com",
+"texte": "rhonealpespassions",
+"score_sklearn": 0.1589811556
+},
+{
+"domaine": "pierreactual.com",
+"texte": "pierreactual",
+"score_sklearn": 0.5811412505
+},
+{
+"domaine": "actu88.fr",
+"texte": "actu88",
+"score_sklearn": 0.892955562
+},
+{
+"domaine": "arabies.com",
+"texte": "arabies",
+"score_sklearn": 0.1159213812
+},
+{
+"domaine": "flagrant-deni.fr",
+"texte": "flagrant deni",
+"score_sklearn": 0.1670448302
+},
+{
+"domaine": "zoomdici.fr",
+"texte": "zoomdici",
+"score_sklearn": 0.3226262921
+},
+{
+"domaine": "footmercato.net",
+"texte": "footmercato",
+"score_sklearn": 0.8778469778
+},
+{
+"domaine": "ariegenews.com",
+"texte": "ariegenews",
+"score_sklearn": 0.9682385865
+},
+{
+"domaine": "deontofi.com",
+"texte": "deontofi",
+"score_sklearn": 0.2131921122
+},
+{
+"domaine": "paris-turf.com",
+"texte": "paris turf",
+"score_sklearn": 0.7654299833
+},
+{
+"domaine": "vanlifemag.fr",
+"texte": "vanlifemag",
+"score_sklearn": 0.9609581533
+},
+{
+"domaine": "melles750.fr",
+"texte": "melles750",
+"score_sklearn": 0.1455642822
+},
+{
+"domaine": "vivamagazine.fr",
+"texte": "vivamagazine",
+"score_sklearn": 0.9660624927
+},
+{
+"domaine": "etp-journal.org",
+"texte": "etp journal",
+"score_sklearn": 0.9869315217
+},
+{
+"domaine": "saphirnews.com",
+"texte": "saphirnews",
+"score_sklearn": 0.8861844824
+},
+{
+"domaine": "tahiti-infos.com",
+"texte": "tahiti infos",
+"score_sklearn": 0.9670815137
+},
+{
+"domaine": "loeildelaphotographie.com",
+"texte": "loeildelaphotographie",
+"score_sklearn": 0.2813614145
+},
+{
+"domaine": "moneyvox.fr",
+"texte": "moneyvox",
+"score_sklearn": 0.0575917411
+},
+{
+"domaine": "novastan.org",
+"texte": "novastan",
+"score_sklearn": 0.0205969219
+},
+{
+"domaine": "iht.com",
+"texte": "iht",
+"score_sklearn": 0.0884440697
+},
+{
+"domaine": "engrainage-media.com",
+"texte": "engrainage media",
+"score_sklearn": 0.7059353316
+},
+{
+"domaine": "ecobretagne.com",
+"texte": "ecobretagne",
+"score_sklearn": 0.4574391119
+},
+{
+"domaine": "lereveildumidi.fr",
+"texte": "lereveildumidi",
+"score_sklearn": 0.9588055343
+},
+{
+"domaine": "satellifacts.com",
+"texte": "satellifacts",
+"score_sklearn": 0.0707459606
+},
+{
+"domaine": "lantenne.com",
+"texte": "lantenne",
+"score_sklearn": 0.5372253852
+},
+{
+"domaine": "lechodelalys.fr",
+"texte": "lechodelalys",
+"score_sklearn": 0.8091743684
+},
+{
+"domaine": "lamanchelibre.fr",
+"texte": "lamanchelibre",
+"score_sklearn": 0.6500586385
+},
+{
+"domaine": "actubaby.com",
+"texte": "actubaby",
+"score_sklearn": 0.5611098561
+},
+{
+"domaine": "prionseneglise.fr",
+"texte": "prionseneglise",
+"score_sklearn": 0.0353176465
+},
+{
+"domaine": "headline.com.br",
+"texte": "headline",
+"score_sklearn": 0.118729422
+},
+{
+"domaine": "renaissancelochoise.com",
+"texte": "renaissancelochoise",
+"score_sklearn": 0.6081679248
+},
+{
+"domaine": "cometmedias.com",
+"texte": "cometmedias",
+"score_sklearn": 0.4487609454
+},
+{
+"domaine": "actu15-25.com",
+"texte": "actu15 25",
+"score_sklearn": 0.8808392814
+},
+{
+"domaine": "zepros.fr",
+"texte": "zepros",
+"score_sklearn": 0.5040281468
+},
+{
+"domaine": "actuphoto.com",
+"texte": "actuphoto",
+"score_sklearn": 0.9927412518
+},
+{
+"domaine": "12actu.com",
+"texte": "12actu",
+"score_sklearn": 0.9647848023
+},
+{
+"domaine": "maxi-mag.fr",
+"texte": "maxi mag",
+"score_sklearn": 0.9881712128
+},
+{
+"domaine": "linsatiable.org",
+"texte": "linsatiable",
+"score_sklearn": 0.2281563428
+},
+{
+"domaine": "datagora.fr",
+"texte": "datagora",
+"score_sklearn": 0.1817823
+},
+{
+"domaine": "memento.fr",
+"texte": "memento",
+"score_sklearn": 0.1103915904
+},
+{
+"domaine": "reference-environnement.com",
+"texte": "reference environnement",
+"score_sklearn": 0.8116879969
+},
+{
+"domaine": "lequotidiendelart.com",
+"texte": "lequotidiendelart",
+"score_sklearn": 0.9563534143
+},
+{
+"domaine": "dismoisante.info",
+"texte": "dismoisante",
+"score_sklearn": 0.6058248773
+},
+{
+"domaine": "lecancer.fr",
+"texte": "lecancer",
+"score_sklearn": 0.8348735142
+},
+{
+"domaine": "geometre-lemag.fr",
+"texte": "geometre lemag",
+"score_sklearn": 0.9740283367
+},
+{
+"domaine": "business-cool.com",
+"texte": "business cool",
+"score_sklearn": 0.2937742177
+},
+{
+"domaine": "vaucluse-agricole.com",
+"texte": "vaucluse agricole",
+"score_sklearn": 0.9245363349
+},
+{
+"domaine": "lexpress.fr",
+"texte": "lexpress",
+"score_sklearn": 0.7990277281
+},
+{
+"domaine": "metronews.fr",
+"texte": "metronews",
+"score_sklearn": 0.9725805462
+},
+{
+"domaine": "vendeeinfo.fr",
+"texte": "vendeeinfo",
+"score_sklearn": 0.6624605726
+},
+{
+"domaine": "memodelisere.fr",
+"texte": "memodelisere",
+"score_sklearn": 0.0272902113
+},
+{
+"domaine": "bloiscapitale.com",
+"texte": "bloiscapitale",
+"score_sklearn": 0.7021200053
+},
+{
+"domaine": "guidedesarts.fr",
+"texte": "guidedesarts",
+"score_sklearn": 0.6230607071
+},
+{
+"domaine": "en2mots.info",
+"texte": "en2mots",
+"score_sklearn": 0.1519753526
+},
+{
+"domaine": "horizondurable.info",
+"texte": "horizondurable",
+"score_sklearn": 0.6087276982
+},
+{
+"domaine": "infostourisme.com",
+"texte": "infostourisme",
+"score_sklearn": 0.8916717701
+},
+{
+"domaine": "terresdecognac.fr",
+"texte": "terresdecognac",
+"score_sklearn": 0.5223757432
+},
+{
+"domaine": "affiches-parisiennes.com",
+"texte": "affiches parisiennes",
+"score_sklearn": 0.9332720639
+},
+{
+"domaine": "ombresetlumiere.fr",
+"texte": "ombresetlumiere",
+"score_sklearn": 0.2961037683
+},
+{
+"domaine": "magaviron.fr",
+"texte": "magaviron",
+"score_sklearn": 0.4817541629
+},
+{
+"domaine": "fichesducinema.com",
+"texte": "fichesducinema",
+"score_sklearn": 0.8558931998
+},
+{
+"domaine": "larenaissancehebdo.fr",
+"texte": "larenaissancehebdo",
+"score_sklearn": 0.9889872074
+},
+{
+"domaine": "journal-aviation.com",
+"texte": "journal aviation",
+"score_sklearn": 0.9640715098
+},
+{
+"domaine": "businessimmo.com",
+"texte": "businessimmo",
+"score_sklearn": 0.8562818525
+},
+{
+"domaine": "hbrfrance.fr",
+"texte": "hbrfrance",
+"score_sklearn": 0.4301674514
+},
+{
+"domaine": "linfokwezi.fr",
+"texte": "linfokwezi",
+"score_sklearn": 0.8373807675
+},
+{
+"domaine": "lagazettefrance.fr",
+"texte": "lagazettefrance",
+"score_sklearn": 0.989292751
+},
+{
+"domaine": "instantsbrief.fr",
+"texte": "instantsbrief",
+"score_sklearn": 0.5148887773
+},
+{
+"domaine": "actionco.fr",
+"texte": "actionco",
+"score_sklearn": 0.4172925817
+},
+{
+"domaine": "magicmaman.com",
+"texte": "magicmaman",
+"score_sklearn": 0.0970367372
+},
+{
+"domaine": "le-kiosque.org",
+"texte": "le kiosque",
+"score_sklearn": 0.6479922661
+},
+{
+"domaine": "avivremagazine.fr",
+"texte": "avivremagazine",
+"score_sklearn": 0.9934759236
+},
+{
+"domaine": "media-web.fr",
+"texte": "media web",
+"score_sklearn": 0.8630645936
+},
+{
+"domaine": "monde-diplomatique.fr",
+"texte": "monde diplomatique",
+"score_sklearn": 0.4536758543
+},
+{
+"domaine": "kariculture.net",
+"texte": "kariculture",
+"score_sklearn": 0.4344287791
+},
+{
+"domaine": "jobsferic.fr",
+"texte": "jobsferic",
+"score_sklearn": 0.0957344056
+},
+{
+"domaine": "dialoguesdescontinents.com",
+"texte": "dialoguesdescontinents",
+"score_sklearn": 0.3093408958
+},
+{
+"domaine": "hydroplus.info",
+"texte": "hydroplus",
+"score_sklearn": 0.3629333022
+},
+{
+"domaine": "polkamagazine.com",
+"texte": "polkamagazine",
+"score_sklearn": 0.9591684282
+},
+{
+"domaine": "motoverte.com",
+"texte": "motoverte",
+"score_sklearn": 0.2903607997
+},
+{
+"domaine": "gazette-du-midi.fr",
+"texte": "gazette du midi",
+"score_sklearn": 0.9850703693
+},
+{
+"domaine": "automobile-propre.com",
+"texte": "automobile propre",
+"score_sklearn": 0.5243470641
+},
+{
+"domaine": "marianne.net",
+"texte": "marianne",
+"score_sklearn": 0.3029057458
+},
+{
+"domaine": "republicain-lorrain.fr",
+"texte": "republicain lorrain",
+"score_sklearn": 0.9158332143
+},
+{
+"domaine": "glob.art",
+"texte": "glob",
+"score_sklearn": 0.3283701906
+},
+{
+"domaine": "lejournaldugrandparis.fr",
+"texte": "lejournaldugrandparis",
+"score_sklearn": 0.9801216368
+},
+{
+"domaine": "switchfan.org",
+"texte": "switchfan",
+"score_sklearn": 0.1316317256
+},
+{
+"domaine": "agri-info-nordest.fr",
+"texte": "agri info nordest",
+"score_sklearn": 0.9855268044
+},
+{
+"domaine": "linternaute.com",
+"texte": "linternaute",
+"score_sklearn": 0.2324205426
+},
+{
+"domaine": "campagnesetenvironnement.fr",
+"texte": "campagnesetenvironnement",
+"score_sklearn": 0.5399338049
+},
+{
+"domaine": "limnology-journal.org",
+"texte": "limnology journal",
+"score_sklearn": 0.878379572
+},
+{
+"domaine": "lecanardsocial.com",
+"texte": "lecanardsocial",
+"score_sklearn": 0.8879609402
+},
+{
+"domaine": "lest-eclair.fr",
+"texte": "lest eclair",
+"score_sklearn": 0.5708094776
+},
+{
+"domaine": "gestions-hospitalieres.fr",
+"texte": "gestions hospitalieres",
+"score_sklearn": 0.9017570039
+},
+{
+"domaine": "revue-projet.com",
+"texte": "revue projet",
+"score_sklearn": 0.9955282175
+},
+{
+"domaine": "enbata.info",
+"texte": "enbata",
+"score_sklearn": 0.0580844731
+},
+{
+"domaine": "theatral-magazine.com",
+"texte": "theatral magazine",
+"score_sklearn": 0.9646360034
+},
+{
+"domaine": "notre-planete.info",
+"texte": "notre planete",
+"score_sklearn": 0.8222237892
+},
+{
+"domaine": "actu.nc",
+"texte": "actu",
+"score_sklearn": 0.9978952506
+},
+{
+"domaine": "pointsdevente.fr",
+"texte": "pointsdevente",
+"score_sklearn": 0.0405889812
+},
+{
+"domaine": "frictions.co",
+"texte": "frictions",
+"score_sklearn": 0.7192358256
+},
+{
+"domaine": "rfht.fr",
+"texte": "rfht",
+"score_sklearn": 0.2698987949
+},
+{
+"domaine": "traxmag.com",
+"texte": "traxmag",
+"score_sklearn": 0.9614640176
+},
+{
+"domaine": "pourquoidocteur.fr",
+"texte": "pourquoidocteur",
+"score_sklearn": 0.4546319652
+},
+{
+"domaine": "argusautopro.com",
+"texte": "argusautopro",
+"score_sklearn": 0.1327095762
+},
+{
+"domaine": "arv-trials.com",
+"texte": "arv trials",
+"score_sklearn": 0.0596700105
+},
+{
+"domaine": "concurrences.com",
+"texte": "concurrences",
+"score_sklearn": 0.4201154958
+},
+{
+"domaine": "arwiqaportiques.com",
+"texte": "arwiqaportiques",
+"score_sklearn": 0.3388984309
+},
+{
+"domaine": "spheresmagazine.com",
+"texte": "spheresmagazine",
+"score_sklearn": 0.9862682051
+},
+{
+"domaine": "cio-mag.com",
+"texte": "cio mag",
+"score_sklearn": 0.9901075878
+},
+{
+"domaine": "quejadore.com",
+"texte": "quejadore",
+"score_sklearn": 0.1190979938
+},
+{
+"domaine": "maison-deco.com",
+"texte": "maison deco",
+"score_sklearn": 0.027983013
+},
+{
+"domaine": "automobile-magazine.fr",
+"texte": "automobile magazine",
+"score_sklearn": 0.9863765194
+},
+{
+"domaine": "autonomie-revue.fr",
+"texte": "autonomie revue",
+"score_sklearn": 0.9707437438
+},
+{
+"domaine": "wk-rh.fr",
+"texte": "wk rh",
+"score_sklearn": 0.3114763601
+},
+{
+"domaine": "dcmag.fr",
+"texte": "dcmag",
+"score_sklearn": 0.9612329373
+},
+{
+"domaine": "laconcorde-hebdo.fr",
+"texte": "laconcorde hebdo",
+"score_sklearn": 0.8646747242
+},
+{
+"domaine": "horizons-therapies.com",
+"texte": "horizons therapies",
+"score_sklearn": 0.5229307161
+},
+{
+"domaine": "caracterres.fr",
+"texte": "caracterres",
+"score_sklearn": 0.850886521
+},
+{
+"domaine": "diagnostiqueur-immobilier.fr",
+"texte": "diagnostiqueur immobilier",
+"score_sklearn": 0.2169189425
+},
+{
+"domaine": "lepelerin.com",
+"texte": "lepelerin",
+"score_sklearn": 0.4877435542
+},
+{
+"domaine": "lasemainedesardennes.fr",
+"texte": "lasemainedesardennes",
+"score_sklearn": 0.963312733
+},
+{
+"domaine": "tl7.fr",
+"texte": "tl7",
+"score_sklearn": 0.1141525779
+},
+{
+"domaine": "vl-media.fr",
+"texte": "vl media",
+"score_sklearn": 0.9247686239
+},
+{
+"domaine": "pressagrimed.fr",
+"texte": "pressagrimed",
+"score_sklearn": 0.9920329702
+},
+{
+"domaine": "nouvelles-des-deux-rives.com",
+"texte": "nouvelles des deux rives",
+"score_sklearn": 0.4286273854
+},
+{
+"domaine": "laselectiondujour.com",
+"texte": "laselectiondujour",
+"score_sklearn": 0.7141085307
+},
+{
+"domaine": "chut.media",
+"texte": "chut",
+"score_sklearn": 0.1142470684
+},
+{
+"domaine": "grandprix.info",
+"texte": "grandprix",
+"score_sklearn": 0.0996078695
+},
+{
+"domaine": "pan-african-music.com",
+"texte": "pan african music",
+"score_sklearn": 0.1284472741
+},
+{
+"domaine": "blonde.media",
+"texte": "blonde",
+"score_sklearn": 0.2178670741
+},
+{
+"domaine": "agriculteur-normand.com",
+"texte": "agriculteur normand",
+"score_sklearn": 0.9816917716
+},
+{
+"domaine": "gazettemedopolitaine.fr",
+"texte": "gazettemedopolitaine",
+"score_sklearn": 0.9900047816
+},
+{
+"domaine": "larepublique77.fr",
+"texte": "larepublique77",
+"score_sklearn": 0.620580052
+},
+{
+"domaine": "disclose.ngo",
+"texte": "disclose",
+"score_sklearn": 0.2940554509
+},
+{
+"domaine": "compta-online.com",
+"texte": "compta online",
+"score_sklearn": 0.0363853612
+},
+{
+"domaine": "informateurjudiciaire.fr",
+"texte": "informateurjudiciaire",
+"score_sklearn": 0.839828919
+},
+{
+"domaine": "antilla-martinique.com",
+"texte": "antilla martinique",
+"score_sklearn": 0.4383916905
+},
+{
+"domaine": "programme-tv.net",
+"texte": "programme tv",
+"score_sklearn": 0.9212107615
+},
+{
+"domaine": "info-atbvac.com",
+"texte": "info atbvac",
+"score_sklearn": 0.8618293658
+},
+{
+"domaine": "soudage-et-techniques-connexes.fr",
+"texte": "soudage et techniques connexes",
+"score_sklearn": 0.6138305387
+},
+{
+"domaine": "grouperf.com",
+"texte": "grouperf",
+"score_sklearn": 0.096826373
+},
+{
+"domaine": "outside.fr",
+"texte": "outside",
+"score_sklearn": 0.2524607418
+},
+{
+"domaine": "investigate-europe.eu",
+"texte": "investigate europe",
+"score_sklearn": 0.9227399323
+},
+{
+"domaine": "reveetprestige.fr",
+"texte": "reveetprestige",
+"score_sklearn": 0.3796327393
+},
+{
+"domaine": "lunion.fr",
+"texte": "lunion",
+"score_sklearn": 0.6924260382
+},
+{
+"domaine": "rapportsdeforce.fr",
+"texte": "rapportsdeforce",
+"score_sklearn": 0.3684392228
+},
+{
+"domaine": "constructioncayola.com",
+"texte": "constructioncayola",
+"score_sklearn": 0.0391044188
+},
+{
+"domaine": "ctv-news.com",
+"texte": "ctv news",
+"score_sklearn": 0.9948953056
+},
+{
+"domaine": "provencebusiness.fr",
+"texte": "provencebusiness",
+"score_sklearn": 0.6588557309
+},
+{
+"domaine": "telescopemag.fr",
+"texte": "telescopemag",
+"score_sklearn": 0.9971260964
+},
+{
+"domaine": "madeinmarseille.net",
+"texte": "madeinmarseille",
+"score_sklearn": 0.6190368123
+},
+{
+"domaine": "esteval.fr",
+"texte": "esteval",
+"score_sklearn": 0.2092184197
+},
+{
+"domaine": "lemag-numerique.com",
+"texte": "lemag numerique",
+"score_sklearn": 0.9987576356
+},
+{
+"domaine": "marcelle.media",
+"texte": "marcelle",
+"score_sklearn": 0.1649506718
+},
+{
+"domaine": "greenunivers.com",
+"texte": "greenunivers",
+"score_sklearn": 0.0601895234
+},
+{
+"domaine": "le-journal-de-exemple.fr",
+"texte": "le journal de exemple",
+"score_sklearn": 0.8862110079
+},
+{
+"domaine": "actuville.com",
+"texte": "actuville",
+"score_sklearn": 0.9388776235
+},
+{
+"domaine": "info-test.net",
+"texte": "info test",
+"score_sklearn": 0.9460716701
+},
+{
+"domaine": "gazettevillage.info",
+"texte": "gazettevillage",
+"score_sklearn": 0.9840687469
+},
+{
+"domaine": "radio-fictif.org",
+"texte": "radio fictif",
+"score_sklearn": 0.8928565278
+},
+{
+"domaine": "newsregion.fr",
+"texte": "newsregion",
+"score_sklearn": 0.6643637003
+},
+{
+"domaine": "boutique-demo.com",
+"texte": "boutique demo",
+"score_sklearn": 0.0643172647
+},
+{
+"domaine": "plombier-plateforme.net",
+"texte": "plombier plateforme",
+"score_sklearn": 0.0879675957
+},
+{
+"domaine": "mon-site.info",
+"texte": "mon site",
+"score_sklearn": 0.0286020026
+},
+{
+"domaine": "la-voix-vallee.org",
+"texte": "la voix vallee",
+"score_sklearn": 0.758127811
+},
+{
+"domaine": "le-journal-de-exemple.fr",
+"texte": "le journal de exemple",
+"score_sklearn": 0.8862110079
+},
+{
+"domaine": "actuville.com",
+"texte": "actuville",
+"score_sklearn": 0.9388776235
+},
+{
+"domaine": "info-test.net",
+"texte": "info test",
+"score_sklearn": 0.9460716701
+},
+{
+"domaine": "gazettevillage.info",
+"texte": "gazettevillage",
+"score_sklearn": 0.9840687469
+},
+{
+"domaine": "radio-fictif.org",
+"texte": "radio fictif",
+"score_sklearn": 0.8928565278
+},
+{
+"domaine": "newsregion.fr",
+"texte": "newsregion",
+"score_sklearn": 0.6643637003
+},
+{
+"domaine": "boutique-demo.com",
+"texte": "boutique demo",
+"score_sklearn": 0.0643172647
+},
+{
+"domaine": "plombier-plateforme.net",
+"texte": "plombier plateforme",
+"score_sklearn": 0.0879675957
+},
+{
+"domaine": "mon-site.info",
+"texte": "mon site",
+"score_sklearn": 0.0286020026
+},
+{
+"domaine": "la-voix-vallee.org",
+"texte": "la voix vallee",
+"score_sklearn": 0.758127811
+},
+{
+"domaine": "le-journal-de-exemple.fr",
+"texte": "le journal de exemple",
+"score_sklearn": 0.8862110079
+},
+{
+"domaine": "actuville.com",
+"texte": "actuville",
+"score_sklearn": 0.9388776235
+},
+{
+"domaine": "info-test.net",
+"texte": "info test",
+"score_sklearn": 0.9460716701
+},
+{
+"domaine": "gazettevillage.info",
+"texte": "gazettevillage",
+"score_sklearn": 0.9840687469
+},
+{
+"domaine": "radio-fictif.org",
+"texte": "radio fictif",
+"score_sklearn": 0.8928565278
+},
+{
+"domaine": "newsregion.fr",
+"texte": "newsregion",
+"score_sklearn": 0.6643637003
+},
+{
+"domaine": "boutique-demo.com",
+"texte": "boutique demo",
+"score_sklearn": 0.0643172647
+},
+{
+"domaine": "plombier-plateforme.net",
+"texte": "plombier plateforme",
+"score_sklearn": 0.0879675957
+},
+{
+"domaine": "mon-site.info",
+"texte": "mon site",
+"score_sklearn": 0.0286020026
+},
+{
+"domaine": "la-voix-vallee.org",
+"texte": "la voix vallee",
+"score_sklearn": 0.758127811
+},
+{
+"domaine": "le-journal-de-exemple.fr",
+"texte": "le journal de exemple",
+"score_sklearn": 0.8862110079
+},
+{
+"domaine": "actuville.com",
+"texte": "actuville",
+"score_sklearn": 0.9388776235
+},
+{
+"domaine": "info-test.net",
+"texte": "info test",
+"score_sklearn": 0.9460716701
+},
+{
+"domaine": "gazettevillage.info",
+"texte": "gazettevillage",
+"score_sklearn": 0.9840687469
+},
+{
+"domaine": "radio-fictif.org",
+"texte": "radio fictif",
+"score_sklearn": 0.8928565278
+},
+{
+"domaine": "newsregion.fr",
+"texte": "newsregion",
+"score_sklearn": 0.6643637003
+},
+{
+"domaine": "boutique-demo.com",
+"texte": "boutique demo",
+"score_sklearn": 0.0643172647
+},
+{
+"domaine": "plombier-plateforme.net",
+"texte": "plombier plateforme",
+"score_sklearn": 0.0879675957
+},
+{
+"domaine": "mon-site.info",
+"texte": "mon site",
+"score_sklearn": 0.0286020026
+},
+{
+"domaine": "la-voix-vallee.org",
+"texte": "la voix vallee",
+"score_sklearn": 0.758127811
+},
+{
+"domaine": "le-journal-de-exemple.fr",
+"texte": "le journal de exemple",
+"score_sklearn": 0.8862110079
+},
+{
+"domaine": "actuville.com",
+"texte": "actuville",
+"score_sklearn": 0.9388776235
+},
+{
+"domaine": "info-test.net",
+"texte": "info test",
+"score_sklearn": 0.9460716701
+},
+{
+"domaine": "gazettevillage.info",
+"texte": "gazettevillage",
+"score_sklearn": 0.9840687469
+},
+{
+"domaine": "radio-fictif.org",
+"texte": "radio fictif",
+"score_sklearn": 0.8928565278
+},
+{
+"domaine": "newsregion.fr",
+"texte": "newsregion",
+"score_sklearn": 0.6643637003
+},
+{
+"domaine": "boutique-demo.com",
+"texte": "boutique demo",
+"score_sklearn": 0.0643172647
+},
+{
+"domaine": "plombier-plateforme.net",
+"texte": "plombier plateforme",
+"score_sklearn": 0.0879675957
+},
+{
+"domaine": "mon-site.info",
+"texte": "mon site",
+"score_sklearn": 0.0286020026
+},
+{
+"domaine": "la-voix-vallee.org",
+"texte": "la voix vallee",
+"score_sklearn": 0.758127811
+}
+],
+"note": "200 domaines de médias CPPAP (Licence Ouverte 2.0) du split de test + 50 noms synthétiques."
+}

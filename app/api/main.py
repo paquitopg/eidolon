@@ -11,6 +11,7 @@ suffit, sans redémarrer l'application.
 """
 from __future__ import annotations
 
+import threading
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -25,6 +26,13 @@ from eidolon.contract import Revue
 from . import donnees as D
 
 WEB = Path(__file__).resolve().parents[1] / "web" / "dist"  # front React construit (npm run build)
+
+# La file résumée (_resume de chaque alerte) ne change que si un fichier change (nouveau passage du
+# pipeline, ou une revue écrite) : recalculer pour 200 000+ alertes à chaque requête HTTP, même pour
+# changer de page, a mesuré 11-13 s par requête (trouvé en explorant la chaîne à grande échelle). Un
+# seul jeu vivant à la fois : la mémoire ne grossit pas au fil des passages du pipeline.
+_toutes_cache: tuple[tuple, list[dict]] | None = None
+_toutes_verrou = threading.Lock()
 
 app = FastAPI(title="Eidolon : interface analyste", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
@@ -97,6 +105,20 @@ def _cle_tri(tri: str):
     return lambda l: l["indice_usurpation"]
 
 
+def _toutes_les_alertes_resumees(d: D.Donnees) -> list[dict]:
+    """`_resume` de chaque alerte, mis en cache tant que `d.empreinte` ne change pas."""
+    global _toutes_cache
+    cle = (d.origine, d.empreinte)
+    with _toutes_verrou:
+        if _toutes_cache is not None and _toutes_cache[0] == cle:
+            return _toutes_cache[1]
+    revues = d.revues_courantes()
+    toutes = [_resume(d, a, revues.get(a.id_candidat)) for a in D.alertes_courantes(d)]
+    with _toutes_verrou:
+        _toutes_cache = (cle, toutes)
+    return toutes
+
+
 def _compter(lignes: list[dict], champ: str) -> dict[str, int]:
     compte: dict[str, int] = {}
     for l in lignes:
@@ -125,8 +147,7 @@ def lister_alertes(
     if statut is not None and statut not in D.STATUTS_REVUE:
         raise HTTPException(422, f"statut « {statut} » inconnu : {D.STATUTS_REVUE}")
     d = D.charger()
-    revues = d.revues_courantes()
-    toutes = [_resume(d, a, revues.get(a.id_candidat)) for a in D.alertes_courantes(d)]
+    toutes = _toutes_les_alertes_resumees(d)
     facettes = {"indices": _compter(toutes, "indices"), "sources": _compter(toutes, "sources"),
                 "statuts": {s: 0 for s in D.STATUTS_REVUE} | _compter(toutes, "statut_revue")}
 

@@ -26,7 +26,7 @@ flowchart TB
         NOM["nom.py · B01 Rose"]:::tech
         CP["commune_presse.py · B02 Rose"]:::tech
         INF["infra.py · B03 Paco"]:::tech
-        CON["contenu.py · B04 Dan"]:::ds
+        CON["contenu.py · B04 Paco"]:::ds
         VIS["visuel.py · B05 bonus"]:::ds
     end
     SCO["score/ → Alert<br/>B06 Dan, Zoé : règles V0 lisibles"]:::ds
@@ -98,6 +98,7 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | A06 médias étrangers imités | `src/eidolon/reference/medias_etrangers.csv` | NT |
 | A07 normalisation des entrées | `src/eidolon/sources/` | T |
 | A08 corpus RSS | liste : `src/eidolon/reference/flux_rss.csv` (NT) ; archivage : nouveau script dans `scripts/` (T) | M |
+| A09 référentiel visuel (logos, favicons) pour B05 | collecte et paquets : `scripts/50_collect_logos.py`, `51_build_b05_package.py`, `scripts/logos_lib/` ; chargeur : `src/eidolon/reference/logos.py` ; `make logos` ([doc](data/logos.md)) | T |
 
 ### B — Indices de détection
 | Tâche | Où | Profil |
@@ -158,7 +159,7 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 | T01 contrat et fixtures | `src/eidolon/contract.py`, `src/eidolon/indices/base.py`, `tests/fixtures/` | T |
 | T02 chaîne de bout en bout | `src/eidolon/pipeline.py` | T |
 | T03 tests d'intégration | `tests/` | M |
-| T04 démo hors ligne | `src/eidolon/pipeline.py` (mode rejeu), `Makefile` | M |
+| T04 démo hors ligne | `scripts/demo.py`, `src/eidolon/pipeline.py` (options de rejeu), `Makefile`, [demo.md](demo.md) | M |
 | T05 déploiement | `Dockerfile`, `docker-compose.yml` (reportés, voir plus bas) | T |
 
 ## Je suis dans un dossier → à quoi il sert ?
@@ -167,9 +168,10 @@ Profil : **T** technique, **NT** non technique, **M** mixte.
 |---|---|---|
 | [scripts/](../scripts/) | A01 à A04 | collecte et construction des référentiels (existant, ne rien déplacer) |
 | [scripts/cppap_lib/](../scripts/cppap_lib/) | A02, B02 | bibliothèque partagée : PSL, URL, noms de lieux, indice commune + presse |
+| [scripts/logos_lib/](../scripts/logos_lib/) | A09 | référentiel visuel : collecte, contrôle qualité, paquets B05 (aucune comparaison visuelle) |
 | [src/eidolon/](../src/eidolon/) | T01, T02 | le produit |
 | [src/eidolon/sources/](../src/eidolon/sources/) | A07 | entrées brutes → `Candidate` |
-| [src/eidolon/reference/](../src/eidolon/reference/) | A05, A06, A08 | ce qui est légitime ; CSV à remplir |
+| [src/eidolon/reference/](../src/eidolon/reference/) | A05, A06, A08, A09 | ce qui est légitime ; CSV à remplir ; chargeur des logos (`logos.py`) |
 | [src/eidolon/indices/](../src/eidolon/indices/) | B01 à B05 | un fichier par indice → `Evidence` |
 | [src/eidolon/score/](../src/eidolon/score/) | B06, B07 | `Evidence` → `Alert` |
 | [src/eidolon/export/](../src/eidolon/export/) | E07, E08 | STIX 2.1 et DISARM-FR |
@@ -218,6 +220,6 @@ Sous WSL ou Debian, si `make installer` échoue sur `ensurepip`, installer `pyth
 
 | Quoi | Pourquoi | Quand |
 |---|---|---|
-| Dockerfile, docker-compose (T05) | Rien à lancer tant que T02 ne tourne pas ; l'image dépend du choix du front et des dépendances lourdes (D3lta, Playwright) | Quand T02 tourne et E02 est tranché, avant la démo hors ligne (T04) |
+| Dockerfile, docker-compose (T05) | Rien à lancer tant que T02 ne tourne pas ; l'image dépend du choix du front et des dépendances lourdes (D3lta, Playwright) | Quand T02 tourne et E02 est tranché ; la démo hors ligne (T04) s'en passe |
 | `uv` et `uv.lock` | Décision séparée : `requirements*.txt` et `.venv` restent la référence | À décider en équipe |
 | Déplacer `cppap_lib` dans `src/` | Casserait les scripts, les tests et les liens de la doc | Plus tard, par sa responsable, ou jamais |

@@ -1,6 +1,7 @@
 # Rend importables, sans rien déplacer :
 #   - eidolon    (src/eidolon/, le produit)
 #   - cppap_lib  (scripts/cppap_lib/, la bibliothèque des référentiels, utilisée telle quelle)
+#   - logos_lib  (scripts/logos_lib/, référentiel visuel A09)
 # Installation : pip install -e .
 # Les dépendances sont lues dans requirements*.txt, qui restent la seule liste à tenir à jour.
 [build-system]
@@ -18,12 +19,15 @@ dynamic = ["dependencies", "optional-dependencies"]
 dependencies = { file = ["requirements.txt", "requirements-referentiel.txt"] }
 # Interface analyste (app/) : pip install -e ".[app]" (fait par make installer). Les collecteurs n'en ont pas besoin.
 optional-dependencies.app = { file = ["requirements-app.txt"] }
+# Indice de contenu (B04) : pip install -e ".[contenu]". Sans lui, B04 est « en erreur » et ne compte pas.
+optional-dependencies.contenu = { file = ["requirements-contenu.txt"] }
 # Indice B05 (ressemblance visuelle) : pip install -e ".[visuel]", puis python -m playwright install chromium-headless-shell
 optional-dependencies.visuel = { file = ["requirements-visuel.txt"] }
 
 [tool.setuptools.packages.find]
 where = ["src", "scripts"]
-include = ["eidolon*", "cppap_lib*"]
+include = ["eidolon*", "cppap_lib*", "logos_lib*"]
 
 [tool.setuptools.package-data]
-eidolon = ["**/*.csv", "**/*.toml"]
+eidolon = ["**/*.csv", "**/*.toml", "**/*.json"]
+logos_lib = ["review/*.csv"]  # décisions de revue A09 (groupes partagés, icônes génériques)  # json : B02 (b02_ressources : modèle, manifeste, parité)

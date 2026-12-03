@@ -6,6 +6,7 @@ Les tests sur données réelles sont sautés si `make donnees` n'a pas été lan
 import gzip
 import json
 import random
+import warnings
 from pathlib import Path
 
 import pytest
@@ -51,6 +52,26 @@ def test_afnic_lire(tmp_path):
     assert vues[0].ref_brute == "afnic/quotidien/20261130_CREA_fr.txt:4"
     with pytest.raises(ValueError):
         list(afnic.lire(tmp_path / "liste.txt"))
+
+
+def test_afnic_encodage_douteux_signale(tmp_path):
+    """Un fichier Afnic partiellement non-UTF8 ne perd rien silencieusement : un avertissement le dit
+    (trouvé en explorant la chaîne : jusqu'à 80% d'un fichier peut sinon disparaître sans trace)."""
+    f = tmp_path / "20261210_CREA_fr.txt"
+    contenu = "#BOF\n".encode() + "café-brûlé.fr\n".encode("latin-1") + "exemple-fictif.fr\n".encode() + "#EOF\n".encode()
+    f.write_bytes(contenu)
+    with pytest.warns(afnic.EncodageDouteux, match="1 ligne"):
+        vues = list(afnic.lire(f))
+    assert [v.nom_brut for v in vues] == ["café-brûlé.fr".encode("latin-1").decode("utf-8", "replace"),
+                                           "exemple-fictif.fr"]
+
+
+def test_afnic_sans_probleme_d_encodage_ne_declenche_rien(tmp_path):
+    f = tmp_path / "20261210_CREA_fr.txt"
+    f.write_text("#BOF\nexemple-fictif.fr\n#EOF\n", encoding="utf-8")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", afnic.EncodageDouteux)
+        list(afnic.lire(f))  # ne lève rien
 
 
 def test_certstream_lire(tmp_path):
@@ -156,3 +177,22 @@ def test_certstream_archive_tronquee_garde_ce_qui_est_lu(tmp_path):
         vues = list(certstream.lire(f))
     assert 0 < len(vues) < 2000
     assert all(v.nom_brut.endswith("-fictif.fr") for v in vues)
+
+
+def test_afnic_mensuel_rejoue_une_journee(tmp_path):
+    """Le fichier mensuel redonne ce que la liste quotidienne aurait publié (création + 1 jour), sans titulaire."""
+    import zipfile
+    from datetime import date
+    from eidolon.sources import afnic_mensuel
+    entete = '"Nom de domaine";"Pays BE";"Departement BE";"Ville BE";"Nom BE";"Sous domaine";"Type du titulaire";' \
+             '"Pays titulaire";"Departement titulaire";"Domaine IDN";"Date de création";"Date de retrait du WHOIS"\n'
+    lignes = ["un-fictif.fr;FR;59;X;REG;fr;;;;0;05-03-2025;\n", "deux-fictif.fr;FR;59;X;REG;fr;;;;0;06-03-2025;\n",
+              "éclair-fictif.fr;FR;59;X;REG;fr;;;;1;05-03-2025;01-12-2025\n", "ligne-cassée-fictif.fr;FR\n"]
+    z = tmp_path / "202610_OPENDATA_A-NomsDeDomaineEnPointFr.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("202610_OPENDATA_A-NomsDeDomaineEnPointFr.csv", entete + "".join(lignes))
+    assert afnic_mensuel.dates_de_creation(z, ["UN-fictif.fr", "absent-fictif.fr"]) == {"un-fictif.fr": date(2025, 3, 5)}
+    vues = list(afnic_mensuel.lire(z, [date(2025, 3, 5)]))
+    assert [v.nom_brut for v in vues] == ["un-fictif.fr", "éclair-fictif.fr"]
+    assert vues[0].observe_le == "2025-03-06T00:00:00Z" and vues[0].precision_date == "jour"
+    assert vues[0].source == "afnic_mensuel" and vues[0].ref_brute.endswith(".zip:2")

@@ -15,8 +15,12 @@ aide:
 	@echo "                option : JOUR=2026-11-30 (défaut : la dernière journée téléchargée)"
 	@echo "make test       lance tous les tests (pytest dans tests/, unittest dans scripts/)"
 	@echo "make refs       reconstruit les référentiels hors ligne (scripts/run_cppap.sh)"
+	@echo "make logos      récupère le référentiel visuel A09 (paquet public, sans identifiants) dans data/reference/logos/"
+	@echo "                options : LIVRAISON=<id> ; vérifier un paquet copié : make logos VERIFIER=<dossier>"
 	@echo "make app        construit le front et lance l'interface analyste sur http://127.0.0.1:8000"
 	@echo "                options : DONNEES=fixtures ou DONNEES=sorties (défaut : sorties si data/out/alerts/ contient un fichier)"
+	@echo "make demo-preparer  la veille, avec le réseau : calcule l'instantané de démo dans data/demo/ (docs/demo.md)"
+	@echo "make demo       le jour J, sans réseau : sert l'instantané de démo sur http://127.0.0.1:8000 (option PORT=8001)"
 
 installer:
 	$(PYTHON) -m venv .venv
@@ -24,6 +28,7 @@ installer:
 
 donnees:
 	$(PY) -I scripts/telecharger_donnees.py $(if $(CERTSTREAM),--certstream $(CERTSTREAM))
+	-$(PY) -I scripts/recuperer_ressources_b01.py  # dictionnaires B01/B02 (web2 reconstruit) + vérification, sans arrêter make
 
 # Tout mettre à jour d'un coup, à lancer après chaque fusion dans main (ou en début de journée).
 .PHONY: maj
@@ -46,10 +51,18 @@ pipeline:
 
 test:
 	$(PY) -m pytest tests -q -p no:cacheprovider
-	cd scripts && ../$(PY) -m unittest -q test_archiver_afnic test_enregistrer_certstream test_premiers_certificats
+	cd scripts && ../$(PY) -m unittest -q test_archiver_afnic test_enregistrer_certstream test_premiers_certificats test_archiver_rss
 
 refs:
 	./scripts/run_cppap.sh
+
+# A09 : référentiel visuel pour B05. Paquet public lu sans identifiants, SHA-256 vérifiés ; le paquet restreint se
+# copie avec la fonction S3 de l'équipe puis se vérifie : make logos VERIFIER=data/reference/logos/<id>/restricted
+LIVRAISON ?=
+VERIFIER ?=
+.PHONY: logos
+logos:
+	$(PY) -I scripts/recuperer_logos.py $(if $(VERIFIER),--verifier $(VERIFIER),$(if $(LIVRAISON),--livraison $(LIVRAISON)))
 
 # Interface analyste (E02) : API FastAPI (app/api/) qui sert aussi le front React construit (app/web/dist/).
 # Le front est (re)construit seulement si ses sources ont changé. Il faut Node.js 18 ou plus.
@@ -59,3 +72,12 @@ app/web/dist/index.html: app/web/package.json app/web/index.html app/web/vite.co
 
 app: app/web/dist/index.html
 	$(if $(DONNEES),EIDOLON_DONNEES=$(DONNEES)) $(PY) -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
+
+# T04 : démo hors ligne (docs/demo.md). La veille, avec le réseau : instantané calculé à heure fixe dans data/demo/
+# et front construit. Le jour J : make demo ne touche ni au réseau, ni à npm, ni à data/out/.
+.PHONY: demo-preparer demo
+demo-preparer: app/web/dist/index.html
+	$(PY) -I scripts/demo.py preparer
+
+demo:
+	$(PY) -I scripts/demo.py lancer $(if $(PORT),--port $(PORT))

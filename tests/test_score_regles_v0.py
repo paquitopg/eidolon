@@ -45,12 +45,12 @@ def _cand(cand="cand:x-fictif.fr"):
 def test_config_par_defaut(cfg):
     assert cfg["poids"] == {"nom": 0.25, "visuel": 0.25, "contenu": 0.25, "infra": 0.25}
     assert cfg["seuil_alerte"] == 90
-    assert cfg["appoint"] == ["infra"]
+    assert cfg["appoint"] == ["infra", "contenu"]
 
 
 def test_config_refuse_appoint_sans_poids(tmp_path):
     p = tmp_path / "c.toml"
-    p.write_text(CONFIG.read_text().replace('appoint = ["infra"]', 'appoint = ["commune_presse"]'))
+    p.write_text(CONFIG.read_text().replace('appoint = ["infra", "contenu"]', 'appoint = ["commune_presse"]'))
     with pytest.raises(ValueError, match="appoint"):
         charger_config(p)
 
@@ -94,11 +94,27 @@ def test_appoint_qui_trouve_renforce(cfg):
     assert r["indice_usurpation"] == pytest.approx(83.3, abs=0.1)
 
 
+def test_contenu_absent_ne_fait_pas_baisser_le_nom(cfg):
+    # B04 : un site lu sans actualité reprise (hameçonnage, page vide) ne prouve rien
+    r = calculer({"nom": 0.9, "contenu": 0.0}, cfg)
+    assert r["indice_usurpation"] == pytest.approx(90) and r["alerte"] is True
+
+
 def test_appoint_seul_ne_declenche_jamais(cfg):
     r = calculer({"infra": 1.0}, cfg)
     assert r["indice_usurpation"] == pytest.approx(100) and r["alerte"] is False
     r = calculer({"infra": 1.0, "nom": None, "visuel": 0.0}, cfg)
     assert r["alerte"] is False
+
+
+def test_appoint_seul_ne_declenche_jamais_meme_avec_des_poids_asymetriques():
+    """Trouvé en explorant la chaîne : avec des poids où l'appoint domine, un indice non-appoint
+    « absent » (valeur 0, mais présent dans `comptes`) ne doit pas suffire à déclencher l'alerte —
+    il faut qu'un AUTRE indice apporte un vrai signal. Pas atteignable avec les poids de production
+    (0.25 partout), mais rien ne l'empêche structurellement si les poids sont recalibrés (B07)."""
+    cfg = {"poids": {"nom": 0.05, "infra": 0.95}, "appoint": ["infra"], "seuil_alerte": 90, "version": "test"}
+    r = calculer({"nom": 0.0, "infra": 1.0}, cfg)
+    assert r["indice_usurpation"] == pytest.approx(95) and r["alerte"] is False
 
 
 def test_rien_ne_compte(cfg):
