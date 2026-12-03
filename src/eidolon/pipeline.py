@@ -10,6 +10,8 @@ Calcul échelonné, score parallèle (docs/architecture.md, décidé en équipe 
   3. le score combine en parallèle tous les indices calculés (score/regles_v0.py par défaut ;
      score/regles_corroboration.py avec EIDOLON_SCORE=corroboration).
 B03 calcule ses groupes sur la fenêtre : contexte["fenetre"] = tous les candidats du passage.
+Priorisation P (priorisation.py, désactivée par défaut, EIDOLON_PRIORISATION=1) : B04 et B05 ont chacun un budget
+par heure ; les retenus au-delà sont différés (« non calculé », raison « filtré », rang dans details["priorisation"]).
 
 Règles (contrat T01, docs/data/contrat.md) :
 - Un indice dont le fichier existe mais n'a pas encore `evaluer_lot` donne « non_calculé : pas_construit ».
@@ -24,11 +26,11 @@ import shutil
 import tempfile
 import time
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eidolon import config
+from eidolon import config, priorisation
 from eidolon.contract import Alert, Candidate, Evidence, Raison, Statut, ecrire_jsonl, jour_alerte, lire_jsonl
 from eidolon.score import scorer  # EIDOLON_SCORE : v0 (défaut) ou corroboration
 from eidolon.sources import construire_candidats
@@ -66,6 +68,18 @@ def _sans_calcul(nom: str, version: str, candidats, statut: str, calcule_le: str
                      version_indice=version, statut=statut, calcule_le=calcule_le, provenance=c.provenance,
                      raison=raison, explication=explication)
             for c in candidats for h in c.noms_hote]
+
+
+def _differes(nom: str, version: str, differes, decisions: dict, cfg_p: dict, calcule_le: str) -> list[Evidence]:
+    """Candidats retenus mais différés par P : « non calculé » (raison « filtré »), jamais « absent », avec leur
+    rang dans la file d'attente (details["priorisation"])."""
+    out = []
+    for c in differes:
+        d = decisions[c.id_candidat]
+        out += [replace(e, details=priorisation.details(d, cfg_p, nom)) for e in _sans_calcul(
+            nom, version, [c], Statut.NON_CALCULE.value, calcule_le, raison=Raison.FILTRE.value,
+            explication=priorisation.explication_differe(d, cfg_p, nom))]
+    return out
 
 
 def _erreur(nom, version, candidats, calcule_le, exc: Exception) -> list[Evidence]:
@@ -156,14 +170,27 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     retenus = retenir(candidats, evidences)
     ids_retenus = {c.id_candidat for c in retenus}
     ecartes = [c for c in candidats if c.id_candidat not in ids_retenus]
+    # P (priorisation.py) : désactivée par défaut, la chaîne reste alors « union des signalés → indices coûteux »
+    cfg_p = priorisation.charger_config()
+    p_active = priorisation.active(cfg_p)
+    valeurs = priorisation.valeurs_rapides(evidences) if p_active else {}
+    bilan_p = {}
     for nom in COUTEUX:
-        evidences += lancer_indice(nom, retenus, contexte)
+        servis, differes, decisions = retenus, [], {}
+        if p_active and nom in cfg_p["voies"]:
+            decisions = priorisation.selectionner(nom, retenus, valeurs, cfg_p)
+            servis = [c for c in retenus if decisions[c.id_candidat].choisi]
+            differes = [c for c in retenus if not decisions[c.id_candidat].choisi]
+            bilan_p[nom] = {"servis": len(servis), "differes": len(differes),
+                            "budget_par_heure": cfg_p["budget_par_heure"][nom]}
+        evidences += lancer_indice(nom, servis, contexte)
         if _module(nom) is not None:  # pas construit : déjà « pas_construit » pour tous, rien de filtré
             evidences += _sans_calcul(nom, _module(nom).VERSION, ecartes, Statut.NON_CALCULE.value,
                                       contexte["calcule_le"], raison=Raison.FILTRE.value,
                                       explication="Écarté par les indices rapides : indice coûteux non lancé.")
+            evidences += _differes(nom, _module(nom).VERSION, differes, decisions, cfg_p, contexte["calcule_le"])
         else:
-            evidences += lancer_indice(nom, ecartes, contexte)
+            evidences += lancer_indice(nom, ecartes + differes, contexte)
 
     # ③ SCORE (B06) : les Evidence d'un candidat → une Alert
     alertes = scorer(evidences, candidats)
@@ -172,6 +199,8 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     bilan["avertissements"] = list(contexte.get("avertissements", []))
     bilan["durees"] = durees  # secondes par indice peu coûteux (le TODO demande de chronométrer B01)
     bilan["retenus"] = len(retenus)
+    if p_active:
+        bilan["priorisation"] = {"version": cfg_p["version"], **bilan_p}
     for nom in RAPIDES + COUTEUX:
         for statut, n in Counter(e.statut for e in evidences if e.indice == nom).items():
             bilan[f"{nom} : {statut}"] = n

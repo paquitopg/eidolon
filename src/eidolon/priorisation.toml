@@ -1,0 +1,73 @@
+# P : priorisation des candidats AVANT les indices coûteux (B04 contenu, B05 visuel). Doc : docs/priorisation.md.
+# Lecture : src/eidolon/priorisation.py (charger_config). Désactivée par défaut : la chaîne reproduit alors exactement
+# la baseline (union des signalés → indices coûteux). Activation : EIDOLON_PRIORISATION=1 (ou actif = true ci-dessous).
+# Changer une valeur = changer la version : elle part dans le bilan et dans Evidence.details["priorisation"].
+
+version = "p-0.1.0"
+actif = false
+graine = "eid-p-2026-12-03"   # départage des ex aequo et voie d'exploration : hachage blake2b(id_candidat, graine)
+
+# Budgets EXPÉRIMENTAUX, en candidats par heure d'observation et par indice coûteux. Ce ne sont PAS des capacités
+# mesurées (B04 et B05 n'ont jamais tourné sur le flux). Une journée Afnic (précision « jour ») compte pour 24 heures.
+[budget_par_heure]
+contenu = 1000
+visuel = 100
+
+# Voies, dans l'ordre : chacune prend ses meilleurs candidats éligibles non encore choisis (dédoublonnage), le quota
+# qu'elle n'utilise pas passe à la suivante, puis au classement de repli. Les notes ne comparent jamais deux indices
+# entre eux : chaque voie classe par son indice principal, avec une petite prime de corroboration.
+#   eligible : « nom », « commune_presse » (valeur > 0), « infra_seul » (infra > 0, ni nom ni commune_presse),
+#              « signale » (au moins un indice rapide > 0)
+#   note     : « nom », « commune_presse », « infra », ou « exploration » (tirage reproductible par hachage)
+[[voies.visuel]]
+nom = "B01 (+B03)"
+eligible = "nom"
+note = "nom"
+part = 0.70
+
+[[voies.visuel]]
+nom = "B02"
+eligible = "commune_presse"
+note = "commune_presse"
+part = 0.10
+
+[[voies.visuel]]
+nom = "B03 seul"
+eligible = "infra_seul"
+note = "infra"
+part = 0.10
+
+[[voies.visuel]]
+nom = "exploration"
+eligible = "signale"
+note = "exploration"
+part = 0.10
+
+[[voies.contenu]]
+nom = "B02 (+B03)"
+eligible = "commune_presse"
+note = "commune_presse"
+part = 0.50
+
+[[voies.contenu]]
+nom = "B01 (+B03)"
+eligible = "nom"
+note = "nom"
+part = 0.25
+
+[[voies.contenu]]
+nom = "B03 seul"
+eligible = "infra_seul"
+note = "infra"
+part = 0.10
+
+[[voies.contenu]]
+nom = "exploration"
+eligible = "signale"
+note = "exploration"
+part = 0.15
+
+# Classement de repli (quota resté libre) : l'indice principal de la première voie, avec sa prime.
+[repli]
+visuel = "nom"
+contenu = "commune_presse"
