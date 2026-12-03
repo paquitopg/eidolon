@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { listerAlertes } from './api.js'
 import {
-  Fictif, Motifs, Problemes, Score, StatutRevue, dateCourte, heure, libelleFamilleS8, libelleIndice, libelleSource,
+  FAMILLES, Fictif, Motifs, Problemes, Score, StatutRevue, dateCourte, heure, libelleFamilleS8, libelleIndice, libelleSource,
   libelleStatut, neutraliser, neutraliserTexte, nomAffiche, nombre, points, sansPrefixe,
 } from './commun.jsx'
 
@@ -43,6 +43,14 @@ export function kpiCartes(k) {
 
 // Options d'un filtre : celles des données (facettes), plus la valeur choisie si elle a disparu
 // des données entre-temps, pour que le menu montre toujours le filtre réellement appliqué.
+// Type d'indice : les cinq familles sont toujours proposées. La facette de l'API ne compte que les indices
+// « calculé, positif » : une famille sans positif est affichée comme telle, jamais masquée.
+function optionsIndices(facette, choisie) {
+  const cles = [...FAMILLES, ...Object.keys(facette).filter((k) => !FAMILLES.includes(k))]
+  if (choisie && !cles.includes(choisie)) cles.push(choisie)
+  return cles.map((k) => <option key={k} value={k}>{libelleIndice(k)} ({facette[k] ? `${nombre(facette[k])} positif${facette[k] > 1 ? 's' : ''}` : 'aucun positif'})</option>)
+}
+
 function options(facette, choisie, libelle) {
   const entrees = Object.entries(facette)
   if (choisie && !(choisie in facette)) entrees.push([choisie, 0])
@@ -184,10 +192,10 @@ export default function File({ filtres, setFiltres, saisie, setSaisie, reinitial
             </select>
           </label>
           <label className="champ" style={{ minWidth: 170 }}>
-            <span className="champ-libelle">Type d’indice</span>
-            <select className="saisie" value={f.indice} onChange={(e) => changer('indice')(e.target.value)}>
+            <span className="champ-libelle">Indice calculé, positif</span>
+            <select className="saisie" aria-label="Type d’indice" value={f.indice} onChange={(e) => changer('indice')(e.target.value)}>
               <option value="">Tous les indices</option>
-              {options(facettes.indices, f.indice, libelleIndice)}
+              {optionsIndices(facettes.indices, f.indice)}
             </select>
           </label>
           <label className="champ" style={{ minWidth: 150 }}>
@@ -327,6 +335,7 @@ export default function File({ filtres, setFiltres, saisie, setSaisie, reinitial
         <span><span className="motif" style={{ color: 'var(--rouge)', background: 'var(--rouge-fond)', borderColor: 'var(--rouge-bord)', borderStyle: 'solid' }}><span className="glyphe">+</span></span>indice calculé</span>
         <span><span className="motif" style={{ color: 'var(--texte-3)', borderColor: 'var(--tirets)', borderStyle: 'dashed' }}><span className="glyphe">…</span></span>non calculé (ce n’est pas un résultat négatif)</span>
         <span><span className="motif" style={{ color: 'var(--ambre)', background: 'var(--ambre-fond)', borderColor: 'var(--ambre-bord)', borderStyle: 'solid' }}><span className="glyphe">!</span></span>erreur de calcul</span>
+        <span><span className="motif" style={{ color: 'var(--bleu)', borderColor: 'var(--bleu-moyen)', borderStyle: 'dotted' }}><span className="glyphe">⏸</span></span>différé par la priorisation P (dans la fiche)</span>
         <span style={{ marginLeft: 'auto' }}>Le score mesure une priorité d’examen, pas une probabilité validée d’ingérence. Domaines neutralisés <span className="mono">[.]</span>, jamais cliquables.</span>
       </div>
     </section>

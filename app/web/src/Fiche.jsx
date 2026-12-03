@@ -8,13 +8,13 @@ import Infrastructure from './Infrastructure.jsx'
 import ContenuVisuel from './ContenuVisuel.jsx'
 import Revue from './Revue.jsx'
 import {
-  Etiquette, FAMILLES, Fictif, libelleRaison, LIBELLE_REFERENTIEL, LIBELLE_STATUT_INDICE, Problemes, StatutRevue,
+  Etiquette, FAMILLES, Fictif, libelleRaison, statutAffiche, LIBELLE_REFERENTIEL, LIBELLE_STATUT_INDICE, Problemes, StatutRevue,
   changements, dateLisible, decimal, diff, libelleFamilleS8, libelleIndice, libelleSource, libelleStatut, neutraliser,
   neutraliserTexte, nomAffiche, points, prefixe, sansPrefixe, styleTon, ton,
 } from './commun.jsx'
 
 const ONGLETS = [['synthese', 'Synthèse'], ['indices', 'Indices'], ['infra', 'Infrastructure'], ['contenu', 'Contenu et visuel'], ['observations', 'Observations'], ['revue', 'Revue analyste']]
-const ORDRE_STATUT = ['calculé', 'absent', 'erreur', 'non_calculé']
+const ORDRE_STATUT = ['calculé', 'absent', 'erreur', 'différé', 'non_calculé']
 
 function Navigation({ nav, onNaviguer }) {
   return (
@@ -193,8 +193,8 @@ function Synthese({ fiche, allerA, onNaviguer }) {
   const exclus = evidence.filter((e) => !inclus.has(e.indice))
   const couverture = FAMILLES.map((fam) => {
     const es = evidence.filter((e) => e.indice === fam)
-    const statut = ORDRE_STATUT.find((o) => es.some((e) => e.statut === o)) ?? 'manquant'
-    const e = es.find((x) => x.statut === statut)
+    const statut = ORDRE_STATUT.find((o) => es.some((e) => statutAffiche(e) === o)) ?? 'manquant'
+    const e = es.find((x) => statutAffiche(x) === statut)
     return {
       fam, statut,
       libelleStatut: statut === 'manquant' ? 'Aucun enregistrement' : LIBELLE_STATUT_INDICE[statut],
@@ -270,8 +270,8 @@ function Synthese({ fiche, allerA, onNaviguer }) {
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--texte-3)', marginBottom: 8 }}>Indices présents mais non retenus dans les contributions</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {exclus.map((e) => (
-                    <Etiquette key={e.id_evidence} statut={e.statut} className="motif"
-                      libelle={`${libelleIndice(e.indice)} · ${LIBELLE_STATUT_INDICE[e.statut] ?? e.statut}${e.raison ? ` (${libelleRaison(e)})` : ''}`} />
+                    <Etiquette key={e.id_evidence} statut={statutAffiche(e)} className="motif"
+                      libelle={`${libelleIndice(e.indice)} · ${LIBELLE_STATUT_INDICE[statutAffiche(e)] ?? e.statut}${e.raison ? ` (${libelleRaison(e)})` : ''}`} />
                   ))}
                 </div>
               </div>
@@ -394,7 +394,7 @@ function Indices({ evidence, alerte, manquantes }) {
       {manquantes.length > 0 && <div role="alert" className="msg msg-erreur">{manquantes.length} indice(s) cité(s) par l’alerte mais introuvable(s) dans les données.</div>}
       {evidence.length === 0 && <div className="vide-tirets">Aucun indice pour ce domaine.</div>}
       {evidence.map((e) => {
-        const t = ton(e.statut)
+        const t = ton(statutAffiche(e))
         const ouvert = !!ouverts[e.id_evidence]
         const contribution = alerte.contributions?.[e.indice]
         return (
@@ -403,7 +403,7 @@ function Indices({ evidence, alerte, manquantes }) {
               <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{libelleIndice(e.indice)}</h3>
               <span className="mono discret" style={{ fontSize: 12 }}>{e.version_indice}</span>
               <Fictif oui={e.provenance.nature === 'fictif'} notes={[e.provenance.note]} />
-              <span style={{ marginLeft: 'auto' }}><Etiquette statut={e.statut} libelle={LIBELLE_STATUT_INDICE[e.statut] ?? e.statut} className="motif" /></span>
+              <span style={{ marginLeft: 'auto' }}><Etiquette statut={statutAffiche(e)} libelle={LIBELLE_STATUT_INDICE[statutAffiche(e)] ?? e.statut} className="motif" /></span>
             </header>
             <div className="panneau-corps">
               <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.45 }}>{e.explication ? neutraliserTexte(e.explication) : 'Aucune explication fournie.'}</p>

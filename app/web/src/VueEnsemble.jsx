@@ -2,7 +2,8 @@
 // viennent de GET /api/alertes (kpi et facettes : toutes les alertes, avant filtres) et de /api/sante.
 // Aucune tendance ni agrégat n'est reconstruit dans le navigateur.
 import { useEffect, useState } from 'react'
-import { listerAlertes } from './api.js'
+import { lirePerimetre, listerAlertes } from './api.js'
+import Perimetre from './Perimetre.jsx'
 import { origineTexte } from './Coque.jsx'
 import { FILTRES_INITIAUX, SecondAxe, kpiCartes } from './File.jsx'
 import {
@@ -93,6 +94,15 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
   const [dossiersS8, setDossiersS8] = useState(null)
   const [erreur, setErreur] = useState(null)
   const [essai, setEssai] = useState(0)
+  const [manifeste, setManifeste] = useState(null)
+
+  // Manifeste du périmètre : affiché seulement s'il décrit CETTE instance (même fichier de revues que /api/sante).
+  useEffect(() => {
+    const c = new AbortController()
+    lirePerimetre(c.signal).then((m) => setManifeste(m), () => {})
+    return () => c.abort()
+  }, [])
+  const manifesteValide = manifeste && sante?.revues && manifeste.revues === sante.revues ? manifeste : null
 
   useEffect(() => {
     const c = new AbortController()
@@ -136,6 +146,8 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
       <p className="note-page" style={{ margin: 'calc(-1 * var(--e1)) 0 0' }}>
         « Domaines analysés » : candidats passés par le score, <strong>pas des menaces</strong>. Une alerte levée est une piste à examiner ; seule une revue humaine qualifie un domaine.
       </p>
+
+      {manifesteValide && <Perimetre manifeste={manifesteValide} servisApi={d?.kpi?.analysees} />}
 
       {erreur && (
         <div role="alert" className="msg msg-erreur" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>

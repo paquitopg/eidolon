@@ -61,11 +61,12 @@ export default function Methodologie() {
         </div>
         <div className="colonne">
           <div className="panneau" style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <h2>Quatre statuts, jamais confondus</h2>
+            <h2>Quatre statuts, jamais confondus, et un cas affiché à part</h2>
             {[['calculé', 'l’indice a trouvé un signal.'], ['absent', 'l’indice a tourné sans rien trouver.'], ['non_calculé', 'il n’a pas tourné (filtré, entrée manquante, module non disponible).'], ['erreur', 'il a échoué ; le score continue sans lui.']].map(([s, t]) => (
               <div key={s} style={{ fontSize: 13, color: 'var(--texte-2)' }}><strong style={{ color: ton(s).fg }}>{ton(s).g} {LIBELLE_STATUT_INDICE[s]}</strong> : {t}</div>
             ))}
-            <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--texte-3)' }}>Seul « Calculé, négatif » est un résultat négatif. Une preuve manquante n’est jamais une preuve négative.</p>
+            <div style={{ fontSize: 13, color: 'var(--texte-2)' }}><strong style={{ color: ton('différé').fg }}>{ton('différé').g} {LIBELLE_STATUT_INDICE['différé']}</strong> : cas particulier de « non calculé » affiché à part : l’indice coûteux (B04, B05) a été reporté par la priorisation P, faute de budget.</div>
+            <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--texte-3)' }}>Seul « Calculé, négatif » est un résultat négatif. Une preuve manquante ou différée n’est jamais une preuve négative. « Différé par P » n’est pas un statut du contrat : c’est un « non calculé » dont la raison est la priorisation.</p>
           </div>
           <div className="panneau" style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h2>Revue humaine</h2>
