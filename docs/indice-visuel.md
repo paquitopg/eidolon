@@ -4,7 +4,7 @@ Code : [`src/eidolon/indices/visuel.py`](../src/eidolon/indices/visuel.py). Test
 
 **Question posée :** le logo d'un média de référence apparaît-il dans l'en-tête du site candidat ? La sortie est un indice pour l'analyste, jamais un verdict.
 
-## État au 3/12 (version `b05-0.7.0`)
+## État au 3/12 (version `b05-0.8.0`)
 
 | Élément | État |
 |---|---|
@@ -13,7 +13,7 @@ Code : [`src/eidolon/indices/visuel.py`](../src/eidolon/indices/visuel.py). Test
 | SIFT + RANSAC | **Retiré** (voir « Pourquoi l'approche Phishpedia ») |
 | Capture Playwright | Écrite et essayée sur des sites réels : fenêtres de cookies masquées, shadow DOM parcouru, attente de la fin du chargement |
 | Cache de la banque | Fait : 3 064 logos chargés en 0 s au lieu de 128 à 165 s |
-| Banque de logos des médias | **Absente.** Tant que `data/reference/logos/` est vide, l'indice répond « non calculé » ; de même sans les poids du modèle siamois |
+| Banque de logos des médias | **Branchée sur le référentiel visuel A09** (`make logos`, lu par `eidolon.reference.logos`). Paquet public essayé : 190 logos raster, 155 domaines (les SVG sont ignorés tant qu'on ne les rend pas en bac à sable). Le format simple « un dossier par domaine » reste lu (tests, banque Phishpedia). Sans banque ni poids : « non calculé » |
 | OCR Mistral | Lit le nom écrit dans les zones de logo retenues (vérification du nom). Client écrit, testé sans réseau. **Jamais appelé** : aucune clé fournie |
 | Branchement dans la chaîne (T02) | À faire par le responsable de `pipeline.py` : ajouter `contexte["visuel"]` |
 | Seuils | Dans [`src/eidolon/indices/visuel.toml`](../src/eidolon/indices/visuel.toml), vérifiés au chargement. Posés a priori, **pas calibrés**. Changer une valeur = changer la version |
@@ -113,6 +113,26 @@ Conditions :
 - **Mémoire** : environ 0,5 à 0,6 Go (1,6 Go pendant la construction du cache ; 3,9 Go avec SIFT).
 - **Coût** : 0 €. Tout tourne en local, et l'OCR Mistral n'est pas activé.
 
+## Essai avec la banque A09 (3/12)
+
+Banque : paquet public A09 `logo-ref-0.2.0_20261203T101500Z` (190 logos raster, 155 domaines, chargés en 11 s sans cache). Un site n'étant jamais comparé à son propre logo, chaque page a été évaluée **comme si elle venait d'un domaine fictif** (copie-fictive.xyz), comme le ferait un site copieur. Sans clé Mistral.
+
+| Page | Résultat | Marque la plus proche (similarité) | 2ᵉ marque |
+|---|---|---|---|
+| la-croix.com | **forte**, 0,981 ✓ | La Croix | 0,62 |
+| lefigaro.fr | **moyenne**, 0,909 ✓ | Le Figaro | 0,66 |
+| humanite.fr | **moyenne**, 0,903 ✓ | L'Humanité | 0,64 |
+| lemonde.fr | absent ✗ | Le Monde, **0,859** (sous le seuil) | 0,77 |
+| senat.fr | absent ✗ | Sénat, **0,862** (sous le seuil) | 0,70 |
+| leparisien.fr | absent ✗ | Le Parisien, 0,797 | 0,64 |
+| 20minutes.fr | absent ✗ | 0,65, logo non retrouvé | — |
+| liberation.fr | non calculé (HTTP 403) | — | — |
+| orange.fr, mobile.free.fr (témoins hors presse) | absent ✓ | 0,58 et 0,62 | — |
+
+**Bilan :** 3 médias sur 7 reconnus, aucun faux positif (ni entre médias, ni sur les témoins). La marque juste est toujours la plus proche quand elle est trouvée, avec un écart net sur la deuxième.
+
+**Cause principale des ratés : les couleurs inversées.** Sur lemonde.fr, le logo est blanc sur fond noir, alors que la référence A09 (Wikidata) est noire sur fond blanc. Le modèle siamois y est sensible (0,859). Piste, à valider avant de l'ajouter : comparer aussi la zone en négatif, ou ajouter les références inversées à la banque, puis mesurer l'effet sur les faux positifs.
+
 ## Limites connues
 
 - **Logos de même style.** Deux logos fictifs différents, construits avec les mêmes formes et la même police, dépassent parfois le seuil de 0,87. Phishpedia signale le même type de faux positif. Les titres de presse en lettres gothiques ou à empattements y sont exposés. Il faut donc calibrer le seuil sur de vrais logos de médias, et regarder `ecart_deuxieme`.
@@ -135,7 +155,7 @@ Conditions :
 
 ## À faire
 
-1. **Banque de logos des médias** (avec Arthur et Chiara, A05/A06) : `data/reference/logos/<domaine>/logo.png` (logo actuel et variantes) et `favicon.ico`, plus un `noms.csv` (`domaine,nom`) facultatif. La banque est sur le S3, jamais dans Git. Point de départ possible : [world_outlets_logos](https://huggingface.co/datasets/ahmdjlt/world_outlets_logos), sous licence CC BY 4.0, qui contient 14 médias français et plusieurs médias étrangers imités par RRN, à compléter avec les logos actuels pris sur les sites. Ses 138 logos SVG sont à convertir en images.
+1. **Banque de logos des médias** (A09, Rose) : branchée. Restent le paquet restreint (après validation F02), le rendu des SVG en bac à sable, les logos inversés (voir l'essai A09) et les variantes anciennes des logos refaits.
 2. **Calibrage** sur des paires construites avec la banque, selon le protocole de Phishpedia : taux de bonne marque identifiée, précision, rappel. Positifs : logo contre ses variantes et ses copies retouchées. Négatifs : logos d'autres médias, surtout ceux de même style. Les domaines RRN ne servent qu'à la mesure, dans `evaluation/`.
 3. **OCR Mistral** : `MISTRAL_API_KEY=…` dans `.env` (ignoré par Git), puis un essai réel sur des logos de presse (titres stylisés, gothique du Monde). **À valider avec F02 avant tout usage réel** : l'image des zones de logo part chez un tiers (sous-traitant, à inscrire au registre).
 4. **Branchement T02** : `contexte["visuel"] = visuel.construire_contexte()` et, si possible, `contexte["cibles"]` construit à partir des `cible` des Evidence de B01.

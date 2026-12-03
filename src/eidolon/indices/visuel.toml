@@ -2,7 +2,7 @@
 # Lecture : src/eidolon/indices/visuel.py (charger_config). Doc : docs/indice-visuel.md.
 # Changer une valeur = changer la version : elle part dans Evidence.version_indice et Evidence.id_evidence.
 
-version = "b05-0.7.0"
+version = "b05-0.8.0"
 
 [siamois]
 # Similarité cosinus entre une zone de logo et un logo de référence (modèle siamois de Phishpedia).

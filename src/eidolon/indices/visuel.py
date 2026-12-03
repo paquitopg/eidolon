@@ -92,7 +92,7 @@ def charger_config(chemin: str | Path = CONFIG) -> dict:
 CFG = charger_config()
 VERSION = CFG["version"]
 
-LOGOS = config.DATA / "reference" / "logos"   # un dossier par domaine : logos/<domaine>/*.png (favicon.* à part)
+LOGOS = config.DATA / "reference" / "logos"   # livraisons A09 (make logos), ou un dossier par domaine
 REFERENCES_CSV = Path(__file__).resolve().parents[1] / "reference"  # noms des médias (institutions, médias étrangers)
 EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".bmp"}
 
@@ -239,6 +239,7 @@ class LogoRef:
     favicon: bool
     phash: int
     vecteur: np.ndarray | None = None  # empreinte du modèle siamois (2048, unitaire)
+    legitimes: tuple[str, ...] = ()    # autres domaines où ce logo est légitime (logo de groupe, A09)
 
 
 def logo_ref(domaine: str, nom: str, image, fichier: str = "", favicon: bool = False,
@@ -279,7 +280,8 @@ def _lire_cache(chemin: Path) -> dict[str, tuple[str, int, np.ndarray | None]]:
 
 
 def _ecrire_cache(chemin: Path, banque: list[LogoRef], signatures: dict[str, str]) -> None:
-    vecteurs = np.zeros((len(banque), 2048), dtype=np.float32)
+    dim = next((len(r.vecteur) for r in banque if r.vecteur is not None), 2048)
+    vecteurs = np.zeros((len(banque), dim), dtype=np.float32)
     for i, r in enumerate(banque):
         if r.vecteur is not None:
             vecteurs[i] = r.vecteur
@@ -291,11 +293,56 @@ def _ecrire_cache(chemin: Path, banque: list[LogoRef], signatures: dict[str, str
     temporaire.replace(chemin)
 
 
+def livraison_a09(dossier: Path) -> Path | None:
+    """Dernière livraison du référentiel visuel A09 sous `dossier` (ou `dossier` lui-même), sinon None.
+    Une livraison contient public/logos.parquet et, si on y a accès, restricted/logos.parquet."""
+    def est_livraison(d: Path) -> bool:
+        return any((d / paquet / "logos.parquet").exists() for paquet in ("public", "restricted"))
+    if not dossier.is_dir():
+        return None
+    if est_livraison(dossier):
+        return dossier
+    livraisons = sorted(d for d in dossier.iterdir() if d.is_dir() and est_livraison(d))
+    return livraisons[-1] if livraisons else None
+
+
+def _entrees_a09(livraison: Path, noms: dict[str, str]):
+    """(domaine, nom, chemin, favicon, légitimes) depuis le chargeur A09 (eidolon.reference.logos), sans le
+    modifier. Les SVG sont ignorés : A09 demande de ne les ouvrir qu'en bac à sable, et un rendu SVG n'est pas
+    encore fait ici. Un même fichier n'est gardé qu'une fois par domaine."""
+    from eidolon.reference.logos import ICON_TYPES, LogoReference
+    ref = LogoReference(livraison)
+    vus = set()
+    for _, ligne in ref.logos.iterrows():
+        domaine = str(ligne["official_domain"]).lower()
+        if ligne["mime"] == "image/svg+xml" or (domaine, ligne["sha256"]) in vus:
+            continue
+        vus.add((domaine, ligne["sha256"]))
+        nom = noms.get(domaine) or str(ligne.get("entity_name") or domaine)
+        if nom.lower().endswith("." + domaine):       # entité d'un sous-domaine (evene.lefigaro.fr) : le domaine
+            nom = domaine
+        legitimes = tuple(d for d in ref.legitimate_domains(ligne) if d != domaine)
+        yield domaine, str(nom), Path(ligne["path"]), ligne["image_type"] in ICON_TYPES, legitimes
+
+
+def _entrees_dossiers(dossier: Path, noms: dict[str, str]):
+    """Format simple, un dossier par domaine : logos/<domaine>/<fichier> ; favicon.* est un favicon.
+    Sert aux tests et aux banques d'essai (logos de référence de Phishpedia)."""
+    for d in sorted(p for p in dossier.iterdir() if p.is_dir()):
+        domaine = d.name.lower()
+        for fichier in sorted(d.iterdir()):
+            if fichier.suffix.lower() in EXTENSIONS:
+                yield domaine, noms.get(domaine, domaine), fichier, fichier.stem.lower() == "favicon", ()
+
+
 def charger_banque(dossier: Path = LOGOS, noms: dict[str, str] | None = None,
                    encodeur: EncodeurSiamois | None = None, cache: bool = True) -> list[LogoRef]:
-    """logos/<domaine>/<fichier> → LogoRef. Un fichier nommé favicon.* est traité comme un favicon.
+    """Banque de logos de référence → LogoRef. Deux formats :
+    - le référentiel visuel A09 (`make logos`) : dernière livraison sous `dossier`, lue par
+      eidolon.reference.logos ; le nom vient de entity_name, les logos de groupe gardent leurs domaines légitimes ;
+    - sinon, un dossier par domaine (logos/<domaine>/<fichier>, favicon.* à part), avec un noms.csv
+      (domaine,nom) facultatif.
     Plusieurs logos par domaine (variantes) sont permis, comme dans Phishpedia.
-    Un logos/noms.csv (domaine,nom) facultatif complète les noms des référentiels.
 
     Les empreintes (pHash, vecteur siamois) sont gardées en cache : un logo n'est recalculé que si son
     fichier change (taille, date) ou si le modèle change (essai : 165 s pour 3 064 logos sans cache)."""
@@ -306,24 +353,26 @@ def charger_banque(dossier: Path = LOGOS, noms: dict[str, str] | None = None,
             noms.update({l["domaine"].strip().lower(): l["nom"].strip() for l in csv.DictReader(f)})
     if not dossier.is_dir():
         return []
+    livraison = livraison_a09(dossier)
+    entrees = _entrees_a09(livraison, noms) if livraison else _entrees_dossiers(dossier, noms)
     chemin_cache = fichier_cache(dossier, encodeur)
     deja = _lire_cache(chemin_cache) if cache else {}
     banque, signatures, recalcules = [], {}, 0
-    for d in sorted(p for p in dossier.iterdir() if p.is_dir()):
-        domaine = d.name.lower()
-        for fichier in sorted(d.iterdir()):
-            if fichier.suffix.lower() not in EXTENSIONS:
-                continue
-            rel, favicon = str(fichier.relative_to(dossier)), fichier.stem.lower() == "favicon"
-            st = fichier.stat()
-            signatures[rel] = f"{st.st_size}-{st.st_mtime_ns}"
-            connu = deja.get(rel)
-            if connu and connu[0] == signatures[rel] and (favicon or encodeur is None or connu[2] is not None):
-                banque.append(LogoRef(domaine, noms.get(domaine, domaine), rel, favicon, connu[1], connu[2]))
-                continue
-            banque.append(logo_ref(domaine, noms.get(domaine, domaine), fichier.read_bytes(), fichier=rel,
-                                   favicon=favicon, encodeur=encodeur))
-            recalcules += 1
+    for domaine, nom, fichier, favicon, legitimes in entrees:
+        rel = str(fichier.relative_to(dossier))     # un fichier partagé par plusieurs domaines : mêmes empreintes
+        st = fichier.stat()
+        signatures[rel] = f"{st.st_size}-{st.st_mtime_ns}"
+        connu = deja.get(rel)
+        if connu and connu[0] == signatures[rel] and (favicon or encodeur is None or connu[2] is not None):
+            banque.append(LogoRef(domaine, nom, rel, favicon, connu[1], connu[2], legitimes))
+            continue
+        try:
+            r = logo_ref(domaine, nom, fichier.read_bytes(), fichier=rel, favicon=favicon, encodeur=encodeur)
+        except Exception:                           # fichier illisible : ignoré, la banque se charge quand même
+            continue
+        r.legitimes = legitimes
+        banque.append(r)
+        recalcules += 1
     if cache and (recalcules or len(deja) != len(banque)):
         _ecrire_cache(chemin_cache, banque, signatures)
     return banque
@@ -674,17 +723,29 @@ def construire_contexte(dossier: Path = LOGOS, siamois: bool = True, ocr: bool =
                     ocr=OcrMistral(cle) if cle else None)
 
 
-def _meme_site(domaine_ref: str, candidat: Candidate) -> bool:
-    """Le site légitime lui-même (ou un de ses sous-domaines) n'est pas comparé à son propre logo."""
+def _phash_ou_rien(image) -> int | None:
+    """pHash d'une image téléchargée, ou None si elle est absente ou illisible (favicon SVG, page d'erreur HTML :
+    essai humanite.fr)."""
+    if not image:
+        return None
+    try:
+        return phash(vers_gris(image))
+    except Exception:
+        return None
+
+
+def _meme_site(ref: LogoRef, candidat: Candidate) -> bool:
+    """Le site légitime lui-même (ou un de ses sous-domaines) n'est pas comparé à son propre logo ; un logo de
+    groupe (A09 : groupe de presse, Marque de l'État) n'est comparé à aucun site légitime du groupe."""
     rd = candidat.domaine_enregistrable
-    return rd == domaine_ref or rd.endswith("." + domaine_ref) or domaine_ref.endswith("." + rd)
+    return any(rd == d or rd.endswith("." + d) or d.endswith("." + rd) for d in (ref.domaine, *ref.legitimes))
 
 
 def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[str] | None = None) -> dict:
     """Similarité siamoise par domaine de référence (la meilleure sur toutes les zones et tous les logos du
     domaine), paires écartées par le nom lu (OCR), et confirmations (pHash, nom lu) hors valeur. cibles : domaines à comparer
     seuls (ceux que B01 désigne) ; sans elles, toute la banque."""
-    refs = [r for r in ctx.banque if not _meme_site(r.domaine, candidat) and (not cibles or r.domaine in cibles)]
+    refs = [r for r in ctx.banque if not _meme_site(r, candidat) and (not cibles or r.domaine in cibles)]
     zones = [z for z in capture.logos if z.size]
 
     # 1. modèle siamois : chaque zone de logo contre chaque logo de référence (plusieurs par domaine). Le modèle
@@ -740,7 +801,7 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
         if methode not in c or meilleure(preuve, c[methode]):
             c[methode] = preuve
 
-    empreintes = [(phash(vers_gris(capture.favicon)), "favicon")] if capture.favicon else []
+    empreintes = [(h, "favicon")] if (h := _phash_ou_rien(capture.favicon)) is not None else []
     empreintes += [(phash(vers_gris(z)), "logo") for z in zones]
     for r in refs:
         for h, methode in empreintes:

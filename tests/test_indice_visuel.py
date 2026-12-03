@@ -202,6 +202,46 @@ def test_favicon_plus_strict_que_les_logos():
     assert par_zone["confirmations"]["gazette-fictive.fr"]["logo"]["distance"] == 6
 
 
+def test_favicon_et_logo_illisibles_ignores(banque, tmp_path):
+    """Essai humanite.fr : favicon illisible (SVG ou page HTML) ; il est ignoré au lieu de faire planter l'indice."""
+    capture = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None), logos=[zone()], favicon=b"<html>404</html>")
+    assert evaluer(banque, capture).statut == "calculé"
+    (tmp_path / "gazette-fictive.fr").mkdir()
+    (tmp_path / "gazette-fictive.fr" / "logo.png").write_bytes(octets(GAZETTE))
+    (tmp_path / "gazette-fictive.fr" / "casse.png").write_bytes(b"pas une image")
+    assert [r.fichier for r in visuel.charger_banque(tmp_path, noms={}, cache=False)] == ["gazette-fictive.fr/logo.png"]
+
+
+def test_livraison_a09(tmp_path):
+    """Format du référentiel visuel A09 : nom de l'entité, SVG ignorés, logo de groupe légitime pour tout le groupe."""
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("pyarrow")
+    paquet = tmp_path / "logo-ref-0.2.0_test" / "public"
+    (paquet / "images").mkdir(parents=True)
+    (paquet / "images" / "g.png").write_bytes(octets(GAZETTE))
+    (paquet / "images" / "g.svg").write_bytes(b"<svg/>")
+    (paquet / "images" / "c.png").write_bytes(octets(COURRIER))
+    lignes = [
+        dict(entity_id="e1", entity_name="Gazette Fictive", official_domain="gazette-fictive.fr", file="images/g.png",
+             mime="image/png", image_type="wordmark", sha256="a", attribution_level="entity", shared_group_domains=None),
+        dict(entity_id="e1", entity_name="Gazette Fictive", official_domain="gazette-fictive.fr", file="images/g.svg",
+             mime="image/svg+xml", image_type="logo", sha256="b", attribution_level="entity", shared_group_domains=None),
+        dict(entity_id="e2", entity_name="Courrier Imaginaire", official_domain="courrier-imaginaire.fr",
+             file="images/c.png", mime="image/png", image_type="logo", sha256="c", attribution_level="group",
+             shared_group_domains=json.dumps(["courrier-imaginaire.fr", "courrier-du-soir.fr"])),
+    ]
+    pd.DataFrame(lignes).to_parquet(paquet / "logos.parquet")
+    (paquet / "domain_map.json").write_text(json.dumps({"e1": ["gazette-fictive.fr"], "e2": ["courrier-imaginaire.fr"]}))
+    (paquet / "shared_groups.json").write_text("{}")
+    b = visuel.charger_banque(tmp_path, noms={}, encodeur=FAUX)
+    assert [(r.domaine, r.nom, r.legitimes) for r in b] == [
+        ("gazette-fictive.fr", "Gazette Fictive", ()),
+        ("courrier-imaginaire.fr", "Courrier Imaginaire", ("courrier-du-soir.fr",))]
+    capture = visuel.Capture(url="https://courrier-du-soir.fr/", en_tete=en_tete(None), logos=[zone(COURRIER)])
+    assert evaluer(b, capture, rd="courrier-du-soir.fr").details["refs_comparees"] == 1   # son logo de groupe exclu
+    assert evaluer(b, capture, rd="copie-fictive.xyz").cible == "dom:courrier-imaginaire.fr"
+
+
 def test_en_tete_sans_logo_absent(banque):
     e = evaluer(banque, visuel.Capture(url="https://sans-logo.xyz/", en_tete=en_tete(None)), rd="sans-logo.xyz")
     assert (e.statut, e.force, e.valeur) == ("absent", "aucune", 0.0)
