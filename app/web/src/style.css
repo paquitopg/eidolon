@@ -54,3 +54,7 @@ table.attente { opacity: 0.6; }
 .historique-revues { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
 .historique-revues ul { margin: 0; padding-left: 20px; }
 .legende-decisions { list-style: none; padding-left: 0; min-width: 220px; }
+
+/* Second axe S8 (expérimental) : badge distinct du score de priorité */
+.chip-s8 { background: #fff3d6; border-color: #f2a600; margin-left: .4em; }
+.cartes-kpi .carte { min-width: 160px; }  /* 5 cartes sur une ligne avec « Dossiers S8 sans alerte » */
