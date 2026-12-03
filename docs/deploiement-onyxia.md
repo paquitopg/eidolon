@@ -39,6 +39,7 @@ Durée constatée par Paco pour recréer un service de démo : environ 15 minute
 | Dépendance | Source | Quand | Hors SSPCloud | Remplacement possible |
 |---|---|---|---|---|
 | Paquets Python | PyPI | installation | oui | miroir ou paquets copiés sur le S3 |
+| pip (get-pip.py) | bootstrap.pypa.io | installation, seulement si python3.X-venv manque (cas des services Onyxia) | oui | `sudo apt-get install python3.12-venv` |
 | Paquets du front (npm) | registre npm | construction du front | oui | front construit une fois, copié avec la démo (déjà le cas en T04) |
 | Données de l'équipe | S3 SSPCloud | `make donnees` | **non** | — |
 | Public Suffix List | GitHub (commit figé) | `make donnees` | oui | copie sur le S3 |

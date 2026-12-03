@@ -26,7 +26,9 @@ aide:
 	@echo "make demo-jury  la démo ouverte au jury sur l'adresse publique du service (port 5000), avec le mot de passe de .env"
 
 installer:
-	$(PYTHON) -m venv .venv
+	@# Sans le paquet python3.X-venv (images Onyxia), ensurepip manque : venv sans pip, puis pip installé par get-pip.py.
+	$(PYTHON) -m venv .venv || { rm -rf .venv && $(PYTHON) -m venv --without-pip .venv \
+		&& $(PY) -c "import urllib.request; exec(urllib.request.urlopen('https://bootstrap.pypa.io/get-pip.py').read())" -q; }
 	$(PY) -m pip install -q -e ".[app]"
 
 donnees:
