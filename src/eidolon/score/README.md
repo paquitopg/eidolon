@@ -10,6 +10,8 @@
 
 | Fichier | Tâche |
 |---|---|
+| `second_axe.py` | S8 (expérimental, `EIDOLON_S8=1`) : second axe « médias potentiellement inventés » (B02, B03, B04) ; complète l'explication, n'écrase pas l'indice ; doc : [docs/second_axe.md](../../../docs/second_axe.md) |
+| `second_axe.toml` | S8 : coefficients, seuil ancré, familles |
 | `regles_v0.py` | B06 : `scorer(evidences, candidats) -> list[Alert]` ; doc : [docs/score.md](../../../docs/score.md) |
 | `regles_v0.toml` | B06 : poids et seuil d'alerte |
 | `regles_corroboration.py` | B06 : règles par corroboration (score-c1.0.0), proposée pour remplacer V0, activée par `EIDOLON_SCORE=corroboration` ; même interface |
