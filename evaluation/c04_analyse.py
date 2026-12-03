@@ -82,7 +82,7 @@ def preparer(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-# ------------------------------------------------------------------ politiques de sélection (simulées)
+# ------------------------------------------------------------------ politiques de sélection (recalculées hors production)
 def politique(df: pd.DataFrame, nom: int, b02: int, infra: int, ml: bool = True) -> pd.Series:
     """Retenu si un indice atteint son niveau minimal (0 = indice ignoré). (1, 1, 1, ML) = OU actuel."""
     r = pd.Series(False, index=df.index)
@@ -750,13 +750,13 @@ def chiffres(a) -> None:
               "fenêtre réellement traitée ; l'heure 20 (réservée B01-R3) n'est jamais ouverte ; aucune extrapolation à 24 h", "passages.csv:heure")
     pol = lire("politiques")
     for _, r in pol[pol.nommee.notna()].iterrows():
-        ajout(f"politique[{r.nommee}]_certstream_par_heure", r.get("certstream_moyenne_par_passage"), "SIMULÉ : volume par heure qu'enverrait cette politique aux indices coûteux", "politiques.csv")
+        ajout(f"politique[{r.nommee}]_certstream_par_heure", r.get("certstream_moyenne_par_passage"), "RECALCULÉ : volume par heure qu'enverrait cette politique aux indices coûteux (même Evidence, autre règle)", "politiques.csv")
         if "hist_rrn_couverture" in r:
             ajout(f"politique[{r.nommee}]_rrn2022_retenus", r.get("hist_rrn_couverture"), "HISTORIQUE EXPLORATOIRE, NON VALIDÉ : part de RRN 2022 retenue au rejeu A07b, domaines passés seuls (sans botte de foin, B03 optimiste) ; plafond, pas un rappel (rappel : C03)", "politiques.csv:hist_rrn_couverture")
     sm = lire("scores_methodes").groupby(["source", "methode"])[["alertes_v0", "alertes_methode", "conservees", "perdues", "gagnees"]].sum()
     for (s_, m), r in sm.iterrows():
         for c in r.index:
-            ajout(f"score[{m}]_{s_}_{c}", int(r[c]), "SIMULÉ : variante de score rejouée sur les Evidence réelles, comparée à V0.9.0 (production)", "scores_methodes.csv")
+            ajout(f"score[{m}]_{s_}_{c}", int(r[c]), "RECALCULÉ : variante de score recalculée sur les mêmes Evidence réelles, comparée à V0.9.0 (production)", "scores_methodes.csv")
     ea = lire("effet_appoint")
     for _, r in ea.iterrows():
         ajout(f"{r.source}_nom_ge_0_90_sans_alerte_a_cause_infra", int(r.nom_ge_0_90_sans_alerte_a_cause_infra),
@@ -772,8 +772,8 @@ def chiffres(a) -> None:
               f"`{man['commit'][:7]}` ; score `{man['score']['version']}` ; indices {man['indices']}. Mode strict, réseau bloqué, "
               "B04 sans visite (non calculé), B05 pas construit.", "",
               f"**Fenêtre d'observation.** Afnic : 61 jours, définitif. Certstream : {fen}", "",
-              "Nature des chiffres : MESURÉ sauf mention SIMULÉ (rejeu hors ligne sur les Evidence réelles) ou "
-              "HISTORIQUE EXPLORATOIRE (rejeu A07b, non validé).", "",
+              "Nature des chiffres : MESURÉ (sortie de la chaîne de production) sauf mention RECALCULÉ (autre règle appliquée aux mêmes "
+              "Evidence réelles, hors production) ou HISTORIQUE EXPLORATOIRE (rejeu A07b, non validé). Rien ici ne dépend de B04/B05.", "",
               "| chiffre | valeur | définition | source |", "|---|---|---|---|"]
     lignes += [f"| `{r.chiffre}` | {'' if pd.isna(r.valeur) else r.valeur} | {r.definition} | `{r.source}` |" for r in df.itertuples()]
     lignes += ["", "Compte rendu, limites et méthode : `COMPTE_RENDU_C04` (hors dépôt) et `notebooks/C04_pipeline_evaluation.ipynb`."]
