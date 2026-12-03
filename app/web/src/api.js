@@ -42,3 +42,5 @@ export const enregistrerRevue = (id, revue) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(revue),
   })
+
+export const lireCoordination = (signal) => appeler('api/coordination', { signal })
