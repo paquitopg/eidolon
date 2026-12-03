@@ -22,7 +22,7 @@ SORTIE = EVAL / "livraison"
 
 COLONNES = ["domaine", "etiquette", "origine", "partie", "jour", "signale_naissance",
             "nom", "commune_presse", "infra",
-            "a_page", "page_active", "nait_vide", "nb_car_max", "nb_ids_suivi", "id_partage_nb", "traces_ia"]
+            "a_page", "page_active", "nom_dans_page", "nait_vide", "nb_car_max", "nb_ids_suivi", "id_partage_nb", "traces_ia"]
 
 LISEZMOI = """# Jeu d'évaluation eidolon
 
@@ -50,7 +50,8 @@ hackathon (D05).
 | `signale_naissance` | 1 si au moins un indice de naissance a signalé le domaine |
 | `nom`, `commune_presse`, `infra` | valeur de chaque indice, de 0 (rien) à 1 (très suspect) ; vide = non calculé |
 | `a_page` | une page archivée a été trouvée (vide = domaine non collecté sur la Wayback Machine) |
-| `page_active` | au moins une page avec un vrai contenu (pas de parking, ni d'installation par défaut, ≥ 300 caractères) |
+| `page_active` | au moins une page avec un vrai contenu (≥ 300 caractères ; ni parking, ni installation par défaut, ni avertissement Cloudflare, ni revendeur de domaines) |
+| `nom_dans_page` | une page active cite le nom du site ; 0 = page sans rapport (domaine repris par un autre, modèle recopié) : à vérifier, l'étiquette peut ne plus valoir pour le contenu |
 | `nait_vide` | la première page après la création était vide (mise en sommeil) |
 | `nb_car_max` | caractères de texte de la page la plus riche |
 | `nb_ids_suivi`, `id_partage_nb` | identifiants Google Analytics / Tag Manager trouvés, et nombre d'autres domaines qui les partagent |
@@ -96,7 +97,7 @@ def main() -> None:
                 "jour": s.get("jour", ""), "signale_naissance": "" if s.get("nb_signaux", "") == "" else int(s["nb_signaux"] != "0"),
                 "nom": s.get("nom_valeur", ""), "commune_presse": s.get("commune_presse_valeur", ""),
                 "infra": s.get("infra_valeur", ""),
-                **{k: c.get(k, "") for k in ("a_page", "page_active", "nait_vide", "nb_car_max", "nb_ids_suivi",
+                **{k: c.get(k, "") for k in ("a_page", "page_active", "nom_dans_page", "nait_vide", "nb_car_max", "nb_ids_suivi",
                                              "id_partage_nb", "traces_ia")}}
 
     vus = set()
@@ -124,7 +125,7 @@ def main() -> None:
         w.writeheader()
         w.writerows(lignes)
     garder = ("domaine", "etiquette", "partie", "origine", "horodatage", "moment", "vide", "url_archive", "titre_site",
-              "titres", "texte", "nb_caracteres", "ids_suivi")
+              "titres", "texte", "nb_caracteres", "ids_suivi", "nom_dans_page")
     n_pages = 0
     with open(EVAL / "jeu_contenu" / "jeu_contenu.jsonl", encoding="utf-8") as src, \
             open(SORTIE / "pages.jsonl", "w", encoding="utf-8") as out:
