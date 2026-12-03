@@ -6,7 +6,7 @@ Ce qu'est un certificat, pourquoi les journaux Certificate Transparency sont la 
 
 Quand un navigateur ouvre `https://www.lemonde.fr`, il doit s'assurer que le serveur appartient bien à `lemonde.fr`. La preuve, c'est le **certificat TLS** : un petit fichier dans lequel une **autorité de certification** (Let's Encrypt, Google Trust Services, Sectigo…) atteste que « cette clé appartient à ces noms de domaine ». C'est ce qui affiche le cadenas.
 
-**Certificate Transparency (CT)** ajoute une règle : depuis 2018, les navigateurs n'acceptent un certificat que s'il a été publié dans des **journaux publics**, où l'on ne peut qu'ajouter des entrées. Le but initial est de repérer les certificats émis par erreur ou frauduleusement. L'effet secondaire nous intéresse : **les journaux CT forment une liste publique, quasi en temps réel, de presque tous les nouveaux sites HTTPS du monde.** Notre enregistrement en voit environ **1,1 million par heure**.
+**Certificate Transparency (CT)** ajoute une règle : depuis 2018, les navigateurs n'acceptent un certificat que s'il a été publié dans des **journaux publics**, où l'on ne peut qu'ajouter des entrées. Le but initial est de repérer les certificats émis par erreur ou frauduleusement. L'effet secondaire nous intéresse : **les journaux CT forment une liste publique, quasi en temps réel, de presque tous les nouveaux sites HTTPS du monde.** Notre enregistrement en voit environ **1,1 million par heure**. Mesure de C04 sur le 2/12 : ~2,05 millions de noms par heure, soit ~623 000 domaines enregistrables distincts ([C04](../evaluation/c04_volume.md)).
 
 Un faux média a besoin du HTTPS : sans lui, le navigateur affiche un avertissement et le lien inspire peu confiance quand il est partagé. Il apparaît donc dans les journaux CT **dès sa mise en ligne**, en général **avant** que des comptes ne commencent à le diffuser.
 
@@ -31,11 +31,11 @@ Une ligne JSON par certificat, dans `data/certstream/AAAA-MM-JJ/HH.jsonl.gz` (he
 
 ## Usage dans eidolon
 
-1. **Entrée principale de l'étage 1.** Chaque nouveau nom de domaine passe par l'indice « ressemblance du nom » avec la liste de référence. C'est le premier filtre : seuls les noms retenus passent aux indices visuel, contenu reformulé et infrastructure.
-2. **Indice d'infrastructure.** Plusieurs domaines ressemblants certifiés dans la même heure par la même autorité forment une « rafale », le schéma observé pour RRN.
+1. **Entrée principale de l'étage 1.** Chaque nouveau domaine passe par les trois indices peu coûteux : ressemblance du nom (B01), commune + presse (B02) et infrastructure (B03). Un domaine signalé par **au moins l'un des trois** (OU, pas le nom seul) passe aux indices coûteux, contenu reformulé (B04) et visuel (B05). Sur certstream, ~47 000 domaines par heure passent ce filtre, dont 80 à 92 % signalés par B03 seul ([C04](../evaluation/c04_volume.md)).
+2. **Indice d'infrastructure (B03).** Un certificat partagé avec un autre candidat, ou le même nom sur plusieurs extensions ; une « rafale » si ces domaines apparaissent à moins d'une heure d'écart, le schéma observé pour RRN 2022. B03 ne vaut que 0,3 ou 0,6 et n'est qu'un indice d'appoint ([score.md](score.md)).
 3. **Évaluation, avec l'enregistrement de 36 heures.** C'est un échantillon réel du flux, qui permet :
-   - de mesurer **combien d'alertes par jour** produit l'indice de nom, le chiffre dont le pitch a besoin ;
-   - de tirer au hasard des domaines négatifs pour le score V1 ;
+   - de mesurer **combien d'alertes** produit la chaîne : 38,8 alertes levées par heure en moyenne sur le 2/12 (score V0, [C04](../evaluation/c04_volume.md)) ;
+   - de tirer au hasard des domaines **non étiquetés** pour le score V1 (jamais présentés comme des négatifs vérifiés) ;
    - de le rejouer pendant la démo, avec un résultat garanti même si le flux en direct tombe.
 4. **Historique (crt.sh).** La date du premier certificat de chaque domaine RRN indique à quel moment les journaux CT l'auraient vu (`data/rrn_certificats.csv`).
 
@@ -52,7 +52,7 @@ Seul `liberation.xyz` correspond au schéma RRN (le nom exact d'un vrai média s
 **Ce que cela confirme dans l'architecture :**
 
 - l'indice de nom doit comparer des **noms entiers** et des **changements d'extension**, pas chercher un mot à l'intérieur d'un nom, et écarter les sous-domaines des domaines officiels ;
-- l'indice **contenu reformulé** est ce qui séparera un vrai faux média du bruit.
+- l'indice **contenu reformulé** est ce qui séparera une imitation de média active du bruit.
 
 ## Limites
 

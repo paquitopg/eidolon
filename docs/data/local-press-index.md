@@ -1,5 +1,7 @@
 # Indice « commune + vocabulaire de presse » — interface d'évaluation (v0.1.0)
 
+> **Document historique (état au 2/12).** Décrit la v0.1.0 de `cppap_lib.local_press_index`. Le produit utilise `src/eidolon/indices/commune_presse.py` (b02-0.2.0, lexique A04 v1 et stoplist) : voir [indice-commune-presse.md](../indice-commune-presse.md). Les chiffres du § 5 datent de la v0. Pour l'état actuel : [etat-projet.md](../etat-projet.md) et [TODO.md](../../TODO.md).
+
 **Statut : piste de détection, jamais une preuve.** De vrais journaux locaux portent ce type de nom : sur les 2 222 domaines de médias CPPAP, 160 déclenchent l'indice (voir §5).
 
 ## 1. Objet

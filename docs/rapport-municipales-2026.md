@@ -24,7 +24,7 @@ Réponse courte : **non**. Vigiscore évalue l'impact d'une ingérence **déjà 
 
 | | eidolon | Vigiscore |
 |---|---|---|
-| Question | Ce domaine est-il un faux média ? Qui diffuse ses liens ? | Cette opération détectée peut-elle avoir un impact ? |
+| Question | Ce domaine imite-t-il un média ? Qui diffuse ses liens ? | Cette opération détectée peut-elle avoir un impact ? |
 | Moment | Enregistrement du domaine, avant l'amplification | Après la détection |
 | Méthode | Indices calculés automatiquement | Grille d'analyse, en partie qualitative |
 | Sortie | Alerte expliquée, fiche, graphe, export STIX | Niveau d'impact potentiel, aide à la décision de réponse |

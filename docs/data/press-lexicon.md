@@ -1,5 +1,7 @@
 # Vocabulaire journalistique tiré des titres CPPAP
 
+> **Document historique (état au 2/12).** Étude de faisabilité. Ses perspectives sont réalisées : lexique v1 annoté (A04) et branché dans B02 ([indice-commune-presse.md](../indice-commune-presse.md)). Pour l'état actuel : [etat-projet.md](../etat-projet.md) et [TODO.md](../../TODO.md).
+
 Étude de faisabilité pour l'indice « nom qui ressemble à un titre de presse locale » (nom de commune + mot de presse), proposé après la campagne CopyCop de plus de 100 faux sites `.fr` de presse locale (voir [rapport-municipales-2026.md](../rapport-municipales-2026.md) et [questions-ouvertes.md](../questions-ouvertes.md)).
 
 Question : peut-on **extraire des données** le lexique des mots de presse, plutôt que de l'écrire à la main ?

@@ -2,6 +2,8 @@
 
 Comment mesurer eidolon sans se tromper soi-même : quelles données servent à régler, lesquelles servent à mesurer, et ce qu'on a le droit d'annoncer. À relire par Data science (C03, B06) avant de figer un chiffre.
 
+> **Mise à jour du 3/12 au soir.** Les faits ci-dessous ont été recalés sur `main` (versions, registre). Trois points de méthode restent **à trancher par Data science** : voir § 9. Aucun chiffre de rappel du produit (C03) n'existe encore.
+
 ## 1. Ce qu'on évalue
 
 L'unité est **un domaine, le jour où eidolon le voit** (liste Afnic du jour, ou premier certificat). La question : parmi tous les domaines d'un jour, les faux sites connus ressortent-ils en tête ?
@@ -19,8 +21,8 @@ Le banc d'essai A07b (`evaluation/rejeu.py`) ne mesure que **l'étage 1**. L'ét
 
 | Type | Données | Statut |
 |---|---|---|
-| **Faux sites** | RRN (VIGINUM, 637, catégories C01), CopyCop (PROPAGIA, 84 ; liste Insikt ~141 à extraire) | vérifiés par la source |
-| **Vrais sites difficiles** | médias français hors CPPAP (A06, ~77 avec site), institutions (A05) | vrais, et ressemblants : les meilleurs négatifs |
+| **Faux sites** | RRN (VIGINUM, 637 dans `NDD_RRN.csv`, catégories C01 ; 648 avec les 11 domaines vus seulement dans le bundle STIX, base du rejeu crt.sh), CopyCop (PROPAGIA, 84 ; liste Insikt ~141 à extraire ; [indice-nom.md](indice-nom.md) et [indice-commune-presse.md](indice-commune-presse.md) comptent 102 sites et 37 « miroirs » : cette liste n'est ni dans le dépôt, ni sur le S3 public, et PROPAGIA compte exactement 84 sites (vérifié le 3/12 sur les sources et les noms d'hôte) ; origine à documenter par la responsable de B01 et B02 avant de citer ces chiffres) | vérifiés par la source |
+| **Vrais sites difficiles** | médias français hors CPPAP (A06, ~77 avec site selon la collecte d'Arthur ; **`medias_etrangers.csv` n'a que son en-tête dans le dépôt**), institutions (A05, 87 domaines) | vrais, et ressemblants : les meilleurs négatifs |
 | **Médias de référence** | CPPAP (échantillon de 200, pages Wayback) | légitimes mais **non vérifiés comme négatifs** (un domaine peut avoir été repris) : à signaler avec tout chiffre |
 | **Non étiquetés** | les autres domaines Afnic et certstream des mêmes jours (la « botte de foin ») | **présumés** ordinaires, jamais vérifiés : à ne pas appeler « négatifs » |
 | **Relus à la main** | échantillon des premiers de chaque jour (C05) | seule estimation fiable de la précision |
@@ -38,12 +40,17 @@ Le banc d'essai A07b (`evaluation/rejeu.py`) ne mesure que **l'étage 1**. L'ét
 | Donnée | A servi à | Conséquence |
 |---|---|---|
 | RRN 2022 | régler B03 (`evaluation/b03_reglage.py`) | entraînement seulement |
-| RRN 2023-2025 | justifier la règle « infra = indice d'appoint » du score v0.8.0 | fuite légère à signaler |
+| RRN 2023-2025 | justifier la règle « infra = indice d'appoint » du score v0.8.0 (toujours en vigueur en v0.9.0) | fuite légère à signaler |
 | RRN 2023 | choisir le seuil du score (partie validation) | ne compte pas dans le chiffre annoncé : seuls RRN 2024-2025 et CopyCop mesurent |
 | Afnic octobre 2026, certstream 2/12 13 h | négatifs faibles de la partie apprentissage de B02 | exclus de toute mesure |
 | Extrait de CopyCop | écrire les affixes de B01 (`indices/nom.py`) | CopyCop ne teste pas cette règle de façon indépendante |
 | PROPAGIA (vue d'ensemble) | repérer le signal registrar (73/84 chez deux registrars) | CopyCop ne teste pas ce signal : le valider sur la liste Insikt hors PROPAGIA |
 | Lexique de B02 (`hexagone`, `patriote`…) | **à confirmer** avec sa responsable | réserve sur le chiffre CopyCop de B02 |
+| Titres des médias de référence (corpus RSS, 2/12) | régler les seuils de B04 ([b04_seuils.md](../evaluation/b04_seuils.md)) | aucune donnée de faux site ; B04 reste mesurable sur RRN et CopyCop |
+| Phishpedia (Logo2K+, 277 marques) | poids du modèle siamois de B05, seuils posés a priori ([indice-visuel.md](indice-visuel.md)) | pas de calibrage sur nos données ; aucune fuite de nos jeux de test |
+| Cas fictifs lisibles | paramètres du score par corroboration (plafond 0,7, β, seuils 75 et 0,90) | posés a priori, rien de réglé sur RRN ou CopyCop |
+| certstream 2/12 (00 h à 02 h) | audit qui motive le score par corroboration ([score.md](score.md)) | heures à exclure d'une mesure de bruit comparant V0 et la corroboration |
+| certstream 2/12 (14 h, puis 23 h dans la PR #88) | mesure de volume C04 ([c04_volume.md](../evaluation/c04_volume.md)) | mesure, pas réglage ; l'heure 20 h est réservée (jamais ouverte) |
 
 À compléter à chaque nouvelle règle ou nouveau réglage.
 
@@ -62,7 +69,7 @@ Jeu de domaines prêt à l'emploi : `python evaluation/jeu_score.py` → `data/e
 
 ## 6. Les mesures
 
-- **Rappel à budget** : nombre de faux sites parmi les *k* premiers domaines de chaque jour (k = 10, 25, 50). Il ne dépend d'aucun seuil arbitraire et correspond au travail réel de l'analyste. Exemple (CopyCop, score v0.8.0) : un faux site est en médiane au 45ᵉ rang sur ~2 300 domaines de sa journée.
+- **Rappel à budget** : nombre de faux sites parmi les *k* premiers domaines de chaque jour (k = 10, 25, 50). Il ne dépend d'aucun seuil arbitraire et correspond au travail réel de l'analyste. Exemple (CopyCop, score v0.8.0, mesure antérieure à la v0.9.0 actuelle) : un faux site est en médiane au 45ᵉ rang sur ~2 300 domaines de sa journée.
 - **Fausses alertes sur les vrais sites difficiles** (A06) : combien de vrais petits médias passent devant les faux sites.
 - **Précision** : uniquement par relecture manuelle (C05).
 - **Toujours une fourchette** : 57/72, c'est 68 % à 87 % (intervalle de Wilson à 95 %).
@@ -81,3 +88,11 @@ Observations sur PROPAGIA, à présenter comme une analyse de la campagne et non
 > « En rejouant les journées où sont nés les faux sites, eidolon place X % des sites CopyCop parmi les k premiers domaines de leur journée (fourchette …), pour k domaines lus par jour ; sur RRN 2024-2025, Y %. »
 
 Toujours préciser : étage 1 seulement, fourchette, et les réserves du registre.
+
+## 9. À trancher par Data science (relevé le 3/12)
+
+Ces points sont relevés en relisant `main`. Ils ne sont pas tranchés ici.
+
+1. **Rôle de RRN 2023.** Le § 5, `evaluation/jeu_score.py` et la règle du [README de `evaluation/`](../evaluation/README.md) en font la partie « validation » qui choisit le seuil. Mais la ligne `rejeu.py` du même README (« 2022 réglage / 2023-2025 test ») et [TODO.md](../TODO.md) (« mesure du rappel sur 2023-2025 seulement ») le comptent encore dans la mesure. Il faut confirmer la règle et aligner ces deux mentions : le chiffre C03 en dépend.
+2. **« Négatifs faibles » tirés d'Afnic et de certstream** (registre, ligne B02). CLAUDE.md interdit de traiter Afnic comme une population bénigne. Il faut dire comment B02 s'en sert (non étiquetés, apprentissage positif et non étiqueté ?) et le formuler ainsi.
+3. **Jeu de contenu (`pages.jsonl`, PR #67).** La revue de code a confirmé qu'un domaine de test CopyCop recréé dans Afnic en 2026 peut être rangé en entraînement, avec l'étiquette 0. Elle a aussi confirmé que des pages Wayback en échec ne sont jamais retentées, et que l'extraction perd du texte après des balises vides. Ne tirer aucun chiffre de contenu de ce jeu avant correction.

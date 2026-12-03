@@ -1,5 +1,7 @@
 # Guide d'annotation — lexique journalistique v1
 
+> **Document historique (état au 2/12).** L'annotation A04 est faite, mais pas selon ce guide : annotation de Chiara assistée par IA, retenue avec Arthur, kappa non calculé. Le lexique v1 est dans `src/eidolon/reference/lexique_presse_v1.csv` et `stoplist_lieux_v1.csv`. Pour l'état actuel : [etat-projet.md](../etat-projet.md) et [TODO.md](../../TODO.md).
+
 Fichier : `data/interim/lexicon/press_lexicon_annotation_v1.csv` (400 items : 300 mots, 100 bigrammes, tirés des titres CPPAP).
 Deux annotateurs, **indépendamment** : chacun remplit sa colonne (`annotator_1_category` ou `annotator_2_category`) sans regarder l'autre. Durée estimée : 45 à 60 min par personne.
 

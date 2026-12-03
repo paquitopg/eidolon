@@ -16,6 +16,8 @@ alertes = scorer(evidences, candidats)    # list[Evidence], list[Candidate] -> l
 
 « V1 » reste le nom du score appris de B07 (régression, Dan) : la méthode ci-dessous est une nouvelle version des **règles** de B06.
 
+Deux options expérimentales s'ajoutent au score sans le modifier : le **second axe S8** ([second_axe.md](second_axe.md), `EIDOLON_S8=1`), qui note les médias potentiellement inventés à partir de B02, B03 et B04, et la **priorisation P** ([priorisation.md](priorisation.md), `EIDOLON_PRIORISATION=1`), qui décide quels candidats reçoivent B04 et B05.
+
 ## Règles par corroboration (score-c1.0.0)
 
 ### Pourquoi changer V0
@@ -45,7 +47,7 @@ V0 calcule une **moyenne pondérée renormalisée** sur les indices disponibles.
 2. **Cohérence des identités** (`[identite]`). Nom et visuel ne se corroborent que s'ils visent la **même identité** (`Evidence.cible`, ramenée au domaine : `dom:lemonde.fr`, `media:www.lemonde.fr` et `inst:lemonde.fr` sont la même). Si B01 imite Le Monde et B05 France 24, ce n'est pas un dossier corroboré.
    - L'indice est le **maximum de la formule sur les identités possibles** (fusion par hypothèse d'identité) : ajouter une preuve, cohérente ou non, ne le fait jamais baisser.
    - La divergence n'est pas supprimée : l'explication la donne à l'analyste (« identités divergentes, non comptées comme corroboration »).
-   - Logo partagé par un groupe (A09, `attribution_level=group`) : `scorer(..., groupes={cible du logo: [cibles des membres]})` ; il vaut pour chacun des membres. Rien n'est branché dans la chaîne tant que B05 n'existe pas.
+   - Logo partagé par un groupe (A09, `attribution_level=group`) : `scorer(..., groupes={cible du logo: [cibles des membres]})` ; il vaut pour chacun des membres. Rien n'est branché dans la chaîne tant que B05 n'y est pas branché lui-même.
    - Cible inconnue : `cible_inconnue = "distincte"` (défaut prudent : ne corrobore rien) ou `"compatible"`.
    - Plusieurs noms d'hôte d'un même candidat : un indice compte **une fois** par identité (sa plus forte valeur), jamais deux.
    - Seuls nom et visuel sont « liés » ; B04 (`cible` = média repris) et B03 (sans cible) comptent pour toute identité. Lier B04 est une question ouverte.
@@ -108,7 +110,7 @@ L'échelle change, en revanche : une alerte « preuve unique forte » peut avoir
 - Les paramètres (plafond 0,7, β, seuils 75 et 0,90) sont **heuristiques, posés a priori** et ancrés sur des cas lisibles ; aucun n'a été réglé sur une vérité terrain.
 - Sur RRN 2022 et CopyCop, aucune différence de rappel avec V0 n'est mesurable : RRN 2022 n'a que 2 domaines avec un indice principal. Une amélioration de cohérence n'est **pas** une amélioration démontrée de la précision.
 - B04 et B05 n'ont jamais été calculés sur le flux réel. La voie « dossier corroboré » ne compte aujourd'hui que des noms parfaits corroborés par B03 (2 à 10 par heure sur ces trois heures). Son volume avec B04 n'est pas mesuré.
-- La cohérence des identités n'a été testée que sur des cas fictifs : B05 n'existe pas, et sur le flux réel la seule preuve principale est B01, dont un candidat garde de toute façon la plus forte valeur. Elle ne change donc aucun résultat mesuré à ce jour.
+- La cohérence des identités n'a été testée que sur des cas fictifs : B05 existe (PR #60) mais n'est pas branché dans la chaîne, et sur le flux réel la seule preuve principale est B01, dont un candidat garde de toute façon la plus forte valeur. Elle ne change donc aucun résultat mesuré à ce jour.
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m eidolon.score.regles_corroboration   # démonstration sur les fixtures
@@ -159,6 +161,8 @@ alerte            = indice_usurpation ≥ seuil_alerte (90)
 ```
 
 Poids par défaut : nom 0,25 · visuel 0,25 · contenu reformulé 0,25 · infrastructure 0,25.
+
+> **Avant de brancher B05 sous V0.** `visuel` n'est pas un indice d'appoint : un visuel « absent » compterait 0 avec son poids, et un nom à 0,90 seul tomberait de 90 à 45. Il faut d'abord ajouter `visuel` à `appoint` (nouvelle version du score) ou passer à la corroboration.
 
 **Indices d'appoint** (`appoint` dans `regles_v0.toml` : aujourd'hui l'infrastructure et le contenu). Leur absence ne prouve rien : les domaines RRN de 2023-2025 n'ont aucun groupe d'infrastructure ([b03_reglage.md](../evaluation/b03_reglage.md)), et un site d'hameçonnage ou une page vide ne reprend aucun article de presse (B04, [b04_seuils.md](../evaluation/b04_seuils.md)). L'infrastructure est en plus fréquente chez des sites légitimes (~5 % d'une heure de certstream). D'où trois règles :
 
