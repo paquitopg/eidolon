@@ -16,30 +16,30 @@
   "paires_testees": 3,
   "nodes": [
     {
-      "id": "actu-libre-info.fr",
+      "id": "hebdo-exemple-fictif.ltd",
       "community": 0,
       "statut": "observe"
     },
     {
-      "id": "brest-quotidien-independant.fr",
+      "id": "presse-a-fictif.fr",
       "community": null,
       "statut": "observe"
     },
     {
-      "id": "france-quotidien-news.fr",
+      "id": "presse-b-fictif.fr",
       "community": 0,
       "statut": "observe"
     },
     {
-      "id": "le-reveil-citoyen.fr",
+      "id": "radio-exemple-fictif.pics",
       "community": 0,
       "statut": "observe"
     }
   ],
   "edges": [
     {
-      "source": "actu-libre-info.fr",
-      "target": "france-quotidien-news.fr",
+      "source": "hebdo-exemple-fictif.ltd",
+      "target": "presse-b-fictif.fr",
       "weight": 3.948826933647621,
       "poids_observe": 4.756559453675363,
       "poids_nul": 0.8077325200277422,
@@ -48,8 +48,8 @@
       "p_value_ajustee": 0.005
     },
     {
-      "source": "actu-libre-info.fr",
-      "target": "le-reveil-citoyen.fr",
+      "source": "hebdo-exemple-fictif.ltd",
+      "target": "radio-exemple-fictif.pics",
       "weight": 3.108063681919214,
       "poids_observe": 3.766762730921813,
       "poids_nul": 0.6586990490025988,
@@ -58,8 +58,8 @@
       "p_value_ajustee": 0.005
     },
     {
-      "source": "france-quotidien-news.fr",
-      "target": "le-reveil-citoyen.fr",
+      "source": "presse-b-fictif.fr",
+      "target": "radio-exemple-fictif.pics",
       "weight": 3.9282117674394295,
       "poids_observe": 4.756559453675363,
       "poids_nul": 0.8283476862359338,
@@ -282,147 +282,147 @@
   ],
   "evenements": [
     {
-      "entity_id": "actu-libre-info.fr",
+      "entity_id": "hebdo-exemple-fictif.ltd",
       "content_id": "contenu:384ae4bc1440b25336c31b08e2390b3c66df7a8472fd7bad836020b1add79c9f",
       "timestamp": "2026-12-02T08:00:00+00:00",
       "provenance": "fictif",
       "publication_id": "al-a1"
     },
     {
-      "entity_id": "france-quotidien-news.fr",
+      "entity_id": "presse-b-fictif.fr",
       "content_id": "contenu:384ae4bc1440b25336c31b08e2390b3c66df7a8472fd7bad836020b1add79c9f",
       "timestamp": "2026-12-02T08:03:00+00:00",
       "provenance": "fictif",
       "publication_id": "fq-a1"
     },
     {
-      "entity_id": "le-reveil-citoyen.fr",
+      "entity_id": "radio-exemple-fictif.pics",
       "content_id": "contenu:384ae4bc1440b25336c31b08e2390b3c66df7a8472fd7bad836020b1add79c9f",
       "timestamp": "2026-12-02T08:05:00+00:00",
       "provenance": "fictif",
       "publication_id": "rc-a1"
     },
     {
-      "entity_id": "actu-libre-info.fr",
+      "entity_id": "hebdo-exemple-fictif.ltd",
       "content_id": "contenu:d3ce285c63efb563291158aba1b0ad3d6c0c25e8360594310c72a16c0d5d6711",
       "timestamp": "2026-12-02T09:00:00+00:00",
       "provenance": "fictif",
       "publication_id": "al-a2"
     },
     {
-      "entity_id": "france-quotidien-news.fr",
+      "entity_id": "presse-b-fictif.fr",
       "content_id": "contenu:d3ce285c63efb563291158aba1b0ad3d6c0c25e8360594310c72a16c0d5d6711",
       "timestamp": "2026-12-02T09:02:00+00:00",
       "provenance": "fictif",
       "publication_id": "fq-a2"
     },
     {
-      "entity_id": "le-reveil-citoyen.fr",
+      "entity_id": "radio-exemple-fictif.pics",
       "content_id": "contenu:d3ce285c63efb563291158aba1b0ad3d6c0c25e8360594310c72a16c0d5d6711",
       "timestamp": "2026-12-02T09:04:00+00:00",
       "provenance": "fictif",
       "publication_id": "rc-a2"
     },
     {
-      "entity_id": "actu-libre-info.fr",
+      "entity_id": "hebdo-exemple-fictif.ltd",
       "content_id": "contenu:3adbb173c415714f3b70b21e34d7cb1f0d97dd5a905fea023ec1d830121bb54d",
       "timestamp": "2026-12-02T10:00:00+00:00",
       "provenance": "fictif",
       "publication_id": "al-a3"
     },
     {
-      "entity_id": "france-quotidien-news.fr",
+      "entity_id": "presse-b-fictif.fr",
       "content_id": "contenu:3adbb173c415714f3b70b21e34d7cb1f0d97dd5a905fea023ec1d830121bb54d",
       "timestamp": "2026-12-02T10:02:00+00:00",
       "provenance": "fictif",
       "publication_id": "fq-a3"
     },
     {
-      "entity_id": "le-reveil-citoyen.fr",
+      "entity_id": "radio-exemple-fictif.pics",
       "content_id": "contenu:3adbb173c415714f3b70b21e34d7cb1f0d97dd5a905fea023ec1d830121bb54d",
       "timestamp": "2026-12-02T10:05:00+00:00",
       "provenance": "fictif",
       "publication_id": "rc-a3"
     },
     {
-      "entity_id": "actu-libre-info.fr",
+      "entity_id": "hebdo-exemple-fictif.ltd",
       "content_id": "contenu:95f597d1aaa41735d1de9b243920cae9f2975041a73238532e19130373e6d525",
       "timestamp": "2026-12-02T11:00:00+00:00",
       "provenance": "fictif",
       "publication_id": "al-a4"
     },
     {
-      "entity_id": "france-quotidien-news.fr",
+      "entity_id": "presse-b-fictif.fr",
       "content_id": "contenu:95f597d1aaa41735d1de9b243920cae9f2975041a73238532e19130373e6d525",
       "timestamp": "2026-12-02T11:03:00+00:00",
       "provenance": "fictif",
       "publication_id": "fq-a4"
     },
     {
-      "entity_id": "le-reveil-citoyen.fr",
+      "entity_id": "radio-exemple-fictif.pics",
       "content_id": "contenu:95f597d1aaa41735d1de9b243920cae9f2975041a73238532e19130373e6d525",
       "timestamp": "2026-12-02T11:05:00+00:00",
       "provenance": "fictif",
       "publication_id": "rc-a4"
     },
     {
-      "entity_id": "actu-libre-info.fr",
+      "entity_id": "hebdo-exemple-fictif.ltd",
       "content_id": "contenu:c6cb63e3cfcc3291bbde621b0784b44430b220ab03c6a50dc81723b406d1684d",
       "timestamp": "2026-12-02T12:00:00+00:00",
       "provenance": "fictif",
       "publication_id": "al-a5"
     },
     {
-      "entity_id": "france-quotidien-news.fr",
+      "entity_id": "presse-b-fictif.fr",
       "content_id": "contenu:c6cb63e3cfcc3291bbde621b0784b44430b220ab03c6a50dc81723b406d1684d",
       "timestamp": "2026-12-02T12:02:00+00:00",
       "provenance": "fictif",
       "publication_id": "fq-a5"
     },
     {
-      "entity_id": "le-reveil-citoyen.fr",
+      "entity_id": "radio-exemple-fictif.pics",
       "content_id": "contenu:c6cb63e3cfcc3291bbde621b0784b44430b220ab03c6a50dc81723b406d1684d",
       "timestamp": "2026-12-02T12:04:00+00:00",
       "provenance": "fictif",
       "publication_id": "rc-a5"
     },
     {
-      "entity_id": "actu-libre-info.fr",
+      "entity_id": "hebdo-exemple-fictif.ltd",
       "content_id": "contenu:35658cbbf4aa7272ca4760391cdf5ac89215f8fa8f76074dcb07832e36d34bd6",
       "timestamp": "2026-12-02T13:00:00+00:00",
       "provenance": "fictif",
       "publication_id": "al-a6"
     },
     {
-      "entity_id": "france-quotidien-news.fr",
+      "entity_id": "presse-b-fictif.fr",
       "content_id": "contenu:35658cbbf4aa7272ca4760391cdf5ac89215f8fa8f76074dcb07832e36d34bd6",
       "timestamp": "2026-12-02T13:02:00+00:00",
       "provenance": "fictif",
       "publication_id": "fq-a6"
     },
     {
-      "entity_id": "le-reveil-citoyen.fr",
+      "entity_id": "radio-exemple-fictif.pics",
       "content_id": "contenu:35658cbbf4aa7272ca4760391cdf5ac89215f8fa8f76074dcb07832e36d34bd6",
       "timestamp": "2026-12-02T13:05:00+00:00",
       "provenance": "fictif",
       "publication_id": "rc-a6"
     },
     {
-      "entity_id": "brest-quotidien-independant.fr",
+      "entity_id": "presse-a-fictif.fr",
       "content_id": "contenu:bbf304660dae24cfe8e42409a27fcac4470c05d9f865ca2b0800e85eed75efa2",
       "timestamp": "2026-12-02T08:30:00+00:00",
       "provenance": "fictif",
       "publication_id": "bq-u1"
     },
     {
-      "entity_id": "brest-quotidien-independant.fr",
+      "entity_id": "presse-a-fictif.fr",
       "content_id": "contenu:b158b3a6710313939aaa385c10c4934fafdef7828893a969bf7d254fc9a74f45",
       "timestamp": "2026-12-02T10:45:00+00:00",
       "provenance": "fictif",
       "publication_id": "bq-u2"
     },
     {
-      "entity_id": "brest-quotidien-independant.fr",
+      "entity_id": "presse-a-fictif.fr",
       "content_id": "contenu:0fcd7998b345f70e78a5949819a4f16e18af20aeb1fc29ceb315c1d360aacc10",
       "timestamp": "2026-12-02T12:20:00+00:00",
       "provenance": "fictif",
