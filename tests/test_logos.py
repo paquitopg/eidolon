@@ -116,6 +116,16 @@ def test_site_iris_variants():
     assert len(iris) == 2 * 3 * 2
 
 
+def test_commons_licences_nc_et_nd_jamais_libres():
+    """CC BY-NC (non commercial) et BY-ND (sans dérivé) ne sont jamais redistribuables : elles ne
+    doivent pas finir dans le paquet public déposé sur le S3 lisible en anonyme."""
+    for code in ("cc-by-4.0", "cc-by-sa-4.0", "cc0", "pd", "cc-by-sa-3.0-de"):
+        assert commons.is_free(code, None), code  # libres (dont port pays)
+    for code in ("cc-by-nc-4.0", "cc-by-nd-4.0", "cc-by-nc-sa-4.0", "cc-by-nc-nd-4.0"):
+        assert not commons.is_free(code, None), code
+    assert not commons.is_free(None, "CC BY-NC 2.0") and commons.is_free(None, "CC BY-SA 4.0")
+
+
 def test_commons_title_from_filepath():
     assert wikidata.commons_title("http://commons.wikimedia.org/wiki/Special:FilePath/Le%20Monde_x.svg") \
         == "File:Le Monde x.svg"

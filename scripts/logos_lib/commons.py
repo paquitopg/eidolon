@@ -19,6 +19,9 @@ RASTER_WIDTH = 512
 EXT_FIELDS = ("LicenseShortName", "License", "LicenseUrl", "UsageTerms", "Artist", "Credit",
               "AttributionRequired", "Copyrighted", "Restrictions")
 FREE_LICENSE = re.compile(r"^(pd|cc0|cc-by(-sa)?(-\d(\.\d)?)?.*|gfdl.*|fal|attribution|public domain)$", re.I)
+# CC BY-NC* (non commercial) et BY-ND* (sans modification) ne sont JAMAIS redistribuables, même si le
+# motif « libre » les avale (le « .* » après cc-by). À exclure avant toute conclusion « libre ».
+NON_REDISTRIBUABLE = re.compile(r"-(nc|nd)(-|\d|\b)", re.I)
 # « PD textlogo » est une catégorie de LICENCE (logo trop simple pour être protégé), appliquée aussi aux logos
 # graphiques simples : elle ne suffit pas à conclure « wordmark ». On ne retient que des indices explicites.
 WORDMARK_CATS = re.compile(r"(\bwordmarks?\b|\blogotypes?\b|\bSVG text logos\b)", re.I)
@@ -34,6 +37,8 @@ def clean_html(v: str | None) -> str | None:
 def is_free(license_code: str | None, license_short: str | None) -> bool:
     code = (license_code or "").strip()
     short = (license_short or "").strip()
+    if NON_REDISTRIBUABLE.search(code) or NON_REDISTRIBUABLE.search(short):
+        return False  # -nc / -nd : exclu avant tout, pour ne pas finir dans le paquet public
     if code and FREE_LICENSE.match(code):
         return True
     return bool(short) and bool(re.match(r"^(public domain|cc0|cc by(-sa)?\b|pd\b)", short, re.I))
