@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import importlib
 import shutil
+import tempfile
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -220,8 +221,12 @@ def ecrire(resultat: Resultat, sortie: Path = config.SORTIES) -> list[Path]:
     for a in resultat.alertes:
         lots["alerts"][a.jour_alerte].append(a)
 
-    tmp = Path(sortie) / ".en-cours"  # dossier caché : l'interface ne lit que les fichiers .jsonl(.gz) des dossiers
-    shutil.rmtree(tmp, ignore_errors=True)
+    # Dossier temporaire UNIQUE par passage : deux passages concurrents (une heure certstream qui déborde
+    # sur la suivante, ou un rejeu manuel pendant un passage automatique) ne doivent pas partager le même
+    # « .en-cours » et effacer mutuellement leurs fichiers provisoires. mkdtemp sous `sortie` garde le même
+    # système de fichiers (replace atomique). Le « . » initial reste caché pour l'interface.
+    Path(sortie).mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(dir=sortie, prefix=".en-cours-"))
     ecrits = []
     for dossier in ("candidates", "evidence", "alerts"):  # alertes en dernier
         for jour, lot in sorted(lots[dossier].items()):
