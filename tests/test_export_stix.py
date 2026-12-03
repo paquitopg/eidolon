@@ -35,12 +35,12 @@ def test_bundle_valide(bundle):
 
 
 def test_un_domain_name_par_candidat_alerte(bundle, fx):
-    _, candidats, _ = fx
+    alertes, candidats, _ = fx
     domaines = {o["value"] for o in _objets(bundle, "domain-name")}
-    attendus = {c.domaine_enregistrable for c in candidats.values()}
-    # tous les candidats n'ont pas forcément d'alerte dans les fixtures : au moins ceux qui en ont une
-    assert attendus & domaines
-    assert domaines <= attendus
+    # Un domain-name par candidat effectivement alerté (ni plus, ni moins) : égalité, pas simple
+    # intersection — sinon une perte silencieuse d'alertes passerait le test.
+    attendus = {candidats[a.id_candidat].domaine_enregistrable for a in alertes if a.id_candidat in candidats}
+    assert domaines == attendus
 
 
 def test_indicator_jamais_de_verdict(bundle):
@@ -139,6 +139,96 @@ def test_mapping_absent_pour_un_indice_donne_aucune_technique(fx):
     alertes, candidats, evidence = fx
     bundle_vide = construire_bundle(alertes, candidats, evidence, mapping_disarm={})
     assert _objets(bundle_vide, "attack-pattern") == []
+
+
+def test_marquage_fictif_survit_a_l_export(bundle, fx):
+    """Invariant : le marquage fictif ne se perd jamais, y compris à l'export (un domaine inventé ne
+    doit pas être indiscernable d'un vrai dans OpenCTI). Les fixtures couvrent les deux natures."""
+    alertes, candidats, _ = fx
+    assert {c.provenance.nature for c in candidats.values()} == {"réel", "fictif"}  # sinon test vide
+    dn_par_valeur = {o["value"]: o for o in _objets(bundle, "domain-name")}
+    for c in candidats.values():
+        dn = dn_par_valeur.get(c.domaine_enregistrable)
+        if dn is not None:  # le domain-name (l'observable) est fictif ssi le candidat l'est
+            assert dn.get("x_eidolon_fictif", False) == (c.provenance.nature == "fictif")
+    indicateurs = {o["id"]: o for o in _objets(bundle, "indicator")}
+    for a in alertes:
+        if a.id_candidat not in candidats:
+            continue  # l'indicator est fictif si l'alerte OU son candidat l'est ; préfixe [FICTIF] visible
+        i = indicateurs[_id("indicator", a.id_alerte)]
+        attendu = a.provenance.nature == "fictif" or candidats[a.id_candidat].provenance.nature == "fictif"
+        assert i.get("x_eidolon_fictif", False) == attendu
+        assert i["name"].startswith("[FICTIF] ") == attendu
+
+
+def test_description_indicator_neutralise_les_domaines(bundle, fx):
+    """La description (texte narratif) ne porte jamais un domaine cliquable ; le pattern garde le vrai."""
+    alertes, _, _ = fx
+    a = next(a for a in alertes if a.id_candidat == "cand:liberation.xyz")
+    i = next(o for o in _objets(bundle, "indicator") if o["id"] == _id("indicator", a.id_alerte))
+    assert "liberation[.]fr" in i["description"] and "liberation.fr" not in i["description"]
+    assert "liberation.xyz" in i["pattern"]  # l'observable garde le domaine réel
+
+
+def _cand(dom, nature="réel"):
+    return Candidate.depuis_dict({
+        "id_candidat": f"cand:{dom}", "domaine_enregistrable": dom, "noms_hote": [dom], "observations": [],
+        "provenance": {"nature": nature, "note": "fixture de test" if nature == "fictif" else ""},
+        "domaine_unicode": None, "version_contrat": "contrat-0.4.0"})
+
+
+def _ev_infra(dom, lies):
+    return Evidence.depuis_dict({
+        "id_evidence": f"ev:infra:0.2.0:{dom}", "id_candidat": f"cand:{dom}", "nom_hote": dom, "indice": "infra",
+        "version_indice": "0.2.0", "statut": "calculé", "calcule_le": "2026-12-02T11:00:00Z",
+        "provenance": {"nature": "réel", "note": ""}, "force": "moyenne", "valeur": 0.6, "cible": None,
+        "raison": None, "explication": "Même certificat.", "details": {}, "candidats_lies": lies,
+        "version_contrat": "contrat-0.4.0"})
+
+
+def _alerte_infra(dom):
+    return Alert.depuis_dict({
+        "id_alerte": f"alert:{dom}:test", "id_candidat": f"cand:{dom}", "jour_alerte": "2026-12-02",
+        "alerte": True, "ids_evidence": [f"ev:infra:0.2.0:{dom}"], "provenance": {"nature": "réel", "note": ""},
+        "indice_usurpation": 50, "contributions": {"infra": 50}, "explication": "test",
+        "versions": {"score": "test", "indices": {"infra": "0.2.0"}}, "version_contrat": "contrat-0.4.0"})
+
+
+def test_groupe_infra_un_seul_objet_pour_une_chaine_asymetrique():
+    """Chaîne a—b—c : candidats_lies est asymétrique par membre, mais c'est un seul groupe connexe,
+    donc un seul objet infrastructure relié aux trois domaines (pas trois objets fragmentés)."""
+    doms = ("a-test.fr", "b-test.fr", "c-test.fr")
+    candidats = {f"cand:{d}": _cand(d) for d in doms}
+    evidence = {
+        "ev:infra:0.2.0:a-test.fr": _ev_infra("a-test.fr", ["cand:b-test.fr"]),
+        "ev:infra:0.2.0:b-test.fr": _ev_infra("b-test.fr", ["cand:a-test.fr", "cand:c-test.fr"]),
+        "ev:infra:0.2.0:c-test.fr": _ev_infra("c-test.fr", ["cand:b-test.fr"]),
+    }
+    alertes = [_alerte_infra(d) for d in doms]
+    bundle = construire_bundle(alertes, candidats, evidence, mapping_disarm={})
+    infras = _objets(bundle, "infrastructure")
+    assert len(infras) == 1 and "3 domaine(s)" in infras[0]["name"]
+    domaines = {o["id"]: o["value"] for o in _objets(bundle, "domain-name")}
+    cibles = {domaines[r["target_ref"]] for r in _objets(bundle, "relationship")
+              if r["relationship_type"] == "consists-of" and r["source_ref"] == infras[0]["id"]}
+    assert cibles == set(doms)
+
+
+def test_un_groupe_infra_fictif_est_marque():
+    """Un groupe d'infrastructure dont un membre est fictif est marqué fictif (jamais présenté réel)."""
+    candidats = {"cand:reel.fr": _cand("reel.fr", "réel"), "cand:faux-fictif.fr": _cand("faux-fictif.fr", "fictif")}
+    evidence = {
+        "ev:infra:0.2.0:reel.fr": _ev_infra("reel.fr", ["cand:faux-fictif.fr"]),
+        "ev:infra:0.2.0:faux-fictif.fr": _ev_infra("faux-fictif.fr", ["cand:reel.fr"]),
+    }
+    alertes = [_alerte_infra("reel.fr"), _alerte_infra("faux-fictif.fr")]
+    bundle = construire_bundle(alertes, candidats, evidence, mapping_disarm={})
+    infra = _objets(bundle, "infrastructure")[0]
+    assert infra.get("x_eidolon_fictif") is True and infra["name"].startswith("[FICTIF] ")
+
+
+def test_bundle_vide_sans_alerte():
+    assert construire_bundle([], {}, {})["objects"] == []
 
 
 def test_ecrire_bundle(tmp_path, bundle):
