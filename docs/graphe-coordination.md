@@ -1,29 +1,27 @@
-# D02 — Graphe de coordination (prototype 0.1.0)
+# D02 — Graphe de coordination éditoriale
 
-Extension éditoriale entre domaines suspects ; le D02 officiel porte sur les comptes partageant les URL signalées. Le moteur est commun, mais les deux populations doivent rester séparées.
+Extension entre domaines signalés ; le D02 officiel porte sur les comptes partageant les URL signalées. Le moteur de graphe est commun, mais les populations restent séparées. Aucun verdict de fraude.
 
-## Entrée provisoire
-Liste de dictionnaires : entity_id (domaine ou pseudonyme D03), content_id (URL normalisée ou groupe de titres rapprochés), timestamp (publication ISO 8601 avec fuseau), provenance (réel/fictif). Ne jamais substituer la date de collecte ni celle du média de référence. Les dates absentes sont comptées et exclues. Les identifiants doivent être normalisés en amont.
+## Installation
+Python 3.12/3.13 : `python -m pip install -e ".[coordination,contenu]"`.
+Les tests utilisent des encodeurs injectés et ne téléchargent aucun modèle. E5 et NLI peuvent télécharger leurs poids au premier usage.
 
-B04 sur main retourne encore list[str] ; son champ publie_le dans les paires concerne la référence. L'adaptateur vers les publications enrichies de Paco reste à écrire après livraison. Réutiliser encoder_e5 et RapidFuzz (seuils B04 0.92 et 0.90 à recalibrer), sans collecte supplémentaire. Ne pas regrouper par simple transitivité des similarités. Aucun accès réseau dans ce moteur.
+## Interface
+`python scripts/analyser_coordination.py corpus.json graphe.json [--nli]`
+Le corpus JSON contient provenance (réel/fictif), domaines_signales (liste de domaines normalisés issus des alertes) et publications (liste de dictionnaires id_publication, domaine, texte, publie_le, provenance). Date ISO 8601 avec fuseau, ou null. Ne jamais substituer la collecte ou la date de référence. Granularité homogène, droits de collecte validés. Aucune collecte dans D02.
+B04 sur main renvoie encore des titres sans dates propres au site ; l'adaptateur reste à écrire après livraison du collecteur enrichi.
 
-## Exécution
-Python 3.12/3.13 ; installer séparément networkx>=3.2,<4 (dépendance non ajoutée au projet à ce stade).
-```python
-from eidolon.coordination.graphe import construire_graphe, Config
-resultat = construire_graphe(evenements, provenance="fictif", config=Config())
-```
+## Similarité
+Réutilisation de RapidFuzz et encoder_e5 de B04. Seuils du pipeline .99 OU .96 ; l'API bas niveau conserve ses anciens défauts. Regroupement glouton à compatibilité complète, pas de simple transitivité. Identifiants de contenu déterministes dans un lot mais susceptibles de changer si ses membres changent. Complexité quadratique.
+NLI optionnel : MoritzLaurer/mDeBERTa-v3-base-mnli-xnli, veto si contradiction >= .80 dans un sens. Ce n'est pas une vérification de vérité ; peut écarter des reprises manipulées. Non validé, désactivé par défaut. Les textes longs peuvent être tronqués par les modèles.
 
-## Critères modifiables
-- fenetre_secondes=3600 : maximum de délai ; à estimer sur données de calibration indépendantes.
-- tau_secondes=600 : décroissance exp(-délai/tau).
-- minimum_contenus=3 : minimum de contenus distincts.
-- permutations=999 : nombre de simulations.
-- alpha=0.05 : seuil BH.
-- resolution=1 : Louvain.
-- seed=42 : reproductibilité.
+## Évaluation
+`python scripts/benchmark_similarite.py` puis `python scripts/benchmark_nli.py`.
+100 paires fictives, 60 calibration et 40 validation, familles disjointes. Résultats communiqués par Zoé : méthode .90 OU .92, précision 62.5 %, rappel 100 %, F1 .769 ; .99 OU .96, précision 69 %, rappel 100 %, F1 .816, 9 faux positifs contre 12. Échantillon court, synthétique, non représentatif ; pas de garantie sur données réelles. NLI à évaluer, ne pas sélectionner ses paramètres sur la validation.
+`python -m pytest tests/test_coordination_similarite.py tests/test_coordination_pipeline.py tests/test_coordination_robustesse.py -v`
 
-Une première publication par entité/contenu. Permutations par entité et journée UTC ; famille de tests fixée par nombre de contenus communs avant filtrage temporel. Poids final = excès positif sur la moyenne nulle. Sortie JSON avec paramètres, provenance, nœuds, arêtes et communautés. Isolés sans communauté.
-
-## Limites et suites
-Les permutations ne préservent pas la durée de circulation de chaque article ; actualité commune, dates déclaratives et flux incomplets peuvent biaiser les résultats. Les blocs peu fournis donnent peu de puissance. BH est exploratoire sous dépendance des tests ; vérifier robustesse et envisager BY. Le nombre de permutations limite la résolution des p-values. Aucun verdict ni score individuel. Pas de score de groupe calibré à ce stade. Ne pas mélanger plateformes/populations ou provenances. Fenêtre non estimée automatiquement. Adaptateur B04, rapprochement de titres, tests de calibration, agrégats de groupe et intégration React restent à réaliser. Collectes réelles conditionnées par F02 ; fixtures fictives uniquement pour la démo non autorisée.
+## Graphe
+Une première publication par entité/contenu ; dates manquantes exclues. Fenêtre 3600 s, tau 600 s, minimum 3 contenus, 999 permutations, alpha .05, Louvain résolution 1, seed 42. Poids observé somme exp(-délai/tau). Permutations par entité et journée UTC ; famille de tests fixée par nombre de contenus communs avant filtrage temporel. Poids final = excès positif sur moyenne nulle, filtrage BH.
+Sortie JSON : nodes, edges, communities, paramètres, provenance, exclusions, contenus et événements ; communautés enrichies de densité, poids total et nombre de liens internes (pas de score calibré). Domaines sans publication exploitable distingués des isolés observés. Pas de score individuel.
+Limites : permutations ne préservent pas la durée de circulation des articles, blocs peu fournis, dépendance BH, résolution limitée des p-values (augmenter les permutations si beaucoup de paires), actualité commune, dates déclaratives, flux incomplets. Fenêtre non estimée automatiquement. Aucun lien ne prouve une coordination malveillante.
+Collectes réelles conditionnées par F02 ; comptes pseudonymisés en amont ; pas de mélange de populations ni de provenances. Adaptateur B04 et interface React restent à intégrer.
