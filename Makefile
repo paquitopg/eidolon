@@ -83,10 +83,15 @@ logos:
 	$(PY) -I scripts/recuperer_logos.py $(if $(VERIFIER),--verifier $(VERIFIER),$(if $(LIVRAISON),--livraison $(LIVRAISON)))
 
 # Interface analyste (E02) : API FastAPI (app/api/) qui sert aussi le front React construit (app/web/dist/).
-# Le front est (re)construit seulement si ses sources ont changé. Il faut Node.js 18 ou plus.
+# Le front est (re)construit seulement si ses sources ont changé. Il faut Node.js 18 ou plus ; sans Node (services
+# Onyxia), une version figée est téléchargée depuis nodejs.org dans .node/, sans sudo.
 DONNEES ?=
+NODE_VERSION := v22.12.0
+NODE_DIR := $(CURDIR)/.node/node-$(NODE_VERSION)-linux-x64
 app/web/dist/index.html: app/web/package.json app/web/index.html app/web/vite.config.js $(wildcard app/web/src/*)
-	cd app/web && npm ci --no-audit --no-fund && npm run build
+	@command -v npm >/dev/null || test -x $(NODE_DIR)/bin/npm || { echo "Node.js absent : téléchargement de Node $(NODE_VERSION) dans .node/"; \
+		mkdir -p .node && curl -fsSL https://nodejs.org/dist/$(NODE_VERSION)/node-$(NODE_VERSION)-linux-x64.tar.gz | tar -xz -C .node; }
+	cd app/web && PATH="$(NODE_DIR)/bin:$$PATH" npm ci --no-audit --no-fund && PATH="$(NODE_DIR)/bin:$$PATH" npm run build
 
 app: app/web/dist/index.html
 	$(if $(DONNEES),EIDOLON_DONNEES=$(DONNEES)) $(PY) -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
