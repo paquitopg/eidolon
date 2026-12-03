@@ -51,3 +51,4 @@ attente_logo = true       # prêt = zones de logo stables et images chargées, o
 zones_max = 8             # zones de logo comparées par page
 largeur_max = 0.4         # zone plus large que 40 % de l'écran : conteneur ou bandeau, pas un logo
 cote_min_px = 40          # plus grand côté sous 40 px CSS : icône d'interface (loupe de lemonde.fr : 19×18)
+paralleles = 8            # sites capturés en même temps, un Chromium chacun : même résultat par site, phase ~8 fois plus courte

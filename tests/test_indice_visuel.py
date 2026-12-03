@@ -927,3 +927,42 @@ def test_aplat_jamais_compare():
     e = evaluer(banque_avec(StyleEncodeur(1.0)), capture, encodeur=StyleEncodeur(1.0))
     assert e.details["zones_vides"] == 1 and e.details["siamois"]["zone"] == 1   # numéro de zone de la capture
     assert all("favicon" not in c for c in e.details.get("confirmations", {}).values())
+
+
+def test_captures_paralleles_dans_l_ordre_et_plus_vite(monkeypatch):
+    """Les captures attendent le réseau : n navigateurs en même temps, résultats servis dans l'ordre demandé, une page
+    en échec n'arrête pas les autres, un navigateur qui ne démarre pas laisse les siens aux autres."""
+    import threading
+    import time
+    lances = []
+
+    class FauxNavigateur:
+        def __enter__(self):
+            with verrou:
+                lances.append(1)
+                if len(lances) == 1:
+                    raise visuel.CaptureImpossible("Chromium absent")   # le premier ne démarre pas
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def capturer(self, h):
+            time.sleep(0.2)
+            if h.startswith("mort"):
+                raise visuel.CaptureImpossible(f"{h} : HTTP 404")
+            return visuel.Capture(url=f"https://{h}/", en_tete=en_tete(None), logos=[zone()])
+
+    verrou = threading.Lock()
+    monkeypatch.setattr(visuel, "Navigateur", FauxNavigateur)
+    hotes = [f"site{i}.fr" for i in range(8)] + ["mort.fr"]
+    debut = time.monotonic()
+    capturer = visuel._captures_paralleles(hotes, n=4)
+    urls = []
+    for h in hotes:
+        try:
+            urls.append(capturer(h).url)
+        except visuel.CaptureImpossible as exc:
+            urls.append(str(exc))
+    assert urls == [f"https://site{i}.fr/" for i in range(8)] + ["mort.fr : HTTP 404"]
+    assert time.monotonic() - debut < 9 * 0.2 / 2     # 3 navigateurs sur 4 : bien moins que 1,8 s en série

@@ -89,7 +89,7 @@ def charger_config(chemin: str | Path = CONFIG) -> dict:
     if not (0 <= h["favicon_max"] <= 64 and 0 <= h["logo_max"] <= 64):
         raise ValueError("phash : distances dans [0, 64]")
     if not (0 < c["largeur_max"] <= 1 and c["zones_max"] >= 1 and c["cote_min_px"] >= 0
-            and c["timeout_ms"] > 0 and c["attente_reseau_ms"] >= 0):
+            and c["timeout_ms"] > 0 and c["attente_reseau_ms"] >= 0 and c.get("paralleles", 1) >= 1):
         raise ValueError("capture : réglages hors limites")
     return cfg
 
@@ -126,6 +126,7 @@ UNIFORME_MAX = CFG.get("images", {}).get("uniforme_ecart_type_max", 4.0)
 CONVERSION = f"rgb-contraste-u{UNIFORME_MAX:g}"   # dans la signature du cache : changer vers_rgb ou le seuil recalcule
 TIMEOUT_MS, ATTENTE_RESEAU_MS = CFG["capture"]["timeout_ms"], CFG["capture"]["attente_reseau_ms"]
 ATTENTE_LOGO = CFG["capture"].get("attente_logo", True)   # capture dès que le logo est affiché
+CAPTURES_PARALLELES = CFG["capture"].get("paralleles", 1)   # navigateurs en même temps (_captures_paralleles)
 REGLAGES_ZONES = {k: CFG["capture"][k] for k in ("zones_max", "largeur_max", "cote_min_px")}   # pour le JS
 
 AGENT = "eidolon-recherche/0.1 (veille anti-usurpation de medias)"
@@ -1217,11 +1218,67 @@ def evaluer_lot(candidats: list[Candidate], contexte: dict) -> list[Evidence]:
 
     if ctx.capturer is not None:
         return evaluer(ctx.capturer)
-    try:
-        with Navigateur() as nav:
-            return evaluer(nav.capturer)
-    except CaptureImpossible as exc:
-        return [_non_calcule(c, h, calcule_le, str(exc)) for c, h in paires]
+    if CAPTURES_PARALLELES <= 1 or len(paires) <= 1:
+        try:
+            with Navigateur() as nav:
+                return evaluer(nav.capturer)
+        except CaptureImpossible as exc:
+            return [_non_calcule(c, h, calcule_le, str(exc)) for c, h in paires]
+    return evaluer(_captures_paralleles([h for _, h in paires if not h.startswith("*.")]))
+
+
+def _captures_paralleles(hotes: list[str], n: int | None = None) -> Callable[[str], "Capture"]:
+    """Capture les hôtes par n navigateurs en même temps (un Chromium par fil : l'API synchrone de Playwright ne se
+    partage pas entre fils). Les captures attendent surtout le réseau (3 à 15 s par site, CPU presque nul) : en
+    parallèle, la phase visuelle est presque n fois plus courte. Rend un capturer qui sert les résultats dans l'ordre
+    demandé ; la comparaison aux logos (modèle siamois) reste dans le fil appelant, une page à la fois."""
+    import queue
+    import threading
+    n = max(1, min(n or CAPTURES_PARALLELES, len(hotes)))
+    a_faire: "queue.Queue[str | None]" = queue.Queue()
+    for h in dict.fromkeys(hotes):                  # un hôte présent deux fois n'est capturé qu'une fois
+        a_faire.put(h)
+    resultats: dict[str, Capture | CaptureImpossible] = {}
+    prets = threading.Condition()
+
+    def ouvrier():
+        try:
+            with Navigateur() as nav:
+                while True:
+                    try:
+                        h = a_faire.get_nowait()
+                    except queue.Empty:
+                        return
+                    try:
+                        r = nav.capturer(h)
+                    except CaptureImpossible as exc:
+                        r = exc
+                    except Exception as exc:        # jamais tout le lot pour une page
+                        r = CaptureImpossible(f"{h} : {type(exc).__name__} : {str(exc)[:200]}")
+                    with prets:
+                        resultats[h] = r
+                        prets.notify_all()
+        except CaptureImpossible as exc:            # navigateur impossible à lancer : ses hôtes restent à prendre
+            with prets:
+                resultats.setdefault("", exc)
+                prets.notify_all()
+
+    fils = [threading.Thread(target=ouvrier, daemon=True, name=f"b05-capture-{i}") for i in range(n)]
+    for f in fils:
+        f.start()
+
+    def capturer(h: str) -> Capture:
+        with prets:
+            while h not in resultats:
+                if not any(f.is_alive() for f in fils):   # tous les navigateurs sont tombés
+                    raise resultats.get("") or CaptureImpossible(f"{h} : aucun navigateur disponible")
+                prets.wait(timeout=1)
+            r = resultats[h]
+        if isinstance(r, CaptureImpossible):
+            raise r
+        return r
+
+    return capturer
 
 
 def main(argv=None) -> None:
