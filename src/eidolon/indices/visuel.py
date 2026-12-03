@@ -77,6 +77,8 @@ def charger_config(chemin: str | Path = CONFIG) -> dict:
     s, o, h, c = cfg["siamois"], cfg["ocr"], cfg["phash"], cfg["capture"]
     if not -1 <= s["seuil"] <= s["force_moyenne"] <= s["force_forte"] <= 1:
         raise ValueError("siamois : il faut -1 ≤ seuil ≤ force_moyenne ≤ force_forte ≤ 1")
+    if not 0 <= s["fond_sombre_max"] <= 255 or not isinstance(s["negatif_fond_sombre"], bool):
+        raise ValueError("siamois : fond_sombre_max dans [0, 255], negatif_fond_sombre vrai ou faux")
     if not s["seuil"] <= o["sans_ocr_au_dessus"] <= 1:
         raise ValueError("ocr.sans_ocr_au_dessus doit être entre siamois.seuil et 1")
     if not 0 <= o["ressemblance_nom"] <= 100:
@@ -108,6 +110,7 @@ TAILLE_SIAMOIS = 128          # côté de l'image donnée au modèle (Phishpedia
 # ---- seuils et réglages : visuel.toml (a priori, à calibrer ; docs/indice-visuel.md)
 SEUIL_SIAMOIS = CFG["siamois"]["seuil"]
 FORCE_FORTE, FORCE_MOYENNE = CFG["siamois"]["force_forte"], CFG["siamois"]["force_moyenne"]
+NEGATIF_FOND_SOMBRE, FOND_SOMBRE_MAX = CFG["siamois"]["negatif_fond_sombre"], CFG["siamois"]["fond_sombre_max"]
 SANS_OCR_AU_DESSUS = CFG["ocr"]["sans_ocr_au_dessus"]
 RESSEMBLANCE_NOM = CFG["ocr"]["ressemblance_nom"]
 PHASH_MAX, PHASH_MAX_FAVICON = CFG["phash"]["logo_max"], CFG["phash"]["favicon_max"]
@@ -723,6 +726,15 @@ def construire_contexte(dossier: Path = LOGOS, siamois: bool = True, ocr: bool =
                     ocr=OcrMistral(cle) if cle else None)
 
 
+def fond_sombre(zone: np.ndarray) -> bool:
+    """Le fond de la zone (sa bordure, 10 % du plus petit côté) est-il sombre ? Logo clair sur fond noir."""
+    gris = vers_gris(zone).astype(np.float32)
+    h, w = gris.shape
+    b = max(1, min(h, w) // 10)
+    bordure = np.concatenate([gris[:b].ravel(), gris[-b:].ravel(), gris[:, :b].ravel(), gris[:, -b:].ravel()])
+    return float(bordure.mean()) < FOND_SOMBRE_MAX
+
+
 def _phash_ou_rien(image) -> int | None:
     """pHash d'une image téléchargée, ou None si elle est absente ou illisible (favicon SVG, page d'erreur HTML :
     essai humanite.fr)."""
@@ -777,19 +789,27 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
             return False                                        # copie exacte du fichier
         return nom_correspond(noms.get(domaine, domaine), domaine, lire(i)) is False
 
-    if zones and refs_vect:
-        sim = ctx.encodeur.encoder(zones) @ np.stack([r.vecteur for r in refs_vect]).T   # zones × références
+    # images encodées : chaque zone, plus son négatif si son fond est sombre (références sur fond clair)
+    images, origine = [], []                        # origine[k] = (indice de la zone, négatif ?)
+    for i, z in enumerate(zones):
+        images.append(z)
+        origine.append((i, False))
+        if NEGATIF_FOND_SOMBRE and fond_sombre(z):
+            images.append(255 - vers_rgb(z))
+            origine.append((i, True))
+    if images and refs_vect:
+        sim = ctx.encodeur.encoder(images) @ np.stack([r.vecteur for r in refs_vect]).T   # images × références
         for j, r in enumerate(refs_vect):
-            for i in np.argsort(-sim[:, j]):
-                i, s = int(i), round(float(sim[i, j]), 3)
+            for k in np.argsort(-sim[:, j]):
+                (i, negatif), s = origine[int(k)], round(float(sim[k, j]), 3)
                 if s <= siamois.get(r.domaine, {}).get("similarite", -2):
                     break
                 if contredit(i, r.domaine, s):
                     if s > ecartes.get(r.domaine, {}).get("similarite", -2):
-                        ecartes[r.domaine] = {"similarite": s, "zone": i, "fichier": r.fichier,
+                        ecartes[r.domaine] = {"similarite": s, "zone": i, "fichier": r.fichier, "negatif": negatif,
                                               "lu_par_ocr": lus.get(i, "")[:200]}
                     continue
-                siamois[r.domaine] = {"similarite": s, "zone": i, "fichier": r.fichier}
+                siamois[r.domaine] = {"similarite": s, "zone": i, "fichier": r.fichier, "negatif": negatif}
                 break
     ecartes = {d: e for d, e in ecartes.items() if e["similarite"] > siamois.get(d, {}).get("similarite", -2)}
 
@@ -865,7 +885,8 @@ def evaluer_capture(candidat: Candidate, hote: str, capture: Capture, ctx: Conte
     details["siamois"] = s
     details["confirmations"] = confirmations
     details["autres_cibles"] = {d: x["similarite"] for d, x in classes[1:] if x["similarite"] >= SEUIL_SIAMOIS}
-    phrase = (f"Logo de {nom} ({domaine}) reconnu par le modèle siamois dans la page "
+    phrase = (f"Logo de {nom} ({domaine}) reconnu par le modèle siamois dans la page"
+              f"{', en négatif (clair sur fond sombre)' if s.get('negatif') else ''} "
               f"(similarité {_decimal(s['similarite'])})")
     if confirmations:
         phrase += " ; confirmé par : " + " ; ".join(_CONFIRMATIONS[m](x) for m, x in confirmations.items())

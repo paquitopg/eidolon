@@ -2,13 +2,17 @@
 # Lecture : src/eidolon/indices/visuel.py (charger_config). Doc : docs/indice-visuel.md.
 # Changer une valeur = changer la version : elle part dans Evidence.version_indice et Evidence.id_evidence.
 
-version = "b05-0.8.0"
+version = "b05-0.9.0"
 
 [siamois]
 # Similarité cosinus entre une zone de logo et un logo de référence (modèle siamois de Phishpedia).
 seuil = 0.87              # à partir de là, même logo (configs.yaml de Phishpedia ; 0,83 dans l'article)
 force_forte = 0.95        # valeur = la similarité ; forte à partir de là,
 force_moyenne = 0.90      # moyenne à partir de là, faible entre le seuil et ici
+# Logo en négatif : une zone à fond sombre (blanc sur noir, comme sur lemonde.fr) est aussi comparée en négatif,
+# les logos de référence étant sur fond clair (lemonde.fr : 0,859 en positif). Fond = bordure de la zone.
+negatif_fond_sombre = true
+fond_sombre_max = 100     # luminance moyenne (0-255) de la bordure en dessous de laquelle le fond est sombre
 
 [ocr]
 # Vérification du nom lu dans le logo (OCR Mistral, seulement avec MISTRAL_API_KEY).

@@ -4,7 +4,7 @@ Code : [`src/eidolon/indices/visuel.py`](../src/eidolon/indices/visuel.py). Test
 
 **Question posée :** le logo d'un média de référence apparaît-il dans l'en-tête du site candidat ? La sortie est un indice pour l'analyste, jamais un verdict.
 
-## État au 3/12 (version `b05-0.8.0`)
+## État au 3/12 (version `b05-0.9.0`)
 
 | Élément | État |
 |---|---|
@@ -50,6 +50,8 @@ OpenCV n'est plus une dépendance. pHash reste, mais seulement pour repérer les
    - **shadow DOM** : les recherches traversent les shadow DOM ouverts des web components. L'en-tête d'orange.fr en est un, et son logo était invisible sans cela ;
    - **favicon**. Le texte HTML de la page (`alt`, liens, texte de l'en-tête) **n'est pas lu** : un autre indice s'en charge.
 2. **Modèle siamois (seul signal qui fait la valeur).** Chaque zone de logo devient un vecteur de 2048 dimensions. Le modèle est un ResNetV2 BiT-M-R50x1, avec les poids de Phishpedia (entraînés sur Logo2K+, puis sur 277 marques). Le prétraitement est celui de Phishpedia : marges blanches pour rendre l'image carrée, 128×128, valeurs dans [-1, 1]. On compare ensuite chaque zone à chaque logo de référence par similarité cosinus. **Seuil : 0,87**, celui du code de Phishpedia. Plusieurs logos par domaine sont permis (variantes). D'après l'article, le modèle reconnaît aussi des logos jamais vus à l'entraînement : 87,5 % des pages sur 51 marques nouvelles.
+   **Logos en négatif.** Les logos de référence sont sur fond clair. Une zone à **fond sombre** (bordure de luminance moyenne < 100 sur 255) est donc aussi comparée **en négatif**, et la meilleure des deux similarités compte. Sur lemonde.fr, le logo est blanc sur fond noir : 0,859 en positif, **0,971 en négatif**. Une zone à fond clair n'est comparée qu'en positif, ce qui limite le risque de faux positifs. Réglages : `negatif_fond_sombre` et `fond_sombre_max` dans `visuel.toml` ; `details["siamois"]["negatif"]` indique si le négatif a servi.
+
    **Vérification du nom par l'OCR.** Le modèle compare des formes et des couleurs, il ne lit pas. Sur lefigaro.fr, le logo « LE FIGARO » est rapproché de « BLOCKCHAIN » à 0,83, parce que ce sont deux mots en capitales grasses bleu marine. Avec une clé Mistral, une correspondance **entre le seuil (0,87) et 0,95** est **lue par l'OCR**, et vérifiée :
    - **au-dessus de 0,95, pas d'OCR** : la correspondance est prise telle quelle (vrais logos essayés : 0,95 à 0,98) ;
    - si le texte lu nomme autre chose que la marque, la paire est **écartée** ;
@@ -122,16 +124,18 @@ Banque : paquet public A09 `logo-ref-0.2.0_20261203T101500Z` (190 logos raster, 
 | la-croix.com | **forte**, 0,981 ✓ | La Croix | 0,62 |
 | lefigaro.fr | **moyenne**, 0,909 ✓ | Le Figaro | 0,66 |
 | humanite.fr | **moyenne**, 0,903 ✓ | L'Humanité | 0,64 |
-| lemonde.fr | absent ✗ | Le Monde, **0,859** (sous le seuil) | 0,77 |
+| lemonde.fr | **forte**, 0,971 ✓ **en négatif** (0,859 en positif, avant `b05-0.9.0`) | Le Monde | 0,77 |
+| mediapart.fr | **forte**, 1,0 ✓ | Mediapart | 0,76 |
 | senat.fr | absent ✗ | Sénat, **0,862** (sous le seuil) | 0,70 |
 | leparisien.fr | absent ✗ | Le Parisien, 0,797 | 0,64 |
 | 20minutes.fr | absent ✗ | 0,65, logo non retrouvé | — |
 | liberation.fr | non calculé (HTTP 403) | — | — |
 | orange.fr, mobile.free.fr (témoins hors presse) | absent ✓ | 0,58 et 0,62 | — |
+| netflix.com, arte.tv, spotify.com, nike.com, franceinfo.fr, boursorama.com (témoins, plusieurs à fond sombre) | absent ✓ | 0,50 à 0,69 | — |
 
-**Bilan :** 3 médias sur 7 reconnus, aucun faux positif (ni entre médias, ni sur les témoins). La marque juste est toujours la plus proche quand elle est trouvée, avec un écart net sur la deuxième.
+**Bilan :** 5 médias sur 8 reconnus (Le Monde grâce au négatif), aucun faux positif sur 8 témoins, dont plusieurs à fond sombre. La banque Phishpedia donne les mêmes résultats qu'avant le négatif. La marque juste est toujours la plus proche quand elle est trouvée, avec un écart net sur la deuxième.
 
-**Cause principale des ratés : les couleurs inversées.** Sur lemonde.fr, le logo est blanc sur fond noir, alors que la référence A09 (Wikidata) est noire sur fond blanc. Le modèle siamois y est sensible (0,859). Piste, à valider avant de l'ajouter : comparer aussi la zone en négatif, ou ajouter les références inversées à la banque, puis mesurer l'effet sur les faux positifs.
+**Ratés restants :** le Sénat (0,862, juste sous le seuil) et Le Parisien (0,80) ne sont pas en négatif : leur logo de site diffère de la référence Wikidata (version, recadrage). 20 Minutes n'est pas retrouvé. Il faudrait les logos tels qu'affichés sur les sites (paquet restreint A09, après F02).
 
 ## Limites connues
 
@@ -155,7 +159,7 @@ Banque : paquet public A09 `logo-ref-0.2.0_20261203T101500Z` (190 logos raster, 
 
 ## À faire
 
-1. **Banque de logos des médias** (A09, Rose) : branchée. Restent le paquet restreint (après validation F02), le rendu des SVG en bac à sable, les logos inversés (voir l'essai A09) et les variantes anciennes des logos refaits.
+1. **Banque de logos des médias** (A09, Rose) : branchée. Restent le paquet restreint (après validation F02), le rendu des SVG en bac à sable et les variantes anciennes des logos refaits.
 2. **Calibrage** sur des paires construites avec la banque, selon le protocole de Phishpedia : taux de bonne marque identifiée, précision, rappel. Positifs : logo contre ses variantes et ses copies retouchées. Négatifs : logos d'autres médias, surtout ceux de même style. Les domaines RRN ne servent qu'à la mesure, dans `evaluation/`.
 3. **OCR Mistral** : `MISTRAL_API_KEY=…` dans `.env` (ignoré par Git), puis un essai réel sur des logos de presse (titres stylisés, gothique du Monde). **À valider avec F02 avant tout usage réel** : l'image des zones de logo part chez un tiers (sous-traitant, à inscrire au registre).
 4. **Branchement T02** : `contexte["visuel"] = visuel.construire_contexte()` et, si possible, `contexte["cibles"]` construit à partir des `cible` des Evidence de B01.

@@ -430,6 +430,33 @@ def test_une_copie_exacte_n_est_pas_ecartee_par_l_ocr(banque):
     assert ocr.appels == 0
 
 
+def test_fond_sombre():
+    assert visuel.fond_sombre(255 - np.asarray(GAZETTE))            # blanc sur noir, comme lemonde.fr
+    assert not visuel.fond_sombre(np.asarray(GAZETTE))              # fond blanc
+
+
+def test_logo_en_negatif_reconnu(banque, monkeypatch):
+    """Essai lemonde.fr : logo blanc sur fond noir, référence noire sur fond blanc (0,859 en positif, 0,971 en
+    négatif). Une zone à fond sombre est aussi comparée en négatif ; une zone à fond clair, non."""
+    negatif = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None), logos=[255 - zone()])
+    e = evaluer(banque, negatif)
+    assert (e.statut, e.cible) == ("calculé", "dom:gazette-fictive.fr")
+    assert e.details["siamois"]["negatif"] is True and "en négatif" in e.explication
+    encodees = []
+
+    class Compteur:
+        nom = "compteur"
+
+        def encoder(self, images):
+            encodees.extend(images)
+            return FAUX.encoder(images)
+    ctx = visuel.Contexte(banque=banque, encodeur=Compteur())
+    visuel.comparer(visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None), logos=[zone()]), ctx, cand("x.xyz"))
+    assert len(encodees) == 1                                        # fond clair : pas de négatif
+    monkeypatch.setattr(visuel, "NEGATIF_FOND_SOMBRE", False)        # réglage visuel.toml
+    assert evaluer(banque, negatif).statut == "absent"
+
+
 def test_siamois_sous_le_seuil_ne_compte_pas(banque):
     autre = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None),
                            logos=[np.asarray(Image.new("RGB", (80, 40), "red"))])
@@ -469,6 +496,15 @@ def test_vrai_modele_robuste_aux_retouches(encodeur):
     assert v.shape == (4, 2048) and np.allclose(np.linalg.norm(v, axis=1), 1, atol=1e-5)
     assert v[1] @ v[0] >= 0.95 and v[2] @ v[0] >= 0.95       # réduit + JPEG, flou
     assert v[3] @ v[0] < 0.6                                   # une zone de menu n'est pas un logo
+
+
+@poids
+def test_vrai_modele_logo_en_negatif(encodeur):
+    b = banque_avec(encodeur)
+    capture = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None), logos=[255 - zone()])
+    e = evaluer(b, capture, encodeur=encodeur)
+    assert (e.statut, e.cible) == ("calculé", "dom:gazette-fictive.fr") and e.details["siamois"]["negatif"] is True
+    assert e.valeur >= 0.95
 
 
 @poids
