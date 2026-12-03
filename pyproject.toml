@@ -1,6 +1,7 @@
 # Rend importables, sans rien déplacer :
 #   - eidolon    (src/eidolon/, le produit)
 #   - cppap_lib  (scripts/cppap_lib/, la bibliothèque des référentiels, utilisée telle quelle)
+#   - logos_lib  (scripts/logos_lib/, référentiel visuel A09)
 # Installation : pip install -e .
 # Les dépendances sont lues dans requirements*.txt, qui restent la seule liste à tenir à jour.
 [build-system]
@@ -23,7 +24,8 @@ optional-dependencies.contenu = { file = ["requirements-contenu.txt"] }
 
 [tool.setuptools.packages.find]
 where = ["src", "scripts"]
-include = ["eidolon*", "cppap_lib*"]
+include = ["eidolon*", "cppap_lib*", "logos_lib*"]
 
 [tool.setuptools.package-data]
-eidolon = ["**/*.csv", "**/*.toml", "**/*.json"]  # json : B02 (b02_ressources : modèle, manifeste, parité)
+eidolon = ["**/*.csv", "**/*.toml", "**/*.json"]
+logos_lib = ["review/*.csv"]  # décisions de revue A09 (groupes partagés, icônes génériques)  # json : B02 (b02_ressources : modèle, manifeste, parité)
