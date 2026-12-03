@@ -56,8 +56,10 @@ def extraire_certstream(source: Path, cible: Path, minutes: int) -> int:
 
 
 def copier_rss(source: Path, cible: Path, calcule_le: str, jours: int = 7) -> int:
-    """Copie figée des fichiers du corpus RSS dans la fenêtre de l'indice de contenu."""
-    shutil.rmtree(cible, ignore_errors=True)
+    """Copie figée des fichiers du corpus RSS dans la fenêtre de l'indice de contenu, faite une seule fois :
+    l'archiveur complète encore les jours passés (articles en retard), une nouvelle copie changerait la démo."""
+    if cible.exists():
+        return len(list(cible.glob("*.jsonl.gz")))
     cible.mkdir(parents=True)
     fin = datetime.fromisoformat(calcule_le)
     copies = 0
@@ -92,6 +94,9 @@ def verifier_encodeur() -> None:
 def preparer(a) -> dict:
     afnic = DATA / "afnic" / "quotidien" / f"{a.jour.replace('-', '')}_CREA_fr.txt"
     heure = DATA / "certstream" / f"{a.heure}.jsonl.gz"
+    if not heure.exists():
+        # scripts/sync_s3.sh déplace vers le S3 les heures certstream fermées : on la reprend juste avant l'extrait.
+        subprocess.run([PY, "-I", str(RACINE / "scripts" / "telecharger_donnees.py"), "--certstream", a.heure], cwd=RACINE)
     for f, commande in ((afnic, "make donnees"), (heure, f"make donnees CERTSTREAM={a.heure}"),
                         (DATA / "rss", "le corpus RSS (préfixe privé du S3, voir docs/demo.md)")):
         if not f.exists():
@@ -149,6 +154,7 @@ def controler(port: int, host: str) -> None:
     except ImportError:
         raise Arret("fastapi ou uvicorn absent de .venv : pip install -e \".[app]\" (avec le réseau)") from None
     with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # comme uvicorn : relancer juste après Ctrl-C
         try:
             s.bind((host, port))
         except OSError:
@@ -159,11 +165,29 @@ def lancer(a) -> None:
     controler(a.port, a.host)
     revues = DEMO / "revues.jsonl"
     revues.write_text("", encoding="utf-8")  # chaque démo part de zéro décision
-    env = {**os.environ, "EIDOLON_SORTIES": str(DEMO / "out"), "EIDOLON_DONNEES": "sorties",
-           "EIDOLON_REVUES": str(revues), "HF_HUB_OFFLINE": "1"}
-    print(f"Démo sur http://{a.host}:{a.port} (Ctrl-C pour arrêter)")
-    os.chdir(RACINE)
-    os.execvpe(PY, [PY, "-m", "uvicorn", "app.api.main:app", "--host", a.host, "--port", str(a.port)], env)
+    os.environ.update({"EIDOLON_SORTIES": str(DEMO / "out"), "EIDOLON_DONNEES": "sorties",
+                       "EIDOLON_REVUES": str(revues), "HF_HUB_OFFLINE": "1"})
+    servir(a.host, a.port)
+
+
+def servir(host: str, port: int) -> None:
+    """Lit l'instantané avant d'ouvrir le port (une à deux minutes pour une journée entière) : le jury ne
+    voit jamais ce temps de chargement, il ne se paie qu'une fois par processus."""
+    import time
+
+    import uvicorn
+    from fastapi.testclient import TestClient
+    sys.path.insert(0, str(RACINE))  # app/ n'est pas un paquet installé
+    from app.api.main import app
+
+    debut = time.time()
+    print("Lecture de l'instantané de démo (une à deux minutes)…", flush=True)
+    reponse = TestClient(app).get("/api/alertes")
+    if reponse.status_code != 200:
+        raise Arret(f"l'API ne lit pas l'instantané : {reponse.text[:300]}")
+    print(f"{reponse.json()['total']} alertes lues en {time.time() - debut:.0f} s. Démo sur http://{host}:{port}"
+          " (Ctrl-C pour arrêter)", flush=True)
+    uvicorn.run(app, host=host, port=port)
 
 
 def main(argv=None) -> int:

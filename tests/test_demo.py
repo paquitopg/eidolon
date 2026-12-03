@@ -100,6 +100,15 @@ def test_extrait_certstream(tmp_path):
     assert gardees == "".join(lignes[:3])
 
 
+def test_corpus_rss_copie_une_seule_fois(tmp_path):
+    (tmp_path / "rss").mkdir()
+    (tmp_path / "rss" / "2026-12-02.jsonl.gz").write_bytes(b"premier")
+    assert demo.copier_rss(tmp_path / "rss", tmp_path / "demo", CALCULE_LE) == 1
+    (tmp_path / "rss" / "2026-12-02.jsonl.gz").write_bytes(b"article en retard")
+    demo.copier_rss(tmp_path / "rss", tmp_path / "demo", CALCULE_LE)
+    assert (tmp_path / "demo" / "2026-12-02.jsonl.gz").read_bytes() == b"premier"
+
+
 def test_sites_par_defaut_deterministe():
     corpus = [{"titre": f"Un titre de presse assez long pour être gardé, numéro {i:02d}"} for i in range(30)]
     inventes = {"b.fr": ["inventé b"], "a.fr": ["inventé a"]}
@@ -129,6 +138,8 @@ def bac(tmp_path, monkeypatch):
     vrai_run = subprocess.run
 
     def fausse_chaine(commande, **kw):
+        if any(str(x).endswith("telecharger_donnees.py") for x in commande):
+            return subprocess.CompletedProcess(commande, 1)  # pas de réseau dans les tests
         if "eidolon.pipeline" not in commande:
             return vrai_run(commande, **kw)
         afnic = Path(commande[commande.index("--afnic") + 1]).name
@@ -160,7 +171,9 @@ def test_preparer_sans_heure_certstream(bac, capsys):
 def lancement(tmp_path, monkeypatch):
     monkeypatch.setattr(demo, "DEMO", tmp_path / "demo")
     monkeypatch.setattr(demo, "DIST", tmp_path / "index.html")
-    monkeypatch.setattr(demo.os, "execvpe", lambda *a: (_ for _ in ()).throw(SystemExit("uvicorn")))
+    monkeypatch.setattr(demo, "servir", lambda *a: (_ for _ in ()).throw(SystemExit("uvicorn")))
+    for variable in ("EIDOLON_SORTIES", "EIDOLON_DONNEES", "EIDOLON_REVUES", "HF_HUB_OFFLINE"):
+        monkeypatch.delenv(variable, raising=False)  # lancer() les pose : rendues après le test
     (tmp_path / "demo" / "out" / "alerts").mkdir(parents=True)
     (tmp_path / "demo" / "out" / "alerts" / "2026-12-01.jsonl.gz").write_bytes(b"")
     (tmp_path / "index.html").write_text("")
