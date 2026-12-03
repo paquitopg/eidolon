@@ -6,7 +6,7 @@ import { listerAlertes } from './api.js'
 import { origineTexte } from './Coque.jsx'
 import { FILTRES_INITIAUX, SecondAxe, kpiCartes } from './File.jsx'
 import {
-  Fictif, Motifs, Score, StatutRevue, libelleIndice, libelleSource, libelleStatut, neutraliser, neutraliserTexte,
+  FAMILLES, Fictif, Motifs, Score, StatutRevue, libelleIndice, libelleSource, libelleStatut, neutraliser, neutraliserTexte,
   nomAffiche, nombre, sansPrefixe, ton,
 } from './commun.jsx'
 
@@ -15,18 +15,44 @@ const pct = (n, tot) => (tot ? (n / tot) * 100 : 0)
 function Barres({ titre, sous, facette, total, libelle, couleur }) {
   const lignes = Object.entries(facette).sort((a, b) => b[1] - a[1])
   return (
-    <div className="panneau" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div className="panneau" style={{ padding: 'var(--e3) var(--e4)', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div><h2>{titre}</h2><p className="panneau-sous">{sous}</p></div>
       {lignes.map(([k, n]) => (
         <div key={k} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '4px 10px', alignItems: 'center', fontSize: 13 }}>
           <span>{libelle(k)}</span>
           <span className="mono" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{nombre(n)} <span className="discret" style={{ fontSize: 11.5 }}>· {Math.round(pct(n, total))} %</span></span>
-          <span aria-hidden="true" style={{ gridColumn: '1 / -1', height: 8, background: 'var(--gris)', position: 'relative', borderRadius: 4, overflow: 'hidden' }}>
+          <span aria-hidden="true" style={{ gridColumn: '1 / -1', height: 8, background: 'var(--gris)', position: 'relative', borderRadius: 0, overflow: 'hidden' }}>
             <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct(n, total)}%`, background: couleur }} />
           </span>
         </div>
       ))}
       {lignes.length === 0 && <span className="discret" style={{ fontSize: 13 }}>Aucune valeur dans les données lues.</span>}
+    </div>
+  )
+}
+
+// Couverture des modules sur les données lues : une famille sans aucun indice calculé est signalée comme
+// telle (module non exécuté, non construit ou sans signal), jamais présentée comme un résultat négatif.
+function CouvertureModules({ indices, total, kpi }) {
+  return (
+    <div className="panneau">
+      <div className="panneau-tete"><h2>Couverture des modules</h2><span className="discret" style={{ fontSize: 12.5 }}>sur les données lues</span></div>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+        {FAMILLES.map((f) => {
+          const n = indices[f] ?? 0
+          return (
+            <li key={f} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 'var(--e2)', padding: 'var(--e2) var(--e4)', borderBottom: '1px solid var(--bord-leger)', fontSize: 13 }}>
+              <span>{libelleIndice(f)}{n === 0 && <span style={{ display: 'block', fontSize: 12, color: 'var(--ambre-fonce)' }}>Aucun indice positif dans les données lues : module non exécuté, non construit ou sans signal (voir les fiches)</span>}</span>
+              <span className="mono" style={{ textAlign: 'right', color: n ? 'var(--texte)' : 'var(--texte-3)' }}>{n ? `${nombre(n)} positif(s)` : '—'}</span>
+            </li>
+          )
+        })}
+        <li style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 'var(--e2)', padding: 'var(--e2) var(--e4)', fontSize: 13 }}>
+          <span>Second axe S8 <span className="discret">(expérimental)</span>{!kpi.dossiers_s8 && <span style={{ display: 'block', fontSize: 12, color: 'var(--texte-3)' }}>Aucun dossier : second axe non produit pour ces données, ou aucun dossier atteint</span>}</span>
+          <span className="mono" style={{ textAlign: 'right' }}>{kpi.dossiers_s8 ? `${nombre(kpi.dossiers_s8)} dossier(s)` : '—'}</span>
+        </li>
+      </ul>
+      <p className="panneau-pied">« Positif » : indice calculé ayant trouvé un signal (part de {nombre(total)} domaines analysés). La version du score figure dans chaque fiche.</p>
     </div>
   )
 }
@@ -107,6 +133,10 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
         ))}
       </div>
 
+      <p className="note-page" style={{ margin: 'calc(-1 * var(--e1)) 0 0' }}>
+        « Domaines analysés » : candidats passés par le score, <strong>pas des menaces</strong>. Une alerte levée est une piste à examiner ; seule une revue humaine qualifie un domaine.
+      </p>
+
       {erreur && (
         <div role="alert" className="msg msg-erreur" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           Impossible de charger la vue d’ensemble : {neutraliserTexte(erreur)}
@@ -117,29 +147,7 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
 
       {d && (
         <>
-          <div className="grille-3">
-            <div className="panneau" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div><h2>Domaines par statut de revue</h2><p className="panneau-sous">Catégories exclusives : un statut par domaine</p></div>
-              <div aria-hidden="true" style={{ display: 'flex', height: 14, background: 'var(--gris)', gap: 1, borderRadius: 4, overflow: 'hidden' }}>
-                {statuts.filter(([, n]) => n > 0).map(([k, n]) => <span key={k} style={{ width: `${pct(n, tot)}%`, background: ton(k).fg }} />)}
-              </div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <tbody>
-                  {statuts.map(([k, n]) => (
-                    <tr key={k}>
-                      <td style={{ padding: '4px 0' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: ton(k).fg }} />{libelleStatut(k)}</span></td>
-                      <td className="mono" style={{ padding: '4px 0', textAlign: 'right' }}>{nombre(n)}</td>
-                      <td className="mono discret nowrap" style={{ padding: '4px 0 4px 10px', textAlign: 'right', width: 60 }}>{Math.round(pct(n, tot))} %</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Barres titre="Indices calculés" sous="Part des domaines analysés · un domaine peut cumuler plusieurs indices" facette={d.facettes.indices} total={tot} libelle={libelleIndice} couleur="var(--bleu)" />
-            <Barres titre="Observations par source" sous="Part des domaines analysés · un domaine peut être vu par plusieurs sources" facette={d.facettes.sources} total={tot} libelle={libelleSource} couleur="var(--bleu-moyen)" />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 380px', gap: 12, alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 400px', gap: 'var(--e4)', alignItems: 'start' }}>
             <div className="colonne">
               <div className="panneau">
                 <div className="panneau-tete">
@@ -158,7 +166,7 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
                 )}
               </div>
               {dossiersS8?.alertes.length > 0 && (
-                <div className="panneau" style={{ borderTop: '3px solid var(--bleu-moyen)' }}>
+                <div className="panneau" style={{ borderTop: '4px solid var(--bleu-moyen)' }}>
                   <div className="panneau-tete">
                     <h2>Dossiers S8 à approfondir <span className="panneau-sous" style={{ display: 'inline' }}>· second axe, expérimental</span></h2>
                     <button type="button" className="lien-bouton sans-souligne" onClick={() => fileAvec({ dossiers_s8: true, tri: 'note_s8' })}>{d.kpi.dossiers_s8 > 1 ? `Voir les ${nombre(d.kpi.dossiers_s8)} dossiers` : 'Voir le dossier'} ›</button>
@@ -167,9 +175,31 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
                   <p className="panneau-pied">Médias potentiellement inventés : distinct du score de priorité, ni une probabilité ni un verdict. {nombre(d.kpi.dossiers_s8_sans_alerte)} dossier(s) sans alerte levée.</p>
                 </div>
               )}
+              <div className="grille-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+                <div className="panneau" style={{ padding: 'var(--e3) var(--e4)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div><h2>Domaines par statut de revue</h2><p className="panneau-sous">Catégories exclusives : un statut par domaine</p></div>
+                  <div aria-hidden="true" style={{ display: 'flex', height: 14, background: 'var(--gris)', gap: 1, borderRadius: 0, overflow: 'hidden' }}>
+                    {statuts.filter(([, n]) => n > 0).map(([k, n]) => <span key={k} style={{ width: `${pct(n, tot)}%`, background: ton(k).fg }} />)}
+                  </div>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                    <tbody>
+                      {statuts.map(([k, n]) => (
+                        <tr key={k}>
+                          <td style={{ padding: '4px 0' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 0, background: ton(k).fg }} />{libelleStatut(k)}</span></td>
+                          <td className="mono" style={{ padding: '4px 0', textAlign: 'right' }}>{nombre(n)}</td>
+                          <td className="mono discret nowrap" style={{ padding: '4px 0 4px 10px', textAlign: 'right', width: 60 }}>{Math.round(pct(n, tot))} %</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <Barres titre="Indices calculés" sous="Part des domaines analysés · un domaine peut cumuler plusieurs indices" facette={d.facettes.indices} total={tot} libelle={libelleIndice} couleur="var(--bleu)" />
+                <Barres titre="Observations par source" sous="Part des domaines analysés · un domaine peut être vu par plusieurs sources" facette={d.facettes.sources} total={tot} libelle={libelleSource} couleur="var(--bleu-moyen)" />
+              </div>
             </div>
 
             <div className="colonne">
+              <CouvertureModules indices={d.facettes.indices} total={tot} kpi={d.kpi} />
               <div className="panneau">
                 <div className="panneau-tete"><h2>Surveillance et qualité des données</h2></div>
                 <dl style={{ margin: 0, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>

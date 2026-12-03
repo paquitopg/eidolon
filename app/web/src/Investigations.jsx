@@ -17,13 +17,13 @@ export default function Investigations({ focusCoordination }) {
         </div>
       </div>
       <div className="grille-2">
-        <div className="panneau" style={{ borderTop: '3px solid var(--vert)', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="panneau" style={{ borderTop: '4px solid var(--vert)', padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span className="surtitre" style={{ color: 'var(--vert)' }}>Disponible · dans chaque fiche</span>
           <h2 style={{ fontSize: 16 }}>Graphe local d’infrastructure</h2>
           <p style={{ margin: 0, fontSize: 13.5, color: 'var(--texte-2)' }}>L’onglet Infrastructure d’une fiche affiche le domaine observé et ses domaines liés par l’indice B03 (champ <span className="mono">domaines_lies</span>), avec la preuve qui fonde chaque relation et une table équivalente.</p>
           <a href="#/file" style={{ fontWeight: 600, fontSize: 13.5 }}>Ouvrir la file d’alertes</a>
         </div>
-        <div className="panneau" style={{ borderTop: '3px solid var(--vert)', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="panneau" style={{ borderTop: '4px solid var(--vert)', padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span className="surtitre" style={{ color: 'var(--vert)' }}>Disponible · données fictives</span>
           <h2 style={{ fontSize: 16 }}>Coordination éditoriale (E06, D02)</h2>
           <p style={{ margin: 0, fontSize: 13.5, color: 'var(--texte-2)' }}>Communautés de domaines qui partagent des contenus de façon synchronisée, comparées à un modèle nul (horodatages permutés). Instantané fictif en lecture seule : collecte réelle conditionnée par F02.</p>

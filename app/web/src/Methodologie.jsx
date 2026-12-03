@@ -60,19 +60,19 @@ export default function Methodologie() {
           </div>
         </div>
         <div className="colonne">
-          <div className="panneau" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="panneau" style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h2>Quatre statuts, jamais confondus</h2>
             {[['calculé', 'l’indice a trouvé un signal.'], ['absent', 'l’indice a tourné sans rien trouver.'], ['non_calculé', 'il n’a pas tourné (filtré, entrée manquante, module non disponible).'], ['erreur', 'il a échoué ; le score continue sans lui.']].map(([s, t]) => (
               <div key={s} style={{ fontSize: 13, color: 'var(--texte-2)' }}><strong style={{ color: ton(s).fg }}>{ton(s).g} {LIBELLE_STATUT_INDICE[s]}</strong> : {t}</div>
             ))}
             <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--texte-3)' }}>Seul « Calculé, négatif » est un résultat négatif. Une preuve manquante n’est jamais une preuve négative.</p>
           </div>
-          <div className="panneau" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="panneau" style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h2>Revue humaine</h2>
             {DECISIONS.map((d) => <div key={d} style={{ fontSize: 13, color: 'var(--texte-2)' }}><strong style={{ color: ton(d).fg }}>{ton(d).g} {libelleStatut(d)}</strong> : {DEFINITION_DECISION[d]}</div>)}
             <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--texte-3)' }}>Ces qualifications sont des décisions humaines. Un indice signale une piste, une alerte levée demande un examen : ni l’un ni l’autre ne vaut « confirmé ».</p>
           </div>
-          <div className="panneau" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="panneau" style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <h2>Limites</h2>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--texte-2)', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <li>Le score est une priorité d’examen, pas une probabilité calibrée.</li>

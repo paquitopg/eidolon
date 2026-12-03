@@ -224,7 +224,7 @@ export default function File({ filtres, setFiltres, saisie, setSaisie, reinitial
         {!donnees && !erreur && (
           <div aria-busy="true" style={{ padding: '8px 0' }}>
             {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} style={{ display: 'grid', gridTemplateColumns: '22% 12% 10% 18% 13% 25%', gap: 16, padding: '14px 16px', borderBottom: '1px solid var(--bord-leger)' }}>
+              <div key={i} style={{ display: 'grid', gridTemplateColumns: '22% 12% 10% 18% 13% 25%', gap: 16, padding: 'var(--e3) var(--e4)', borderBottom: '1px solid var(--bord-leger)' }}>
                 <span className="squelette" /><span className="squelette" style={{ width: '70%' }} /><span className="squelette" style={{ width: '50%' }} /><span className="squelette" /><span className="squelette" style={{ width: '60%' }} /><span className="squelette" style={{ width: '40%' }} />
               </div>
             ))}

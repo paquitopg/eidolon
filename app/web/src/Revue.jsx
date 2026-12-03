@@ -38,7 +38,7 @@ export default function Revue({ id, alerte, revues, onEnregistree }) {
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 420px', gap: 16, alignItems: 'start' }}>
       <form className="panneau" onSubmit={soumettre} noValidate>
         <div className="panneau-tete"><h2>Qualifier ce domaine</h2><span style={{ fontSize: 12, color: 'var(--texte-3)' }}><span style={{ color: 'var(--rouge)' }}>*</span> champ obligatoire</span></div>
-        <div className="panneau-corps" style={{ gap: 16, padding: '16px 18px' }}>
+        <div className="panneau-corps" style={{ gap: 16, padding: 'var(--e4)' }}>
           <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
             <legend style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Décision <span style={{ color: 'var(--rouge)' }}>*</span></legend>
             <div role="radiogroup" aria-label="Décision" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>

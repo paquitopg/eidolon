@@ -26,7 +26,7 @@ export default function Coordination() {
   const max = edges.reduce((m, e) => Math.max(m, e.weight ?? 0), 1)
 
   return (
-    <div className="panneau" id="coordination" style={{ borderTop: '3px solid var(--marine)' }}>
+    <div className="panneau" id="coordination" style={{ borderTop: '4px solid var(--marine)' }}>
       <div className="panneau-tete">
         <h2>Coordination éditoriale — D02 <span className="panneau-sous" style={{ display: 'inline' }}>· graphe de co-partage entre domaines</span></h2>
         {g?.provenance === 'fictif' && <span className="fictif">fictif</span>}
