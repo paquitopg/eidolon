@@ -79,9 +79,9 @@ def obtenir(url: str, binaire: bool = False):
     return None
 
 
-def captures(domaine: str, debut: str = "", fin: str = "") -> list[str]:
-    """Horodatages des captures HTML valides (200), une par contenu distinct."""
-    q = {"url": domaine, "output": "json", "fl": "timestamp,mimetype,statuscode,digest",
+def captures(domaine: str, debut: str = "", fin: str = "") -> list[tuple[str, int]]:
+    """(horodatage, taille archivée) des captures HTML valides (200), une par contenu distinct."""
+    q = {"url": domaine, "output": "json", "fl": "timestamp,length",
          "filter": ["statuscode:200", "mimetype:text/html"], "collapse": "digest", "limit": "5000"}
     if debut:
         q["from"] = debut
@@ -94,7 +94,7 @@ def captures(domaine: str, debut: str = "", fin: str = "") -> list[str]:
         lignes = json.loads(t)
     except json.JSONDecodeError:
         return []
-    return [l[0] for l in lignes[1:]]
+    return [(l[0], int(l[1]) if str(l[1]).isdigit() else 0) for l in lignes[1:]]
 
 
 class Extraire(HTMLParser):
@@ -157,11 +157,27 @@ def cibles() -> list[dict]:
 
 
 def deja_faits() -> set[str]:
+    """Domaines terminés. Les faux sites traités avant la règle « première + plus riche » (sans le champ
+    choix = v2) sont repris : seules les pages manquantes sont téléchargées."""
     f = SORTIE / "cdx.jsonl"
-    return {json.loads(l)["domaine"] for l in f.read_text(encoding="utf-8").splitlines()} if f.exists() else set()
+    if not f.exists():
+        return set()
+    lignes = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines()]
+    return {x["domaine"] for x in lignes if x.get("choix") == "v2" or x["groupe"] == "vrai_cppap"}
 
 
-def choisir(c: dict, ts: list[str]) -> list[str]:
+def deja_indexees() -> set[tuple[str, str]]:
+    f = SORTIE / "index.jsonl"
+    if not f.exists():
+        return set()
+    return {(x["domaine"], x["horodatage"]) for x in map(json.loads, f.read_text(encoding="utf-8").splitlines())}
+
+
+def choisir(c: dict, caps: list[tuple[str, int]]) -> list[str]:
+    """Vrais médias : la capture la plus proche de chaque date cible.
+    Faux sites : la PREMIÈRE après la création (le site à sa naissance) et la PLUS RICHE (la plus grosse page
+    archivée, c'est-à-dire le site actif : la dernière tombe souvent après la fermeture, sur un parking)."""
+    ts = [t for t, _ in caps]
     if c["groupe"] == "vrai_cppap":
         choix = []
         for cible in DATES_VRAIS:
@@ -169,12 +185,14 @@ def choisir(c: dict, ts: list[str]) -> list[str]:
             if proches:
                 choix.append(min(proches, key=lambda t: abs(int(t[:8]) - int(cible))))
         return sorted(set(choix))
-    apres = [t for t in ts if t[:8] >= c["apres"]]
-    return sorted({apres[0], apres[-1]}) if apres else []
+    apres = [(t, n) for t, n in caps if t[:8] >= c["apres"]]
+    if not apres:
+        return []
+    return sorted({apres[0][0], max(apres, key=lambda x: x[1])[0]})
 
 
 def collecter() -> None:
-    tout, fait = cibles(), deja_faits()
+    tout, fait, indexees = cibles(), deja_faits(), deja_indexees()
     journal(f"début : {len(tout)} domaines ({Counter(c['groupe'] for c in tout)}), {len(fait)} déjà faits")
     for k, c in enumerate(tout, 1):
         if c["domaine"] in fait:
@@ -189,13 +207,15 @@ def collecter() -> None:
                     continue
                 fichier.parent.mkdir(parents=True, exist_ok=True)
                 fichier.write_bytes(gzip.compress(brut))
+            if (c["domaine"], t) in indexees:
+                continue
             html = gzip.decompress(fichier.read_bytes()).decode("utf-8", errors="replace")
             with open(SORTIE / "index.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps({**c, "horodatage": t, "fichier": str(fichier.relative_to(DATA)), **extraire(html)},
                                    ensure_ascii=False) + "\n")
         with open(SORTIE / "cdx.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps({**c, "nb_captures": len(ts), "premiere": ts[0] if ts else None,
-                                "derniere": ts[-1] if ts else None, "retenues": retenues}) + "\n")
+            f.write(json.dumps({**c, "nb_captures": len(ts), "premiere": ts[0][0] if ts else None,
+                                "derniere": ts[-1][0] if ts else None, "retenues": retenues, "choix": "v2"}) + "\n")
         if k % 25 == 0:
             journal(f"{k}/{len(tout)} domaines traités")
     journal("TERMINÉ")
