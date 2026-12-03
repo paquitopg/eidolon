@@ -1,0 +1,143 @@
+# F05 — Scénario de démo (5 minutes)
+
+**Statut : brouillon rédigé par Kays (Tech) le 3/12/2026, à relire par Arthur (Analyse).** F05 est
+co-piloté Arthur / Kays. Tout ce qui relève du récit, du sourcing et du choix des exemples est marqué
+`[à confirmer Arthur]` : ce sont des décisions Analyse, pas Tech.
+
+Ce document est le déroulé **minute par minute** de ce qu'on dit et montre devant le jury. Il ne
+remplace pas :
+- [docs/demo.md](../demo.md) — **comment faire tourner** la machine de démo (`make demo`, instantané,
+  plan de secours). À lire et à exécuter avant d'arriver dans la salle.
+- [parcours-analyste.md](parcours-analyste.md) — **ce que voit** l'analyste (E01, maquette V0.6).
+- [docs/jury.md](../jury.md) — **à qui on parle** (14 membres) et les questions à anticiper.
+
+Règle de langage, partout (README du dossier) : « indice », « piste », **jamais** « faux média » ni
+« verdict » sur un domaine réel. Le score **priorise**, il ne conclut pas.
+
+---
+
+## Avant d'entrer dans la salle (préparation)
+
+Suivre [docs/demo.md](../demo.md). En résumé, et dans l'ordre :
+
+1. `make demo` lancé **deux minutes avant** de passer (il lit tout l'instantané avant d'ouvrir le
+   port ; attendre la ligne « Démo sur http://… »). Ne pas le lancer devant le jury.
+2. Onglet navigateur déjà ouvert sur la **file d'alertes** (E03), triée par score décroissant.
+3. Le **manifeste** sous les yeux (`data/demo/manifeste.json`) : il donne les vrais chiffres du jour
+   (nombre d'alertes, alertes levées, alertes fictives) et le commit. On **lit ces chiffres à l'écran**,
+   on n'en annonce aucun de mémoire (règle : pas de chiffre inventé).
+4. Deux fiches repérées à l'avance (onglets ou URLs notées) : un **candidat fictif** de contenu
+   (`lemonde-actu-info.fr` ou `brest-quotidien-info.fr`) et un **domaine réel** avec un indice en
+   état « non calculé » ou « erreur » (pour le moment de rigueur, voir 3:30).
+5. Captures + vidéo de secours accessibles **hors** du service Onyxia (portable, clé USB). Si l'écran
+   lâche, on bascule dessus sans réparer devant le jury ([plan de secours, demo.md](../demo.md#plan-de-secours)).
+
+Répartition à l'oral `[à confirmer Arthur]` : Arthur porte l'accroche et la clôture (le récit, le
+« pourquoi »), Kays conduit l'écran (le « comment »). Un seul clavier, pour ne pas se marcher dessus.
+
+---
+
+## Le déroulé (5 minutes)
+
+Minutage indicatif. Si on prend du retard, c'est le bloc **3:30 (robustesse)** qu'on raccourcit, jamais
+la **conformité** (4:15) : la CNIL est dans le jury.
+
+### 0:00 → 0:40 — Le problème (Arthur)
+
+- Des campagnes de désinformation **usurpent de vrais médias** et de vraies institutions : un domaine
+  qui ressemble, un site qui reprend la charte, du contenu reformulé. Modes opératoires connus :
+  **Matriochka / Operation Overload** et **Doppelgänger**. `[à confirmer Arthur : exemples exacts et
+  sourcés — Guillaume Kuster, du jury, a enquêté sur Matriochka ; ne citer que du vérifié.]`
+- La France et les médias français en sont des cibles. `[à confirmer Arthur : mention de
+  `diplomatie.gouv[.]fm` comme cas réel — jury.md le recommande ; vérifier d'abord qu'un cas équivalent
+  est bien présent dans l'instantané figé, sinon on s'appuie sur le candidat fictif du bloc 2:20.]`
+- Une phrase de cadrage : « Un analyste type VIGINUM voit arriver des milliers de nouveaux domaines par
+  jour. Il ne peut pas tous les ouvrir. »
+
+### 0:40 → 1:10 — Ce que fait eidolon, en une phrase (Arthur → Kays)
+
+- **eidolon est une sentinelle** : il surveille les nouveaux domaines (Afnic, Certificate Transparency),
+  calcule des **indices** expliqués (nom, commune + presse, infrastructure, contenu), en tire un **score
+  de priorité**, et les classe dans une **file d'alertes**. L'analyste décide ; **rien n'est
+  automatique**, aucun verdict sur un média réel.
+- Transition vers l'écran : « Voilà ce qu'il voit un matin. »
+
+### 1:10 → 2:20 — La file et une fiche (Kays conduit l'écran)
+
+- **La file (E03).** Lire à l'écran le volume du jour (depuis le manifeste / l'en-tête). Montrer :
+  - le **tri par score décroissant** — les pistes les plus prioritaires en haut ;
+  - un **filtre** (par indice, par source, par statut de revue) — comment un analyste se concentre ;
+  - la **légende** : « Le score priorise les alertes, il ne constitue pas un verdict. » La lire à voix
+    haute : c'est notre garde-fou, et deux membres du jury (CNIL, Inria) jugent la rigueur.
+- **Ouvrir une fiche (E04).** Prendre une alerte à score élevé. Montrer, dans l'ordre de la maquette :
+  - le domaine (neutralisé à l'écran), sa **provenance** et sa **date** ;
+  - les **indices un par un** avec leur **état** (calculé / absent / non calculé / erreur), leur
+    **force**, leur **référence** et une **phrase d'explication** — « on ne demande pas de nous croire,
+    on montre *pourquoi* » ;
+  - les boutons de **revue** (À examiner, Confirmé, À approfondir, Écarté, Indéterminé) : la décision
+    est **humaine** et séparée du score.
+
+### 2:20 → 3:30 — Le différenciateur : le contenu reformulé (Kays, puis Arthur sur le sens)
+
+- Ouvrir le **candidat fictif** préparé (`lemonde-actu-info.fr` ou `brest-quotidien-info.fr`).
+- **À dire à l'oral, obligatoirement** (demo.md) : « Ce domaine est **fictif**, monté par nous pour
+  montrer l'indice de contenu ; il porte le **badge fictif** dans toute l'interface. Les autres alertes
+  viennent de **vraies données** Afnic / certstream. »
+- Montrer l'**indice de contenu (D3lta)** : il repère un article **reformulé** à partir d'un vrai média.
+  `[à confirmer Arthur : formulation du différenciateur.]` C'est ce qui distingue un **faux média** d'un
+  simple site d'hameçonnage ou d'un typosquattage de marque — la réponse directe au « ça existe déjà
+  (dnstwist, Certificate Transparency) » que poseront les industriels du jury (jury.md, point 5).
+
+### 3:30 → 4:15 — Rigueur : une panne n'est pas une absence (Kays)
+
+- Ouvrir le **domaine réel** repéré avec un indice en **« non calculé »** ou **« erreur »**.
+- Message : « eidolon ne confond jamais *l'indice n'a rien trouvé* avec *l'indice n'a pas pu tourner*.
+  Chaque état est distinct et affiché. » C'est vérifié par nos tests d'intégration (T03). Ce point
+  parle à Fabien Tarissan (CNRS, réseaux) et à Sandrine Mazetier (Inria) : on **ne surinterprète pas**.
+- Enchaîner sur la sortie analyste : « Et quand l'analyste veut pousser une piste dans son outil… »
+
+### 4:15 → 4:40 — Le format de l'analyste FIMI : export STIX / OpenCTI (Kays)
+
+- eidolon exporte un **bundle STIX 2.1** importable dans **OpenCTI** (l'outil de VIGINUM) : un
+  `domain-name` observé, un `indicator` **priorisé** (le score, jamais un type « malveillant »), les
+  **groupes d'infrastructure**, et les techniques **DISARM** potentiellement associées — jamais pour un
+  indice absent ou en erreur. Le marquage **fictif ne se perd pas** à l'export.
+- Montrer le fichier / un import si une instance est dispo ; sinon, le bundle à l'écran suffit. `[à
+  confirmer : import OpenCTI réel jamais testé — ne pas le promettre si l'instance n'est pas prête.]`
+
+### 4:40 → 5:00 — Souveraineté, conformité, clôture (Arthur)
+
+- **Souveraineté concrète** : développé et déployable sur **Onyxia / SSPCloud** (plateforme de l'Insee),
+  code libre sous **EUPL**, **modèles ouverts** exécutés sur place.
+- **Conformité** : pseudonymisation, durée de conservation, journal des collectes — la diapositive F02
+  (conformite-cnil.md) reste visible.
+- Phrase de fin `[à confirmer Arthur]` : « eidolon **détecte et explique** ; l'analyste **décide**. »
+
+---
+
+## Ce qu'on montre en cas d'erreur ou de données manquantes (exigé par F05)
+
+La démo a été pensée pour **tenir même quand ça casse** — c'est un argument, pas un risque caché :
+
+- **Un indice en « non calculé » / « erreur »** : montré volontairement au bloc 3:30. Démontre qu'une
+  panne isolée n'est pas confondue avec une absence (T03).
+- **Un domaine sans contenu** : un domaine réel reçoit une liste de titres vide → contenu « non
+  calculé », aucun site réel n'est lu (demo.md). À signaler si la question vient.
+- **Si `make demo` échoue ou l'écran ne s'affiche pas** : basculer sur captures puis vidéo, sans réparer
+  devant le jury ([plan de secours](../demo.md#plan-de-secours)). Prévenir l'orateur d'un mot convenu.
+- **Si le service Onyxia tombe** : vidéo et captures hors service (portable / clé USB).
+
+## Questions du jury à anticiper
+
+Préparées dans [docs/jury.md](../jury.md) — s'y référer et répartir les réponses `[à confirmer Arthur]` :
+coordination étage 2 vs coïncidence (Tarissan), exemples Matriochka exacts (Kuster), conformité CNIL,
+accès plateformes via l'Arcom (DSA art. 40), « le typosquatting existe déjà » (industriels),
+souveraineté (DINUM), deepfake audio écarté (pyannoteAI).
+
+## À faire avant le gel (checklist)
+
+- [ ] Arthur relit ce scénario, tranche les `[à confirmer Arthur]`, verrouille les exemples sourcés.
+- [ ] Vérifier que les deux fiches repères (fictif + indice en erreur) sont bien dans l'instantané figé.
+- [ ] Répétition chronométrée sur le poste et le réseau de la salle (demo.md recommande de tester le
+      proxy VSCode et l'accès jury pendant la répétition).
+- [ ] Captures + vidéo faites **après le gel**, sur l'instantané, copiées hors Onyxia.
