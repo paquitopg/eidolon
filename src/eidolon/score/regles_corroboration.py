@@ -46,8 +46,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Iterable, NamedTuple
 
-from eidolon.contract import Alert, Candidate, Evidence, Statut, jour_alerte
-from eidolon.score.regles_v0 import _par_indice, _provenance  # même choix d'Evidence par indice, même provenance
+from eidolon.contract import Alert, Candidate, Evidence, Provenance, Statut, jour_alerte
+from eidolon.score.regles_v0 import _par_indice  # même choix d'Evidence par indice que V0
 
 CONFIG = Path(__file__).with_name("regles_corroboration.toml")
 VOIES_ALERTE = ("dossier corroboré", "preuve unique forte")
@@ -330,6 +330,14 @@ def _explication(res: dict, choix: dict[str, Evidence], cfg: dict) -> str:
     return tete + ". " + " ; ".join(parts) + "."
 
 
+def _provenance(candidat: Candidate, evidences: list[Evidence], cfg: dict) -> Provenance:
+    """Même règle que V0 (réel seulement si tout est réel), mais le libellé nomme la bonne méthode."""
+    if candidat.provenance.nature == "réel" and all(e.provenance.nature == "réel" for e in evidences):
+        return Provenance("réel")
+    return Provenance("fictif", f"Calculé par le score par corroboration ({cfg['version']}) sur un Candidate ou des "
+                                f"Evidence fictifs.")
+
+
 def scorer(evidences: list[Evidence], candidats: list[Candidate], cfg: dict | None = None,
            groupes: dict[str, Iterable[str]] | None = None) -> list[Alert]:
     """Une Alert par Candidate, dans l'ordre de `candidats` (même interface que regles_v0.scorer).
@@ -354,7 +362,7 @@ def scorer(evidences: list[Evidence], candidats: list[Candidate], cfg: dict | No
             jour_alerte=jour_alerte(c),
             alerte=res["alerte"],
             ids_evidence=[e.id_evidence for e in evs],
-            provenance=_provenance(c, evs),
+            provenance=_provenance(c, evs, cfg),
             indice_usurpation=res["indice_usurpation"],
             contributions=res["contributions"],
             explication=_explication(res, choix, cfg),

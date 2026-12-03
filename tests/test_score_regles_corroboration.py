@@ -418,3 +418,11 @@ def test_explication_couverture_et_motif(cfg):
     assert texte.startswith("alerte d'investigation (preuve principale très forte : nom 1.00 ≥ 0.90")
     assert "preuve observée 70/100" in texte
     assert "analyses réalisées : 1/4 (visuel, infra et contenu sans Evidence)" in texte
+
+
+def test_libelle_de_provenance_nomme_la_methode(cfg):
+    """Le bandeau « fictif » ne doit pas dire « score V0 » pour une alerte S7."""
+    cands = lire_jsonl(FIX / "candidats.jsonl", Candidate)
+    for a in scorer(lire_jsonl(FIX / "evidence.jsonl", Evidence), cands, cfg):
+        if a.provenance.nature == "fictif":
+            assert "V0" not in a.provenance.note and "score-c1.0.0" in a.provenance.note
