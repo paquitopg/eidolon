@@ -35,6 +35,7 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 from html.parser import HTMLParser
+from datetime import date, timedelta
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -43,6 +44,7 @@ SORTIE = DATA / "evaluation" / "wayback"
 PAUSE = 1.5
 AGENT = "eidolon-hackathon/0.1 (recherche, collecte lente)"
 NB_VRAIS = 200
+NB_BOTTE = 200
 DATES_VRAIS = ("20230615", "20251031")  # période RRN, période CopyCop
 RE_GA = re.compile(r"\b(UA-\d{4,10}-\d{1,4}|G-[A-Z0-9]{8,12}|GTM-[A-Z0-9]{5,9}|ca-pub-\d{10,20})\b")
 
@@ -55,7 +57,7 @@ def journal(msg: str) -> None:
         f.write(ligne + "\n")
 
 
-def obtenir(url: str, binaire: bool = False):
+def obtenir(url: str, binaire: bool = False, avec_url: bool = False):
     for essai in range(5):
         time.sleep(PAUSE)
         try:
@@ -67,16 +69,21 @@ def obtenir(url: str, binaire: bool = False):
                         data = gzip.decompress(data)
                     except (OSError, EOFError):
                         pass
-                return data if binaire else data.decode("utf-8", errors="replace")
+                corps = data if binaire else data.decode("utf-8", errors="replace")
+                return (corps, r.geturl()) if avec_url else corps
         except urllib.error.HTTPError as e:
             if e.code in (404, 403):
-                return None
+                return (None, None) if avec_url else None
             attente = 30 * (essai + 1)
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             attente = 20 * (essai + 1)
         journal(f"  attente {attente} s ({url[:90]})")
         time.sleep(attente)
-    return None
+    return (None, None) if avec_url else None
+
+
+RE_TS = re.compile(r"/web/(\d{14})")
+ECART_MAX_JOURS = 120  # une page « proche » plus éloignée de la date cible n'est pas gardée (période différente)
 
 
 def captures(domaine: str, debut: str = "", fin: str = "") -> list[tuple[str, int]]:
@@ -152,8 +159,22 @@ def cibles() -> list[dict]:
     vrais = sorted(md.loc[md["use_as_domain_reference"], "registrable_domain"])
     for d in random.Random(0).sample(vrais, NB_VRAIS):
         out.append({"domaine": d, "groupe": "vrai_cppap", "apres": "", "categorie": "media_cppap"})
-    ordre = {"faux_copycop": 0, "vrai_cppap": 1, "faux_rrn": 2}  # le jeu de contenu d'abord (CopyCop + vrais médias)
-    return sorted(out, key=lambda c: ordre[c["groupe"]])
+    # Négatifs réalistes du contenu : domaines ordinaires des jours CopyCop qu'eidolon signale (au moins un indice).
+    # En production, l'indice de contenu ne voit que des domaines signalés : c'est à eux qu'il faut comparer.
+    jeu = DATA / "evaluation" / "jeu_score" / "jeu_score.csv"
+    if jeu.exists():
+        with open(jeu, encoding="utf-8") as f:
+            botte = sorted((l["domaine"], l["jour"]) for l in csv.DictReader(f)
+                           if l["origine"] == "copycop_botte" and int(l["nb_signaux"]) >= 1)
+        for d, jour in random.Random(0).sample(botte, min(NB_BOTTE, len(botte))):
+            out.append({"domaine": d, "groupe": "botte_signalee", "apres": (date.fromisoformat(jour) - timedelta(days=1)).strftime("%Y%m%d"),
+                        "categorie": "non_etiquete"})
+    # Ordre : le jeu de contenu (CopyCop, vrais, botte), puis RRN 2022 (ENTRAÎNEMENT de Dan, en entier), puis RRN 2023-2025.
+    def rang(c):
+        if c["groupe"] == "faux_rrn":
+            return 3 if c["apres"][:4] == "2022" else 4
+        return {"faux_copycop": 0, "vrai_cppap": 1, "botte_signalee": 2}[c["groupe"]]
+    return sorted(out, key=rang)
 
 
 def deja_faits() -> set[str]:
@@ -163,7 +184,7 @@ def deja_faits() -> set[str]:
     if not f.exists():
         return set()
     lignes = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines()]
-    return {x["domaine"] for x in lignes if x.get("choix") == "v2" or x["groupe"] == "vrai_cppap"}
+    return {x["domaine"] for x in lignes if x.get("choix") == "v2"}
 
 
 def deja_indexees() -> set[tuple[str, str]]:
@@ -191,14 +212,37 @@ def choisir(c: dict, caps: list[tuple[str, int]]) -> list[str]:
     return sorted({apres[0][0], max(apres, key=lambda x: x[1])[0]})
 
 
+def pages_proches(c: dict) -> tuple[list[str], int]:
+    """Vrais médias : la Wayback Machine redirige vers la capture la plus proche d'une date ; une requête par date.
+    Renvoie les horodatages gardés (écart ≤ ECART_MAX_JOURS) ; les pages sont écrites au passage."""
+    gardes = []
+    for cible in DATES_VRAIS:
+        brut, url = obtenir(f"https://web.archive.org/web/{cible}id_/http://{c['domaine']}/", binaire=True, avec_url=True)
+        m = RE_TS.search(url or "")
+        if brut is None or not m:
+            continue
+        t = m.group(1)
+        if abs((date(int(t[:4]), int(t[4:6]), int(t[6:8])) - date(int(cible[:4]), int(cible[4:6]), int(cible[6:8]))).days) > ECART_MAX_JOURS:
+            continue
+        f = SORTIE / "pages" / c["domaine"] / f"{t}.html.gz"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(gzip.compress(brut))
+        gardes.append(t)
+    return sorted(set(gardes)), len(gardes)
+
+
 def collecter() -> None:
     tout, fait, indexees = cibles(), deja_faits(), deja_indexees()
     journal(f"début : {len(tout)} domaines ({Counter(c['groupe'] for c in tout)}), {len(fait)} déjà faits")
     for k, c in enumerate(tout, 1):
         if c["domaine"] in fait:
             continue
-        ts = captures(c["domaine"])
-        retenues = choisir(c, ts)
+        if c["groupe"] == "vrai_cppap":
+            retenues, n = pages_proches(c)
+            ts = [(t, 0) for t in retenues]
+        else:
+            ts = captures(c["domaine"])
+            retenues = choisir(c, ts)
         for t in retenues:
             fichier = SORTIE / "pages" / c["domaine"] / f"{t}.html.gz"
             if not fichier.exists():
@@ -220,6 +264,8 @@ def collecter() -> None:
             journal(f"{k}/{len(tout)} domaines traités")
     journal("TERMINÉ")
     bilan()
+    import jeu_contenu  # le tableau pour régler le score, construit automatiquement à la fin
+    jeu_contenu.main()
 
 
 def bilan() -> None:
@@ -227,7 +273,7 @@ def bilan() -> None:
     pages = [json.loads(l) for l in (SORTIE / "index.jsonl").read_text(encoding="utf-8").splitlines()] \
         if (SORTIE / "index.jsonl").exists() else []
     print(f"\n{len(cdx)} domaines interrogés, {len(pages)} pages archivées récupérées")
-    for g in ("faux_rrn", "faux_copycop", "vrai_cppap"):
+    for g in ("faux_rrn", "faux_copycop", "vrai_cppap", "botte_signalee"):
         dg = [x for x in cdx if x["groupe"] == g]
         pg = [x for x in pages if x["groupe"] == g]
         if dg:
