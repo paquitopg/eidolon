@@ -26,10 +26,10 @@ modele_openrouter = "mistralai/mistral-small-2603"
 
 [juge]
 # En cas de doute (similarité entre siamois.seuil et ocr.sans_ocr_au_dessus, sans copie exacte du fichier), un
-# modèle de vision reçoit la zone du site et le logo de référence : « ce logo ou une imitation de ce logo ? ».
-# Un « non » écarte la paire ; « oui » ou « incertain » la garde. La valeur reste la similarité siamoise.
+# modèle de vision reçoit la zone du site et le logo de référence. Réponse : identique ou imitation (problématique,
+# paire gardée), aucun_rapport (écartée), incertain (gardée). La valeur reste la similarité siamoise.
 # Passerelle LLM de la sandbox (LLM_SANDBOX_URL, LLM_SANDBOX_KEY dans .env) ; prioritaire sur l'OCR.
-modele = "claude-haiku-5-5"   # 0,10 $ le million de jetons en entrée, ~800 jetons par paire (déc. 2026)
+modele = "claude-haiku-5-5"   # 0,10 $ le million de jetons en entrée, 0,00015 $ et 1 à 2 s par appel (déc. 2026)
 max_tokens = 1000             # le modèle peut réfléchir avant de répondre : 400 ne suffit pas toujours
 
 [phash]

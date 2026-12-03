@@ -528,16 +528,24 @@ class OcrOpenRouter(OcrMistral):
 class JugeLogo:
     """En cas de doute, un modèle de vision compare la zone du site et le logo de référence.
 
-    Passerelle LLM compatible OpenAI (celle de la sandbox : LiteLLM). La question n'est pas « même logo ? » mais
-    « ce logo ou une imitation ? » : une copie retouchée (LE FIGAR0) doit rester signalée, seule une autre marque
-    dans un style proche (BLOCKCHAIN contre LE FIGARO) est écartée. Rend {"meme": True | False | None, "raison"}.
+    Passerelle LLM compatible OpenAI (celle de la sandbox : LiteLLM). On cherche les sites problématiques : trois
+    réponses, « identique » (le logo du média, éventuellement recadré ou en couleurs inversées) et « imitation »
+    (copie retouchée : LE FIGAR0, autre police, autre couleur) sont problématiques ; « aucun_rapport » (autre marque
+    dans un style proche : BLOCKCHAIN contre LE FIGARO) écarte la paire. Rend {"lien", "raison"}, lien dans LIENS
+    ou None (incertain, pas de réponse).
     """
 
+    LIENS = ("identique", "imitation", "aucun_rapport")
     CONSIGNE = ("Image 1 : une zone trouvée sur un site web. Image 2 : le logo officiel de « {nom} ».\n"
-                "L'image 1 reproduit-elle ce logo, ou l'imite-t-elle (même nom de marque, même si une lettre, la "
-                "couleur, le recadrage ou les proportions changent) ? Réponds « non » si l'image 1 montre un autre "
-                "nom ou une autre marque, même dans un style proche. Réponds seulement en JSON : "
-                '{{"reponse": "oui" | "non" | "incertain", "raison": "une phrase courte"}}')
+                "Quel est le lien entre l'image 1 et ce logo ?\n"
+                "- identique : c'est ce logo (même s'il est recadré, redimensionné, en couleurs inversées, ou "
+                "accompagné d'un mot comme une rubrique) ;\n"
+                "- imitation : ce n'est pas exactement ce logo, mais il en reprend le nom de marque (même modifié : "
+                "lettre changée ou ajoutée, autre police, autre couleur) pour y faire penser ;\n"
+                "- aucun_rapport : un autre nom ou une autre marque, même dans un style proche ;\n"
+                "- incertain : impossible à dire.\n"
+                "Réponds seulement en JSON : "
+                '{{"lien": "identique" | "imitation" | "aucun_rapport" | "incertain", "raison": "une phrase courte"}}')
 
     def __init__(self, url: str, cle: str, modele: str | None = None, max_tokens: int | None = None,
                  timeout: float = 60):
@@ -561,9 +569,8 @@ class JugeLogo:
             avis = json.loads(trouve.group(0)) if trouve else {}
         except json.JSONDecodeError:
             avis = {}
-        reponse = str(avis.get("reponse", "")).strip().lower()
-        return {"meme": True if reponse == "oui" else False if reponse == "non" else None,
-                "raison": str(avis.get("raison", ""))[:300]}
+        lien = str(avis.get("lien", "")).strip().lower().replace(" ", "_")
+        return {"lien": lien if lien in JugeLogo.LIENS else None, "raison": str(avis.get("raison", ""))[:300]}
 
     def juger(self, zone_png: bytes, ref_png: bytes, nom: str) -> dict:
         with urllib.request.urlopen(self.requete(zone_png, ref_png, nom), timeout=self.timeout,
@@ -987,7 +994,7 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
                 ref = vers_rgb((ctx.dossier / r.fichier).read_bytes())
                 avis[(i, r.fichier)] = juge.juger(png(zones[i]), png(ref), r.nom)
             except Exception as exc:             # délai, refus, réponse illisible : paire gardée (jamais tout le lot)
-                avis[(i, r.fichier)] = {"meme": None, "raison": "", "erreur": type(exc).__name__}
+                avis[(i, r.fichier)] = {"lien": None, "raison": "", "erreur": type(exc).__name__}
         return avis[(i, r.fichier)]
 
     def contredit(i: int, r: LogoRef, s: float) -> bool:
@@ -998,7 +1005,7 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
         if any(hamming(hz[i], h) <= PHASH_MAX for h in hashes_ref.get(r.domaine, [])):
             return False                                        # copie exacte du fichier
         if juge is not None:                                    # la zone et le logo de référence, côte à côte
-            return juger(i, r)["meme"] is False
+            return juger(i, r)["lien"] == "aucun_rapport"
         return nom_correspond(noms.get(r.domaine, r.domaine), r.domaine, lire(i)) is False
 
     # images encodées : chaque zone, plus son négatif si son fond est sombre (références sur fond clair)
@@ -1046,8 +1053,9 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
         if x["zone"] in lus and nom_correspond(noms.get(domaine, domaine), domaine, lus[x["zone"]]):
             confirmer(domaine, "nom", {"lu": lus[x["zone"]][:200], "zone": x["zone"]}, lambda a, b: False)
         a = avis.get((x["zone"], x["fichier"]), {})
-        if a.get("meme") is True:
-            confirmer(domaine, "juge", {"raison": a["raison"], "zone": x["zone"]}, lambda a, b: False)
+        if a.get("lien") in ("identique", "imitation"):
+            confirmer(domaine, "juge", {"lien": a["lien"], "raison": a["raison"], "zone": x["zone"]},
+                      lambda a, b: False)
 
     ecartes = dict(sorted(ecartes.items(), key=lambda kv: -kv[1]["similarite"])[:5])
     return {"siamois": siamois, "confirmations": confirmations, "zones": len(zones), "refs_comparees": len(refs),
@@ -1070,7 +1078,8 @@ _CONFIRMATIONS = {
     "logo": lambda s: f"image de logo identique (distance {s['distance']}/64)",
     "favicon": lambda s: f"favicon identique (distance {s['distance']}/64)",
     "nom": lambda s: f"nom lu dans le logo par l'OCR (« {s['lu'][:60]} »)",
-    "juge": lambda s: f"même logo ou imitation selon le modèle de vision (« {s['raison'][:120]} »)",
+    "juge": lambda s: (f"{'logo identique' if s['lien'] == 'identique' else 'imitation du logo'} selon le modèle "
+                       f"de vision (« {s['raison'][:120]} »)"),
 }
 
 

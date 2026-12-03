@@ -748,15 +748,15 @@ def test_ocr_depuis_env(tmp_path, monkeypatch):
 class FauxJuge:
     modele = "faux-juge"
 
-    def __init__(self, meme, raison="raison factice", erreur=None):
-        self.meme, self.raison, self.erreur, self.appels = meme, raison, erreur, []
+    def __init__(self, lien, raison="raison factice", erreur=None):
+        self.lien, self.raison, self.erreur, self.appels = lien, raison, erreur, []
 
     def juger(self, zone_png, ref_png, nom):
         self.appels.append(nom)
         assert zone_png.startswith(b"\x89PNG") and ref_png.startswith(b"\x89PNG")
         if self.erreur:
             raise self.erreur
-        return {"meme": self.meme, "raison": self.raison}
+        return {"lien": self.lien, "raison": self.raison}
 
 
 @pytest.fixture
@@ -776,29 +776,31 @@ def evaluer_avec_juge(banque, dossier, juge, s, ocr=None):
     return e
 
 
-@pytest.mark.parametrize("meme, statut", [(False, "absent"), (True, "calculé"), (None, "calculé")])
-def test_juge_ecarte_seulement_sur_un_non(banque, dossier_banque, meme, statut):
-    juge = FauxJuge(meme)
+@pytest.mark.parametrize("lien, statut", [("aucun_rapport", "absent"), ("identique", "calculé"),
+                                           ("imitation", "calculé"), (None, "calculé")])
+def test_juge_ecarte_seulement_sans_rapport(banque, dossier_banque, lien, statut):
+    juge = FauxJuge(lien)
     e = evaluer_avec_juge(banque, dossier_banque, juge, 0.91)
     assert e.statut == statut and juge.appels == ["Gazette Fictive"]
     if statut == "calculé":
         assert e.valeur == 0.91                                  # la valeur reste la similarité siamoise
-    if meme is False:
+    if lien == "aucun_rapport":
         assert e.details["ecartes_par_le_nom"]["gazette-fictive.fr"]["avis_juge"] == "raison factice"
-    if meme is True:
-        assert "juge" in e.details["confirmations"] and "modèle de vision" in e.explication
+    if lien in ("identique", "imitation"):
+        assert e.details["confirmations"]["juge"]["lien"] == lien
+        assert ("logo identique" if lien == "identique" else "imitation du logo") in e.explication
 
 
 @pytest.mark.parametrize("s", [0.80, 0.96])
 def test_juge_pas_appele_hors_du_doute(banque, dossier_banque, s):
-    juge = FauxJuge(False)
+    juge = FauxJuge("aucun_rapport")
     evaluer_avec_juge(banque, dossier_banque, juge, s)
     assert juge.appels == []
 
 
 def test_juge_prioritaire_sur_l_ocr(banque, dossier_banque):
     ocr = FauxOcr("MEMORIAL FICTIF")                          # l'OCR écarterait la paire
-    e = evaluer_avec_juge(banque, dossier_banque, FauxJuge(True), 0.91, ocr=ocr)
+    e = evaluer_avec_juge(banque, dossier_banque, FauxJuge("identique"), 0.91, ocr=ocr)
     assert e.statut == "calculé" and ocr.appels == 0
 
 
@@ -808,15 +810,16 @@ def test_une_panne_du_juge_garde_la_paire(banque, dossier_banque):
     assert e.details["avis_juge"][0]["erreur"] == "TimeoutError"
 
 
-@pytest.mark.parametrize("texte, meme", [
-    ('{"reponse": "oui", "raison": "même nom"}', True),
-    ('```json\n{"reponse": "non", "raison": "autre marque"}\n```', False),
-    ('{"reponse": "incertain", "raison": "flou"}', None),
+@pytest.mark.parametrize("texte, lien", [
+    ('{"lien": "identique", "raison": "même logo"}', "identique"),
+    ('{"lien": "imitation", "raison": "un zéro à la place du O"}', "imitation"),
+    ('```json\n{"lien": "aucun_rapport", "raison": "autre marque"}\n```', "aucun_rapport"),
+    ('{"lien": "incertain", "raison": "flou"}', None),
     (None, None),                                             # limite de jetons atteinte pendant la réflexion
     ("pas du JSON", None),
 ])
-def test_reponse_du_juge_lue(texte, meme):
-    assert visuel.JugeLogo.lire_reponse(texte)["meme"] is meme
+def test_reponse_du_juge_lue(texte, lien):
+    assert visuel.JugeLogo.lire_reponse(texte)["lien"] == lien
 
 
 def test_requete_du_juge_bien_formee():
