@@ -1,8 +1,10 @@
 # F05 — Scénario de démo (5 minutes)
 
-**Statut : brouillon rédigé par Kays (Tech) le 3/12/2026, à relire par Arthur (Analyse).** F05 est
-co-piloté Arthur / Kays. Tout ce qui relève du récit, du sourcing et du choix des exemples est marqué
-`[à confirmer Arthur]` : ce sont des décisions Analyse, pas Tech.
+**Statut : brouillon rédigé par Kays le 3/12/2026, à relire par Paco.** Paco tient T04 (le site qui
+tourne le jour J) : il relit le **déroulé à l'écran** (quelles fiches, dans quel ordre, que faire si ça
+casse). Le pitch est volontairement **minimal** ici ; les quelques points de récit et de sourcing qui
+relèvent de l'Analyse sont marqués `[à confirmer avec l'Analyse]` — à verrouiller avec Arthur/Chiara,
+pas dans ce fichier.
 
 Ce document est le déroulé **minute par minute** de ce qu'on dit et montre devant le jury. Il ne
 remplace pas :
@@ -42,19 +44,19 @@ Répartition à l'oral `[à confirmer Arthur]` : Arthur porte l'accroche et la c
 Minutage indicatif. Si on prend du retard, c'est le bloc **3:30 (robustesse)** qu'on raccourcit, jamais
 la **conformité** (4:15) : la CNIL est dans le jury.
 
-### 0:00 → 0:40 — Le problème (Arthur)
+### 0:00 → 0:40 — Le problème (récit)
 
 - Des campagnes de désinformation **usurpent de vrais médias** et de vraies institutions : un domaine
   qui ressemble, un site qui reprend la charte, du contenu reformulé. Modes opératoires connus :
-  **Matriochka / Operation Overload** et **Doppelgänger**. `[à confirmer Arthur : exemples exacts et
-  sourcés — Guillaume Kuster, du jury, a enquêté sur Matriochka ; ne citer que du vérifié.]`
-- La France et les médias français en sont des cibles. `[à confirmer Arthur : mention de
+  **Matriochka / Operation Overload** et **Doppelgänger**. `[à confirmer avec l'Analyse : exemples
+  exacts et sourcés — Guillaume Kuster, du jury, a enquêté sur Matriochka ; ne citer que du vérifié.]`
+- La France et les médias français en sont des cibles. `[à confirmer avec l'Analyse : mention de
   `diplomatie.gouv[.]fm` comme cas réel — jury.md le recommande ; vérifier d'abord qu'un cas équivalent
   est bien présent dans l'instantané figé, sinon on s'appuie sur le candidat fictif du bloc 2:20.]`
 - Une phrase de cadrage : « Un analyste type VIGINUM voit arriver des milliers de nouveaux domaines par
   jour. Il ne peut pas tous les ouvrir. »
 
-### 0:40 → 1:10 — Ce que fait eidolon, en une phrase (Arthur → Kays)
+### 0:40 → 1:10 — Ce que fait eidolon, en une phrase (récit → écran)
 
 - **eidolon est une sentinelle** : il surveille les nouveaux domaines (Afnic, Certificate Transparency),
   calcule des **indices** expliqués (nom, commune + presse, infrastructure, contenu), en tire un **score
@@ -77,14 +79,15 @@ la **conformité** (4:15) : la CNIL est dans le jury.
   - les boutons de **revue** (À examiner, Confirmé, À approfondir, Écarté, Indéterminé) : la décision
     est **humaine** et séparée du score.
 
-### 2:20 → 3:30 — Le différenciateur : le contenu reformulé (Kays, puis Arthur sur le sens)
+### 2:20 → 3:30 — Le différenciateur : le contenu reformulé (écran Kays, récit)
 
 - Ouvrir le **candidat fictif** préparé (`lemonde-actu-info.fr` ou `brest-quotidien-info.fr`).
 - **À dire à l'oral, obligatoirement** (demo.md) : « Ce domaine est **fictif**, monté par nous pour
   montrer l'indice de contenu ; il porte le **badge fictif** dans toute l'interface. Les autres alertes
   viennent de **vraies données** Afnic / certstream. »
 - Montrer l'**indice de contenu (D3lta)** : il repère un article **reformulé** à partir d'un vrai média.
-  `[à confirmer Arthur : formulation du différenciateur.]` C'est ce qui distingue un **faux média** d'un
+  `[à confirmer avec l'Analyse : formulation du différenciateur.]` C'est ce qui distingue un **faux
+  média** d'un
   simple site d'hameçonnage ou d'un typosquattage de marque — la réponse directe au « ça existe déjà
   (dnstwist, Certificate Transparency) » que poseront les industriels du jury (jury.md, point 5).
 
@@ -105,13 +108,13 @@ la **conformité** (4:15) : la CNIL est dans le jury.
 - Montrer le fichier / un import si une instance est dispo ; sinon, le bundle à l'écran suffit. `[à
   confirmer : import OpenCTI réel jamais testé — ne pas le promettre si l'instance n'est pas prête.]`
 
-### 4:40 → 5:00 — Souveraineté, conformité, clôture (Arthur)
+### 4:40 → 5:00 — Souveraineté, conformité, clôture (récit)
 
 - **Souveraineté concrète** : développé et déployable sur **Onyxia / SSPCloud** (plateforme de l'Insee),
   code libre sous **EUPL**, **modèles ouverts** exécutés sur place.
 - **Conformité** : pseudonymisation, durée de conservation, journal des collectes — la diapositive F02
   (conformite-cnil.md) reste visible.
-- Phrase de fin `[à confirmer Arthur]` : « eidolon **détecte et explique** ; l'analyste **décide**. »
+- Phrase de fin `[à confirmer avec l'Analyse]` : « eidolon **détecte et explique** ; l'analyste **décide**. »
 
 ---
 
@@ -129,14 +132,15 @@ La démo a été pensée pour **tenir même quand ça casse** — c'est un argum
 
 ## Questions du jury à anticiper
 
-Préparées dans [docs/jury.md](../jury.md) — s'y référer et répartir les réponses `[à confirmer Arthur]` :
+Préparées dans [docs/jury.md](../jury.md) — s'y référer et répartir les réponses `[à confirmer avec l'Analyse]` :
 coordination étage 2 vs coïncidence (Tarissan), exemples Matriochka exacts (Kuster), conformité CNIL,
 accès plateformes via l'Arcom (DSA art. 40), « le typosquatting existe déjà » (industriels),
 souveraineté (DINUM), deepfake audio écarté (pyannoteAI).
 
 ## À faire avant le gel (checklist)
 
-- [ ] Arthur relit ce scénario, tranche les `[à confirmer Arthur]`, verrouille les exemples sourcés.
+- [ ] Paco relit le **déroulé à l'écran** (fiches repères, ordre, robustesse, cohérence avec `make demo`).
+- [ ] L'Analyse (Arthur / Chiara) tranche les `[à confirmer avec l'Analyse]` et verrouille les exemples sourcés.
 - [ ] Vérifier que les deux fiches repères (fictif + indice en erreur) sont bien dans l'instantané figé.
 - [ ] Répétition chronométrée sur le poste et le réseau de la salle (demo.md recommande de tester le
       proxy VSCode et l'accès jury pendant la répétition).
