@@ -1,8 +1,9 @@
-"""E07 : bundle STIX 2.1 (domain-name, indicator, infrastructure), importable dans OpenCTI.
+"""E07 : bundle STIX 2.1 (domain-name, indicator, infrastructure, attack-pattern), importable
+dans OpenCTI.
 
-Périmètre : HORS MVP (P1). Lit des `Alert`, leur `Candidate` et les `Evidence` de l'indice infra ;
-écrit un bundle STIX. Aucune dépendance nouvelle : le format est un JSON documenté, pas besoin de
-la bibliothèque `stix2` pour le produire (cohérent avec contract.py : bibliothèque standard).
+Périmètre : HORS MVP (P1). Lit des `Alert`, leur `Candidate` et les `Evidence` ; écrit un bundle
+STIX. Aucune dépendance nouvelle : le format est un JSON documenté, pas besoin de la bibliothèque
+`stix2` pour le produire (cohérent avec contract.py : bibliothèque standard).
 
 Ce que le bundle porte, et ce qu'il ne porte jamais (CLAUDE.md : aucun verdict automatique) :
 - un `indicator` par alerte, avec `x_opencti_score` = `indice_usurpation` (0 à 100) : une priorité
@@ -11,8 +12,11 @@ Ce que le bundle porte, et ce qu'il ne porte jamais (CLAUDE.md : aucun verdict a
 - un `domain-name` par candidat, et un `infrastructure` par groupe trouvé par l'indice infra (B03),
   relié aux domaines qu'il couvre par une relation `consists-of` — observé, pas « documenté » ni
   « inféré » (distinction que fera E05).
-- `attack-pattern` (DISARM) : pas encore branché, en attente d'E08 (`export/disarm.csv`, vide pour
-  l'instant). Rien à faire ici tant que cette table n'existe pas.
+- un `attack-pattern` par technique DISARM de `export/disarm.csv` (E08), relié par une relation
+  `indicates`, seulement pour les indices réellement **calculés** (jamais pour un indice absent,
+  non calculé ou en erreur). Une technique potentiellement associée, jamais un comportement confirmé
+  (arbitrage Kays/Chiara du 3/12 : une ressemblance ou une infrastructure partagée ne suffit pas à
+  établir une manipulation).
 
 Identifiants déterministes (même entrée → même id) : rejouer l'export ne duplique pas les objets
 déjà importés dans OpenCTI (utile pour T04, la démo hors ligne).
@@ -22,6 +26,7 @@ déjà importés dans OpenCTI (utile pour T04, la démo hors ligne).
 """
 from __future__ import annotations
 
+import csv
 import json
 import uuid
 from datetime import datetime, timezone
@@ -30,6 +35,7 @@ from pathlib import Path
 from eidolon.contract import Alert, Candidate, Evidence, Statut
 
 SPEC_VERSION = "2.1"
+DISARM_CSV = Path(__file__).with_name("disarm.csv")
 # Espace de noms fixe du projet (pas celui de la spec STIX, qui calcule l'id par propriété
 # contributrice selon des règles propres à chaque type d'objet, plus complexes à reproduire ici).
 _ESPACE_NOMS = uuid.UUID("c443e424-0e3c-4a0b-9e4b-9a0f6e2d8d8e")
@@ -85,6 +91,31 @@ def infrastructure_depuis_groupe(cle_groupe: str, membres: list[str], explicatio
     }
 
 
+def charger_mapping_disarm(chemin: Path = DISARM_CSV) -> dict[str, list[tuple[str, str, str]]]:
+    """E08 : par indice, les (technique_id, intitule, source) de `export/disarm.csv`. Un indice
+    absent du fichier (ex. commune_presse, volontairement sans mapping : signal contextuel, pas
+    une technique de manipulation) donne simplement une liste vide."""
+    mapping: dict[str, list[tuple[str, str, str]]] = {}
+    with open(chemin, encoding="utf-8", newline="") as f:
+        for ligne in csv.DictReader(f):
+            mapping.setdefault(ligne["indice"], []).append((ligne["technique_id"], ligne["intitule"], ligne["source"]))
+    return mapping
+
+
+def attack_pattern(technique_id: str, intitule: str, source: str, instant: str) -> dict:
+    """Objet (SDO) attack-pattern : une technique DISARM potentiellement associée (E08), jamais un
+    comportement confirmé."""
+    return {
+        "type": "attack-pattern",
+        "spec_version": SPEC_VERSION,
+        "id": _id("attack-pattern", technique_id),
+        "created": instant,
+        "modified": instant,
+        "name": intitule,
+        "external_references": [{"source_name": "disarm", "external_id": technique_id, "description": source}],
+    }
+
+
 def relationship(type_relation: str, id_source: str, id_cible: str, instant: str) -> dict:
     return {
         "type": "relationship",
@@ -98,13 +129,17 @@ def relationship(type_relation: str, id_source: str, id_cible: str, instant: str
     }
 
 
-def construire_bundle(alertes: list[Alert], candidats: dict[str, Candidate], evidence: dict[str, Evidence]) -> dict:
+def construire_bundle(alertes: list[Alert], candidats: dict[str, Candidate], evidence: dict[str, Evidence],
+                      mapping_disarm: dict[str, list[tuple[str, str, str]]] | None = None) -> dict:
     """Un bundle STIX 2.1 pour les alertes données. `candidats` et `evidence` : par id (comme
-    `Donnees.candidats`/`Donnees.evidence` de l'API, ou les dict construits depuis les fixtures)."""
-    objets: dict[str, dict] = {}  # par id : dédoublonne les domain-name et infrastructure partagés
-    # Relie chaque candidat au(x) groupe(s) d'infrastructure dont il fait partie, une seule fois
-    # chacun (même si plusieurs Evidence du même groupe apparaissent sur plusieurs alertes).
-    relies: set[tuple[str, str]] = set()  # (id_infra, id_domain_name) déjà reliés
+    `Donnees.candidats`/`Donnees.evidence` de l'API, ou les dict construits depuis les fixtures).
+    `mapping_disarm` : par défaut, `export/disarm.csv` (E08) ; passer un dict pour les tests."""
+    if mapping_disarm is None:
+        mapping_disarm = charger_mapping_disarm()
+    objets: dict[str, dict] = {}  # par id : dédoublonne les domain-name, infrastructure et attack-pattern partagés
+    # Relie chaque candidat au(x) groupe(s) d'infrastructure, et chaque indicator à ses attack-pattern,
+    # une seule fois chacun (même si la même Evidence ou le même indice revient sur plusieurs alertes).
+    relies: set[tuple[str, str]] = set()  # (id_source, id_cible) déjà reliés
 
     for alerte in alertes:
         candidat = candidats.get(alerte.id_candidat)
@@ -121,16 +156,26 @@ def construire_bundle(alertes: list[Alert], candidats: dict[str, Candidate], evi
 
         for id_ev in alerte.ids_evidence:
             ev = evidence.get(id_ev)
-            if ev is None or ev.indice != "infra" or ev.statut != Statut.CALCULE.value or not ev.candidats_lies:
-                continue
-            groupe = frozenset([alerte.id_candidat, *ev.candidats_lies])
-            cle_groupe = ":".join(sorted(groupe))
-            infra = infrastructure_depuis_groupe(cle_groupe, sorted(groupe), ev.explication, instant)
-            objets[infra["id"]] = infra  # même clé de groupe -> même id : écrase sans dupliquer
-            if (infra["id"], dn["id"]) not in relies:
-                relies.add((infra["id"], dn["id"]))
-                rel_infra = relationship("consists-of", infra["id"], dn["id"], instant)
-                objets[rel_infra["id"]] = rel_infra
+            if ev is None or ev.statut != Statut.CALCULE.value:
+                continue  # jamais de technique pour un indice absent, non calculé ou en erreur (E08)
+
+            if ev.indice == "infra" and ev.candidats_lies:
+                groupe = frozenset([alerte.id_candidat, *ev.candidats_lies])
+                cle_groupe = ":".join(sorted(groupe))
+                infra = infrastructure_depuis_groupe(cle_groupe, sorted(groupe), ev.explication, instant)
+                objets[infra["id"]] = infra  # même clé de groupe -> même id : écrase sans dupliquer
+                if (infra["id"], dn["id"]) not in relies:
+                    relies.add((infra["id"], dn["id"]))
+                    rel_infra = relationship("consists-of", infra["id"], dn["id"], instant)
+                    objets[rel_infra["id"]] = rel_infra
+
+            for technique_id, intitule, source in mapping_disarm.get(ev.indice, []):
+                ap = attack_pattern(technique_id, intitule, source, instant)
+                objets[ap["id"]] = ap
+                if (indicateur["id"], ap["id"]) not in relies:
+                    relies.add((indicateur["id"], ap["id"]))
+                    rel_ap = relationship("indicates", indicateur["id"], ap["id"], instant)
+                    objets[rel_ap["id"]] = rel_ap
 
     return {"type": "bundle", "id": f"bundle--{uuid.uuid4()}", "objects": list(objets.values())}
 

@@ -13,6 +13,7 @@ Détection précoce des sites qui usurpent l'identité de médias, et des résea
 - [Contexte](contexte.md) : challenge, cadre institutionnel, menace observée
 - [Données](donnees.md) : ressources fournies et sources externes
 - [Certificats](certificats.md) : certificats TLS et journaux Certificate Transparency, usage et limites
+  - [Référentiel visuel A09](data/logos.md) : logos, wordmarks et favicons des médias et institutions, paquets pour B05
   - [Référentiel CPPAP](data/cppap.md) : médias de presse inscrits, méthode et résultats ([qualité](data/cppap-quality.md), [vocabulaire journalistique](data/press-lexicon.md))
 - [Architecture](architecture.md) : les deux étages, indices, sorties, choix techniques
 - [Rapport municipales 2026](rapport-municipales-2026.md) : Vigiscore, campagne CopyCop et conséquences pour eidolon

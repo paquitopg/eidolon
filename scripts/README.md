@@ -19,6 +19,9 @@
 | `run_cppap.sh` | A02, A03 | reconstruit tout hors ligne |
 | `telecharger_donnees.py` | — | `make donnees` (et `make maj`) : S3 → `data/`, sans identifiants ; met à jour les fichiers modifiés sur le S3, ne remplace jamais le paquet d'annotation du lexique |
 | `inventaire_donnees_viginum.py` | — | inventaire des données VIGINUM |
+| `50_collect_logos.py`, `51_build_b05_package.py`, `run_logos.sh`, `logos_lib/` | A09 | [logos.md](../docs/data/logos.md) : référentiel visuel pour B05 |
+| `verifier_acces_s3.py` | A09 | permissions effectives d'un préfixe privé : politique du bucket + sondes anonymes sur un objet témoin, avant tout dépôt restreint |
+| `recuperer_logos.py` | A09 | `make logos` : paquet public S3 → `data/reference/logos/`, SHA-256 vérifiés ; `--verifier` pour le paquet restreint |
 | `cppap_lib/` | A02, B02 | PSL, URL, normalisation, noms de lieux, indice commune + presse (importable : `pip install -e .`) |
 | `test_*.py` | — | tests unittest de la collecte |
 
