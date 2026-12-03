@@ -23,7 +23,7 @@ class ConfigSimilarite:
 
 
 def rapprocher_publications(publications, *, domaines_signales, provenance,
-                            config=ConfigSimilarite(), encodeur=None):
+                            config=ConfigSimilarite(), encodeur=None, contradiction=None):
     """Réutilise encoder_e5 de B04; encodeur=False pour un test lexical seul.
     Regroupement glouton à compatibilité complète, indépendant des dates.
     Retourne les événements pour construire_graphe et les preuves de rapprochement.
@@ -33,7 +33,7 @@ def rapprocher_publications(publications, *, domaines_signales, provenance,
         raise ValueError("Provenance invalide")
     autorises = set(domaines_signales)
     lignes = {}
-    exclusions = dict(hors_perimetre=0, texte_court=0, sans_date=0)
+    exclusions = dict(hors_perimetre=0, texte_court=0, sans_date=0, contradictions=0)
     for p in publications:
         if p["provenance"] != provenance:
             raise ValueError("Provenances mélangées")
@@ -78,6 +78,11 @@ def rapprocher_publications(publications, *, domaines_signales, provenance,
             sem = float(vecteurs[i] @ vecteurs[j])
             if sem >= config.seuil_semantique:
                 scores[i, j] = (min(1., sem), "reformulation")
+    if contradiction is not None:
+        for i, j in list(scores):
+            if contradiction(textes[i], textes[j]):
+                del scores[i, j]
+                exclusions['contradictions'] += 1
     groupes = {i: {i} for i in range(len(ids))}
     racines = list(range(len(ids)))
     for (i, j), _ in sorted(scores.items(), key=lambda x: (-x[1][0], x[0])):
