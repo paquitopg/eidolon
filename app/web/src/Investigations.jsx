@@ -30,6 +30,12 @@ export default function Investigations({ focusCoordination }) {
           <a href="#/coordination" style={{ fontWeight: 600, fontSize: 13.5 }}>Voir le graphe de coordination</a>
         </div>
       </div>
+      <div className="panneau" style={{ borderTop: '3px solid var(--vert)', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <span className="surtitre" style={{ color: 'var(--vert)' }}>Disponible · données fictives</span>
+        <h2 style={{ fontSize: 16 }}>Propagation sur Bluesky entre comptes (E06, D04 → D02)</h2>
+        <p style={{ margin: 0, fontSize: 13.5, color: 'var(--texte-2)' }}>Comptes pseudonymisés qui partagent les URL des domaines signalés, co-partages synchronisés et chronologie, comparés au même modèle nul. Instantané fictif : collecte réelle conditionnée par F02.</p>
+        <a href="#/propagation" style={{ fontWeight: 600, fontSize: 13.5 }}>Voir la propagation Bluesky</a>
+      </div>
       <Coordination />
       <div className="panneau-tirets" style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span className="surtitre">Extension future · backend requis</span>
