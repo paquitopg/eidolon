@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import File, { FILTRES_INITIAUX } from './File.jsx'
 import Fiche from './Fiche.jsx'
+import Coordination from './Coordination.jsx'
 
 const PREFIXE = '#/alerte/'
 
@@ -18,6 +19,7 @@ function alerteDansAdresse() {
 }
 
 export default function App() {
+  const [coordination, setCoordination] = useState(() => window.location.hash === '#/coordination')
   const [ouverte, setOuverte] = useState(alerteDansAdresse)
   // Les filtres vivent ici pour être retrouvés intacts en revenant de la fiche.
   const [filtres, setFiltres] = useState(FILTRES_INITIAUX)
@@ -29,7 +31,7 @@ export default function App() {
   const [pageInfo, setPageInfo] = useState({ page: null, pages: null })
 
   useEffect(() => {
-    const suivre = () => setOuverte(alerteDansAdresse())
+    const suivre = () => { setOuverte(alerteDansAdresse()); setCoordination(window.location.hash === '#/coordination') }
     window.addEventListener('hashchange', suivre)
     return () => window.removeEventListener('hashchange', suivre)
   }, [])
@@ -56,7 +58,8 @@ export default function App() {
   return (
     <main>
       <h1>Eidolon <small>file d'alertes, domaines à examiner</small></h1>
-      {ouverte
+      {!coordination && <button onClick={() => { window.location.hash = '#/coordination' }}>Graphe de coordination</button>}
+      {coordination ? <Coordination onRetour={fermer} /> : ouverte
         ? (
           <Fiche
             key={ouverte}
