@@ -123,8 +123,10 @@ def _explication(res: dict, choix: dict[str, Evidence], cfg: dict) -> str:
         if cfg["poids"][k] <= 0 or k not in choix:
             continue
         e = choix[k]
-        if e.statut == Statut.CALCULE:
+        if e.statut == Statut.CALCULE and k in res["contributions"]:
             parts.append(f"{k} {e.valeur:.2f} → {res['contributions'][k]:.0f} pts : {e.explication.rstrip('. ')}")
+        elif e.statut == Statut.CALCULE:  # indice d'appoint calculé à 0 : exclu du total (comme un absent), pas dans contributions
+            parts.append(f"{k} {e.valeur:.2f} (indice d'appoint), hors du total")
         elif e.statut == Statut.ABSENT and k in cfg.get("appoint", []):
             parts.append(f"{k} absent (indice d'appoint), hors du total")
         elif e.statut == Statut.ABSENT:
@@ -174,7 +176,7 @@ def scorer(evidences: list[Evidence], candidats: list[Candidate], cfg: dict | No
             indice_usurpation=res["indice_usurpation"],
             contributions=res["contributions"],
             explication=_explication(res, choix, cfg),
-            versions={"score": cfg["version"], "indices": {e.indice: e.version_indice for e in evs}},
+            versions={"score": cfg["version"], "indices": {k: e.version_indice for k, e in choix.items()}},
         ))
     return alertes
 
