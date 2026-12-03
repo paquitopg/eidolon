@@ -36,6 +36,36 @@ DECISIONS = [d.value for d in Decision]
 STATUTS_REVUE = [A_EXAMINER, *DECISIONS]
 A_APPROFONDIR = Decision.A_APPROFONDIR.value  # repris pour les cartes KPI de la file (E03)
 
+# Second axe S8 (score/second_axe.py, expérimental) : fichier À CÔTÉ des alertes, hors contrat T01,
+# data/out/second_axe/AAAA-MM-JJ.jsonl.gz, une ligne par candidat (docs/second_axe.md). Lu seulement s'il existe.
+CHAMPS_S8 = ("id_candidat", "id_alerte", "jour_alerte", "version", "note", "dossier", "seuil", "familles",
+             "contributions", "valeurs", "evaluees", "inconnues", "hors_chaine", "borne_haute")
+
+
+class EnregistrementS8(dict):
+    """Une ligne du second axe, validée comme un enregistrement du contrat (depuis_dict, erreurs)."""
+
+    @classmethod
+    def depuis_dict(cls, d: dict) -> "EnregistrementS8":
+        if not isinstance(d, dict):
+            raise TypeError("objet JSON attendu")
+        return cls(d)
+
+    def erreurs(self) -> list[str]:
+        manquants = [k for k in CHAMPS_S8 if k not in self]
+        if manquants:
+            return [f"champs manquants : {', '.join(manquants)}"]
+        if not isinstance(self["note"], (int, float)) or not 0 <= self["note"] <= 100:
+            return [f"note hors de [0, 100] : {self['note']}"]
+        if not isinstance(self["dossier"], bool):
+            return ["dossier : booléen attendu"]
+        return []
+
+
+def dossier_second_axe() -> Path:
+    return config.SORTIES_ALERTES.parent / "second_axe"
+
+
 # Indices dont l'absence de calcul est signalée dans la file (« non calculé » n'est pas un négatif).
 INDICES_PRINCIPAUX = ("nom", "commune_presse", "infra")
 
@@ -128,6 +158,7 @@ class Donnees:
     candidats: dict[str, Candidate] = field(default_factory=dict)
     evidence: dict[str, Evidence] = field(default_factory=dict)
     problemes: list[str] = field(default_factory=list)  # fichiers écartés, affichés par l'interface
+    second_axe: dict[str, dict] = field(default_factory=dict)       # S8, par id_alerte (fichier à part, facultatif)
     # Empreinte de tous les fichiers lus (alertes, candidats, evidence, revues) : identique entre deux
     # appels de `charger()` tant que rien n'a changé sur disque. Sert à l'interface à mettre en cache
     # ce qu'elle calcule à partir de `Donnees` (la file complète), sans jamais relire les fichiers ici.
@@ -192,6 +223,12 @@ def charger(choix: str | None = None) -> Donnees:
             enregistrements, pbs, emp = _lire(chemin, cls)
             d.problemes += pbs
             cible.update({getattr(r, cle): r for r in enregistrements})
+            empreintes.append(emp)
+    if choix != "fixtures":  # S8 : seulement les sorties du pipeline lancé avec EIDOLON_S8=1
+        for chemin in _fichiers(dossier_second_axe()):
+            enregistrements, pbs, emp = _lire(chemin, EnregistrementS8)
+            d.problemes += pbs
+            d.second_axe.update({r["id_alerte"]: dict(r) for r in enregistrements})
             empreintes.append(emp)
     d.empreinte = tuple(empreintes)
     return d

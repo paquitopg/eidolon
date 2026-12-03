@@ -7,7 +7,7 @@ import {
 } from './commun.jsx'
 
 export const FILTRES_INITIAUX = {
-  indice: '', source: '', statut: '', seulement_levees: false, recherche: '', depuis: '', jusqu_a: '',
+  indice: '', source: '', statut: '', seulement_levees: false, dossiers_s8: false, recherche: '', depuis: '', jusqu_a: '',
   tri: 'indice_usurpation', ordre: 'desc', page: 1, par_page: 50,
 }
 
@@ -17,6 +17,8 @@ export const FILTRES_INITIAUX = {
 const COLONNES = [
   { cle: 'domaine', titre: 'Domaine', triable: true },
   { cle: 'indice_usurpation', titre: 'Score de priorité', triable: true },
+  // Second axe S8 (expérimental) : médias potentiellement inventés. Distinct du score de priorité.
+  { cle: 'note_s8', titre: 'Second axe S8', triable: true },
   { cle: 'motifs', titre: 'Principaux motifs' },
   { cle: 'references', titre: 'Référence rapprochée' },
   { cle: 'sources', titre: 'Source' },
@@ -56,13 +58,14 @@ const CARTES_KPI = [
   { cle: 'levees', titre: 'Alertes levées' },
   { cle: 'a_examiner', titre: 'À examiner' },
   { cle: 'a_approfondir', titre: 'À approfondir' },
+  { cle: 'dossiers_s8_sans_alerte', titre: 'Dossiers S8 sans alerte', facultatif: true },
 ]
 
 function CartesKpi({ kpi }) {
   if (!kpi) return null
   return (
     <div className="cartes-kpi">
-      {CARTES_KPI.map((c) => (
+      {CARTES_KPI.filter((c) => !c.facultatif || kpi[c.cle]).map((c) => (
         <div className="carte" key={c.cle}>
           <p className="carte-titre">{c.titre}</p>
           <p className="carte-valeur">{kpi[c.cle]}</p>
@@ -78,6 +81,17 @@ function Score({ valeur }) {
     <span className="score">
       <b>{Math.round(valeur)}</b>
       <span className="barre" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, valeur))}%` }} /></span>
+    </span>
+  )
+}
+
+// Second axe S8 : note et badge « à approfondir » ; rien si le pipeline n'a pas tourné avec EIDOLON_S8=1.
+function SecondAxe({ s8 }) {
+  if (!s8) return <span className="meta">—</span>
+  const detail = Object.entries(s8.contributions).map(([f, p]) => `${f} ${p} pts`).join(', ')
+  return (
+    <span title={`${s8.version} (expérimental) : ${detail}`}>
+      <b>{Math.round(s8.note)}</b>{s8.dossier && <span className="chip chip-s8"> à approfondir</span>}
     </span>
   )
 }
@@ -146,7 +160,7 @@ export default function File({ filtres, setFiltres, onOuvrir, onPageChargee }) {
   }
 
   const facettes = donnees?.facettes ?? { indices: {}, sources: {}, statuts: {} }
-  const filtreActif = filtres.indice || filtres.source || filtres.statut || filtres.seulement_levees
+  const filtreActif = filtres.indice || filtres.source || filtres.statut || filtres.seulement_levees || filtres.dossiers_s8
     || filtres.recherche || filtres.depuis || filtres.jusqu_a
 
   return (
@@ -186,6 +200,10 @@ export default function File({ filtres, setFiltres, onOuvrir, onPageChargee }) {
         <label className="case">
           <input type="checkbox" checked={filtres.seulement_levees} onChange={changer('seulement_levees')} />
           {' '}Alertes levées seulement
+        </label>
+        <label className="case" title="Second axe S8, expérimental : médias potentiellement inventés (B02, B03, B04)">
+          <input type="checkbox" checked={filtres.dossiers_s8} onChange={changer('dossiers_s8')} />
+          {' '}Dossiers S8 à approfondir
         </label>
         {filtreActif && <button onClick={reinitialiser}>Réinitialiser les filtres</button>}
       </div>
@@ -244,6 +262,7 @@ export default function File({ filtres, setFiltres, onOuvrir, onPageChargee }) {
                     >
                       <td className="domaine">{neutraliser(nomAffiche(a))} <Fictif oui={a.fictif} notes={a.notes_provenance} /></td>
                       <td><Score valeur={a.indice_usurpation} /></td>
+                      <td><SecondAxe s8={a.second_axe} /></td>
                       <td><Motifs motifs={a.motifs} /></td>
                       <td>{a.references.map((r) => neutraliser(sansPrefixe(r))).join(', ') || <span className="meta">aucune connue</span>}</td>
                       <td>{a.sources.map(libelleSource).join(', ') || '—'}</td>

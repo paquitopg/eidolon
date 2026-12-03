@@ -127,6 +127,33 @@ export default function Fiche({ id, onRetour, idPrecedent, idSuivant, titrePrece
           </p>
         </div>
       </div>
+      {fiche.second_axe && (
+        <>
+          <h3>Second axe S8 <small>({fiche.second_axe.version}, expérimental)</small></h3>
+          <p className="bandeau">
+            Médias potentiellement inventés : distinct du score de priorité, ce n'est ni une probabilité ni un verdict.
+          </p>
+          <div className="cartes-score">
+            <div className="carte">
+              <p className="carte-titre">Note S8 <span className="carte-origine">· automatique</span></p>
+              <p className="carte-valeur">{Math.round(fiche.second_axe.note)} <span className="carte-unite">/ 100</span></p>
+              <p className="meta">
+                {fiche.second_axe.dossier ? 'dossier à approfondir' : 'sous le seuil'} (seuil {fiche.second_axe.seuil},
+                {' '}{fiche.second_axe.familles} famille(s) d'indices)
+              </p>
+            </div>
+            <div className="carte">
+              <p className="carte-titre">Contributions</p>
+              <p>{Object.entries(fiche.second_axe.contributions).map(([f, p]) => `${f} : ${p} pts`).join(' · ') || '—'}</p>
+              <p className="meta">
+                Analysés : {fiche.second_axe.evaluees.join(', ') || 'aucun'}
+                {fiche.second_axe.inconnues.length > 0 && ` · non calculés : ${fiche.second_axe.inconnues.join(', ')} (au plus ${Math.round(fiche.second_axe.borne_haute)})`}
+                {fiche.second_axe.hors_chaine.length > 0 && ` · pas encore dans la chaîne : ${fiche.second_axe.hors_chaine.join(', ')}`}
+              </p>
+            </div>
+          </div>
+        </>
+      )}
       {fiche.autres_alertes.length > 0 && (
         <p className="meta">Autres alertes pour ce domaine (autres versions du score) : {neutraliserTexte(fiche.autres_alertes.join(', '))}</p>
       )}
