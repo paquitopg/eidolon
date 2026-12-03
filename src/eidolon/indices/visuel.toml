@@ -1,0 +1,30 @@
+# B05 : indice visuel (approche Phishpedia). Paramètres réglables, posés a priori : à calibrer.
+# Lecture : src/eidolon/indices/visuel.py (charger_config). Doc : docs/indice-visuel.md.
+# Changer une valeur = changer la version : elle part dans Evidence.version_indice et Evidence.id_evidence.
+
+version = "b05-0.7.0"
+
+[siamois]
+# Similarité cosinus entre une zone de logo et un logo de référence (modèle siamois de Phishpedia).
+seuil = 0.87              # à partir de là, même logo (configs.yaml de Phishpedia ; 0,83 dans l'article)
+force_forte = 0.95        # valeur = la similarité ; forte à partir de là,
+force_moyenne = 0.90      # moyenne à partir de là, faible entre le seuil et ici
+
+[ocr]
+# Vérification du nom lu dans le logo (OCR Mistral, seulement avec MISTRAL_API_KEY).
+# Une correspondance entre le seuil et sans_ocr_au_dessus est lue par l'OCR : écartée si le logo nomme
+# une autre marque. Au-dessus, elle est prise telle quelle (vrais logos essayés : 0,95 à 0,98).
+sans_ocr_au_dessus = 0.95
+ressemblance_nom = 85     # rapidfuzz ratio (0-100) entre un mot lu et un mot du nom de la marque
+
+[phash]
+# Distance de Hamming sur 64 bits : en dessous, même fichier (copie, recompression). Confirmation seulement.
+logo_max = 8
+favicon_max = 4           # plus strict : petits et simples, les favicons se ressemblent vite (sg.fr : faux positif à 8)
+
+[capture]
+timeout_ms = 15000        # chargement de la page
+attente_reseau_ms = 6000  # puis jusqu'à 6 s que le réseau se calme (orange.fr : en-tête vide à 0,8 s)
+zones_max = 8             # zones de logo comparées par page
+largeur_max = 0.4         # zone plus large que 40 % de l'écran : conteneur ou bandeau, pas un logo
+cote_min_px = 40          # plus grand côté sous 40 px CSS : icône d'interface (loupe de lemonde.fr : 19×18)

@@ -18,6 +18,8 @@ dynamic = ["dependencies", "optional-dependencies"]
 dependencies = { file = ["requirements.txt", "requirements-referentiel.txt"] }
 # Interface analyste (app/) : pip install -e ".[app]" (fait par make installer). Les collecteurs n'en ont pas besoin.
 optional-dependencies.app = { file = ["requirements-app.txt"] }
+# Indice B05 (ressemblance visuelle) : pip install -e ".[visuel]", puis python -m playwright install chromium-headless-shell
+optional-dependencies.visuel = { file = ["requirements-visuel.txt"] }
 
 [tool.setuptools.packages.find]
 where = ["src", "scripts"]

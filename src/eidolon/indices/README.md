@@ -14,7 +14,9 @@
 | `commune_presse.py` | B02 commune + presse, adaptateur de `cppap_lib.local_press_index` (MVP) |
 | `infra.py` | B03 infrastructure (MVP) |
 | `contenu.py` | B04 contenu reformulé, D3lta (**hors MVP**, P1) |
-| `visuel.py` | B05 ressemblance visuelle (**hors MVP**, P2) |
+| `visuel.py` | B05 ressemblance visuelle : logo de référence dans l'en-tête, approche Phishpedia (**hors MVP**, P1, [doc](../../../docs/indice-visuel.md)) |
+| `visuel.toml` | seuils et réglages de `visuel.py` (similarité, OCR, pHash, capture) ; changer une valeur = changer la version |
+| `_bit_resnetv2.py` | pas un indice : architecture du modèle siamois de `visuel.py` (Apache 2.0, Google) |
 
 
 Responsables et statuts : [TODO.md](../../../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../../../docs/architecture-repo.md).

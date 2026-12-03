@@ -60,7 +60,7 @@ Les profils d'Arthur, Chiara, Zoé et Dan sont déduits de leurs tâches : **à 
 | E06 | P1 | Vue propagation (graphe des comptes pseudonymisés, chronologie) | Zoé* | `app/` | J3 | TODO | D02, E03 |
 | B07 | P1 | Score V1 : régression logistique calibrée (RRN positifs ; échantillon du flux présenté comme non étiqueté) | Dan | `score/` | J3 | TODO | B06, C01, C05 |
 | C06 | P1 | Indices seuls ou fusionnés, à budget d'alertes égal, avec incertitude | Dan* | `evaluation/` | J3 | TODO | C03-C05 |
-| B05 | P2 | **Indice 2, ressemblance visuelle** (bonus, si autorisé) : capture en bac à sable, comparaison au site légitime | Zoé, Dan | `indices/visuel.py` | si temps | TODO | T01, F02 |
+| B05 | P1 | **Indice 2, ressemblance visuelle** (plus optionnel) : capture en bac à sable, logo de référence cherché dans l'en-tête, approche Phishpedia (valeur = similarité maximale du modèle siamois ; pHash et texte/OCR Mistral en confirmation) | Zoé, Dan | `indices/visuel.py` | J3 | EN COURS : méthode écrite, essayée sur 9 sites réels avec la banque de Phishpedia (6/6 logos actuels reconnus, 0 faux positif) ([doc](docs/indice-visuel.md)). Manquent la banque de logos, la clé Mistral, le calibrage, le branchement T02 et la licence des poids Phishpedia | T01, F02, logos A05/A06 |
 
 ## Analyse et référentiels (Arthur, Chiara)
 
