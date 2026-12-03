@@ -69,11 +69,43 @@ def main() -> None:
                        "reponse_A": "", "reponse_B": "", "commentaire": ""})
         cle.append({"numero": k, "domaine": d, "jour_apparition": cdx[d]["apres"], "a_une_page": int(bool(ps))})
     SORTIE.mkdir(parents=True, exist_ok=True)
-    with open(SORTIE / "a_annoter.csv", "w", encoding="utf-8", newline="") as f:
-        f.write(f"# QUESTION : {QUESTION}\n# RÈGLES : {REGLES}\n")
+    # CSV : la ligne d'en-tête en premier (sinon les tableurs décalent les colonnes) ; utf-8-sig pour les accents
+    # dans Excel. Les consignes sont dans consignes.txt et dans l'onglet « Consignes » du .xlsx.
+    with open(SORTIE / "a_annoter.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(lignes[0]))
         w.writeheader()
         w.writerows(lignes)
+    consignes = [("Question", QUESTION), *[("Règle", r.strip() + ".") for r in REGLES.rstrip(".").split(". ")],
+                 ("Double annotation", f"Numéros 1 à {N_COMMUN} : annotés par A ET par B, sans regarder l'autre colonne."),
+                 ("Partage", "Ensuite : A remplit reponse_A sur les lignes « A », B remplit reponse_B sur les lignes « B »."),
+                 ("Prudence", "Sites actuels : navigation privée, ne se connecter à rien, ne rien télécharger.")]
+    (SORTIE / "consignes.txt").write_text("\n".join(f"{k} : {v}" for k, v in consignes) + "\n", encoding="utf-8")
+    try:
+        from openpyxl import Workbook
+        from openpyxl.worksheet.datavalidation import DataValidation
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "A annoter"
+        colonnes = list(lignes[0])
+        ws.append(colonnes)
+        for l in lignes:
+            ws.append([l[c] for c in colonnes])
+        choix = DataValidation(type="list", formula1='"oui,non,je ne sais pas"', allow_blank=True)
+        ws.add_data_validation(choix)
+        for c in ("reponse_A", "reponse_B"):
+            lettre = ws.cell(row=1, column=colonnes.index(c) + 1).column_letter
+            choix.add(f"{lettre}2:{lettre}{len(lignes) + 1}")
+        for i, c in enumerate(colonnes, 1):
+            ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = {"page_archivee": 60, "site_actuel": 35,
+                                                                                 "domaine": 30, "commentaire": 40}.get(c, 14)
+        ws.freeze_panes = "A2"
+        wc = wb.create_sheet("Consignes")
+        for k, v in consignes:
+            wc.append([k, v])
+        wc.column_dimensions["A"].width, wc.column_dimensions["B"].width = 20, 120
+        wb.save(SORTIE / "a_annoter.xlsx")
+    except ImportError:
+        print("  openpyxl absent : pas de version .xlsx (le .csv suffit)")
     with open(SORTIE / "cle.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(cle[0]))
         w.writeheader()
