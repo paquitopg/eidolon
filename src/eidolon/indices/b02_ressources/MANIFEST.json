@@ -1,0 +1,147 @@
+{
+ "indice": "commune_presse",
+ "version": "b02-0.2.0",
+ "gel": {
+  "module_gele_sha256": "2e0dea8d35bcb75928e420754dc82f3bb8a5752c71c845cb259d989efdb21356",
+  "revision_integration": "chargement, contexte et avertissements seulement ; résultats identiques (6 906 428 noms)"
+ },
+ "fichiers": {
+  "lexique_media.csv": {
+   "sha256": "02a5979ef0f81009aa0d07f2b16f5c8e9b74d9defd4c839b0e9ee43458aaed92",
+   "termes": 884,
+   "par_categorie": {
+    "presse": 198,
+    "commerce": 173,
+    "pays": 163,
+    "gentile": 152,
+    "editorial": 88,
+    "neutre": 56,
+    "portee": 27,
+    "diffusion": 19,
+    "numero": 8
+   },
+   "sources": {
+    "A04-v1": "lexique annoté par Arthur et Chiara (A04, annotation assistée par IA, kappa non calculé), termes issus des titres CPPAP (Licence Ouverte v2.0)",
+    "seed-v0": "lexique a priori de l'indice v0 (équipe eidolon)",
+    "b02-a-priori": "listes écrites pour B02 (concepts traduits, gentilés, pays, commerce) ; aucun terme extrait de RRN, C01 ou CopyCop"
+   },
+   "licence": "mots courants et termes de presse, sans création protégeable ; publiable avec le dépôt (attribution CPPAP pour A04-v1)"
+  },
+  "geo_stoplist_a04_v1.csv": {
+   "sha256": "0f9cca24686cb4bd885207018b317c3446ec8b8b7011b1efa4705df12df2d3d6",
+   "source": "A04 v1 (Arthur, Chiara), termes du COG Insee 2026",
+   "licence": "idem lexique ; COG Insee : licence ouverte, citer le millésime"
+  },
+  "modele_ml.json": {
+   "sha256": "c6a08a8a6e41fecc90a2005cd11b088c4fc4fb8441445d3a1fec5c056701e02a",
+   "octets": 1648825,
+   "version": "b02-ml-tfidf-0.1.0",
+   "parametres": {
+    "texte": "segments du label du domaine enregistrable (PSL), repliés, tirets → espaces, chiffres conservés",
+    "TfidfVectorizer": {
+     "analyzer": "char_wb",
+     "ngram_range": [
+      2,
+      5
+     ],
+     "min_df": 2,
+     "sublinear_tf": true,
+     "lowercase": false,
+     "norm": "l2",
+     "use_idf": true,
+     "smooth_idf": true
+    },
+    "LogisticRegression": {
+     "C": 3.0,
+     "class_weight": "balanced",
+     "solver": "liblinear",
+     "max_iter": 3000,
+     "choix_C": "meilleure précision moyenne de validation parmi 0,3 / 1 / 3 / 10"
+    },
+    "seuil": 0.8799,
+    "regle_seuil": "0,5 % des négatifs faibles de validation retenus (+1e-4) ; jamais choisi sur le test, RRN ou CopyCop",
+    "n_ngrammes": 63761,
+    "versions": {
+     "scikit-learn": "1.5.2",
+     "numpy": "2.5.5",
+     "python": "3.12.7"
+    }
+   },
+   "entrainement": {
+    "positifs": {
+     "source": "CPPAP, media_domains (use_as_domain_reference, domain_identifies_media, hors plateformes)",
+     "version": "20261130T160807Z",
+     "media_domains.parquet_sha256": "7666525fd26f7dc55217f59e4d461db44964e3da483bd86b00b91b004f45975c",
+     "source_sha256": "d49417e7b79a8aee93f58d2fac7012f05e1e38b59568a6b1aed3edf68fed9ac9",
+     "n": 2219,
+     "licence": "Licence Ouverte v2.0 (Etalab) — « Ministère de la Culture – CPPAP »"
+    },
+    "negatifs_faibles": {
+     "afnic_octobre": {
+      "n": 15000,
+      "fichiers": 31,
+      "empreinte_des_fichiers_sha256": "b39f56c252aa45b09c33c6f743e8fe4cf3cc72734f638f31d0a6af078ad2b427",
+      "licence": "Afnic Open Data : réutilisation libre, mention de la source (« Afnic »), intégrité"
+     },
+     "certstream_2026-12-02_13": {
+      "n": 14999,
+      "sha256": "0111c7bdcc00a651f83f4223e06fa41fb0d2337e8c4141a707d8fd4b8ec27189",
+      "licence": "journaux Certificate Transparency publics ; droits de redistribution à confirmer (F02)"
+     },
+     "statut": "non-médias PRÉSUMÉS, non vérifiés (labels faibles)"
+    },
+    "jeu.parquet_sha256": "84d0de486619d1f3f65ee1b707812d0ddfd346a64916bf6adfa631115aef4b15",
+    "graine": 20261202,
+    "tailles": {
+     "train": {
+      "n": 22569,
+      "positifs": 1558,
+      "groupes": 22292
+     },
+     "val": {
+      "n": 4822,
+      "positifs": 328,
+      "groupes": 4777
+     },
+     "test": {
+      "n": 4827,
+      "positifs": 333,
+      "groupes": 4778
+     }
+    },
+    "exclus": "RRN, C01, CopyCop, PROPAGIA, Afnic de novembre, certstream 09–11h et heures réservées"
+   },
+   "resultats_test": {
+    "ap_test": 0.5088,
+    "auc_test": 0.8506,
+    "rappel_test_budget": 0.2853,
+    "taux_selection_neg_test_budget": 0.0069
+   },
+   "contenu": "n-grammes de 2 à 5 caractères présents dans au moins 2 domaines d'entraînement, idf et coefficients ; aucun nom de domaine complet",
+   "licence_proposee": "Licence Ouverte v2.0 (Etalab), avec attribution CPPAP et Afnic — à confirmer par F02 (certstream : droits de redistribution non établis)",
+   "procedure": "scripts/b02_analyse/ml.py + scripts/72_b02_ml.py (eidolon-lab)"
+  },
+  "modele_ml_parite.json": {
+   "sha256": "62841e9ca14c57aeac021e214660810df5625ecec8926f3a7a14263d01d91de5",
+   "ecart_max": 2.410180166556586e-07
+  }
+ },
+ "ressources_externes": {
+  "dictionnaires (partagés avec B01, non copiés)": {
+   "dict_fr": {
+    "chemin": "data/reference/wordlists/lexique383/mots_courants_fr.txt",
+    "sha256_attendu": "481dd8eba9fb159fce182b2a410cd58d5ba1f0bdb7be7b570db87fd6af9a1313"
+   },
+   "dict_en": {
+    "chemin": "data/reference/wordlists/web2/words.txt",
+    "sha256_attendu": "be41ad97963bf8dabedd5871d5d691596175269d540956b0f9965a885c2bbab9"
+   }
+  },
+  "installation": "make donnees (français, S3 reference/wordlists) ; web2 reconstruit par scripts/recuperer_ressources_b01.py (EID-FEATURES-01)",
+  "cog": {
+   "chemin": "data/processed/cog/2026/geo_variants.parquet",
+   "sha256": "2f845b9613afe0d42d33b76374eafc31593d7bc221c45c1eab9db312b5d93db1"
+  },
+  "psl": "data/reference/psl/<version>/public_suffix_list.dat (version de la CPPAP 20261130T160807Z)"
+ }
+}
