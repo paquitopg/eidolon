@@ -64,6 +64,7 @@ def analyser_par_jour(par_jour: dict[date, list], contexte: dict) -> pipeline.Re
         tout.candidats += r.candidats
         tout.evidences += r.evidences
         tout.alertes += r.alertes
+        tout.second_axe += r.second_axe  # S8 (EIDOLON_S8=1), sinon vide
     return tout
 
 
