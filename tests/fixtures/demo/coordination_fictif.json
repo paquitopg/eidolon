@@ -2,38 +2,38 @@
   "_commentaire": "Corpus FICTIF pour la démo D02/E06 (graphe de coordination). Sites et textes inventés, aucune donnée réelle. Trois sites republient les mêmes articles à quelques minutes d'intervalle le même jour (coordination forte), un quatrième publie du contenu unique (témoin non coordonné). Sert à générer un instantané fictif ; jamais présenté comme réel.",
   "provenance": "fictif",
   "domaines_signales": [
-    "actu-libre-info.fr",
-    "france-quotidien-news.fr",
-    "le-reveil-citoyen.fr",
-    "brest-quotidien-independant.fr"
+    "hebdo-exemple-fictif.ltd",
+    "presse-b-fictif.fr",
+    "radio-exemple-fictif.pics",
+    "presse-a-fictif.fr"
   ],
   "publications": [
-    {"provenance": "fictif", "domaine": "actu-libre-info.fr", "id_publication": "al-a1", "publie_le": "2026-12-02T08:00:00+00:00", "texte": "Les autorités locales annoncent un plan inédit pour sécuriser l'approvisionnement énergétique de la région cet hiver."},
-    {"provenance": "fictif", "domaine": "france-quotidien-news.fr", "id_publication": "fq-a1", "publie_le": "2026-12-02T08:03:00+00:00", "texte": "Les autorités locales annoncent un plan inédit pour sécuriser l'approvisionnement énergétique de la région cet hiver."},
-    {"provenance": "fictif", "domaine": "le-reveil-citoyen.fr", "id_publication": "rc-a1", "publie_le": "2026-12-02T08:05:00+00:00", "texte": "Les autorités locales annoncent un plan inédit pour sécuriser l'approvisionnement énergétique de la région cet hiver."},
+    {"provenance": "fictif", "domaine": "hebdo-exemple-fictif.ltd", "id_publication": "al-a1", "publie_le": "2026-12-02T08:00:00+00:00", "texte": "Les autorités locales annoncent un plan inédit pour sécuriser l'approvisionnement énergétique de la région cet hiver."},
+    {"provenance": "fictif", "domaine": "presse-b-fictif.fr", "id_publication": "fq-a1", "publie_le": "2026-12-02T08:03:00+00:00", "texte": "Les autorités locales annoncent un plan inédit pour sécuriser l'approvisionnement énergétique de la région cet hiver."},
+    {"provenance": "fictif", "domaine": "radio-exemple-fictif.pics", "id_publication": "rc-a1", "publie_le": "2026-12-02T08:05:00+00:00", "texte": "Les autorités locales annoncent un plan inédit pour sécuriser l'approvisionnement énergétique de la région cet hiver."},
 
-    {"provenance": "fictif", "domaine": "actu-libre-info.fr", "id_publication": "al-a2", "publie_le": "2026-12-02T09:00:00+00:00", "texte": "Un rapport confidentiel révèle que plusieurs communes auraient sous-estimé les risques d'inondation du dernier trimestre."},
-    {"provenance": "fictif", "domaine": "france-quotidien-news.fr", "id_publication": "fq-a2", "publie_le": "2026-12-02T09:02:00+00:00", "texte": "Un rapport confidentiel révèle que plusieurs communes auraient sous-estimé les risques d'inondation du dernier trimestre."},
-    {"provenance": "fictif", "domaine": "le-reveil-citoyen.fr", "id_publication": "rc-a2", "publie_le": "2026-12-02T09:04:00+00:00", "texte": "Un rapport confidentiel révèle que plusieurs communes auraient sous-estimé les risques d'inondation du dernier trimestre."},
+    {"provenance": "fictif", "domaine": "hebdo-exemple-fictif.ltd", "id_publication": "al-a2", "publie_le": "2026-12-02T09:00:00+00:00", "texte": "Un rapport confidentiel révèle que plusieurs communes auraient sous-estimé les risques d'inondation du dernier trimestre."},
+    {"provenance": "fictif", "domaine": "presse-b-fictif.fr", "id_publication": "fq-a2", "publie_le": "2026-12-02T09:02:00+00:00", "texte": "Un rapport confidentiel révèle que plusieurs communes auraient sous-estimé les risques d'inondation du dernier trimestre."},
+    {"provenance": "fictif", "domaine": "radio-exemple-fictif.pics", "id_publication": "rc-a2", "publie_le": "2026-12-02T09:04:00+00:00", "texte": "Un rapport confidentiel révèle que plusieurs communes auraient sous-estimé les risques d'inondation du dernier trimestre."},
 
-    {"provenance": "fictif", "domaine": "actu-libre-info.fr", "id_publication": "al-a3", "publie_le": "2026-12-02T10:00:00+00:00", "texte": "Selon des sources proches du dossier, une importante restructuration industrielle serait imminente dans le bassin d'emploi."},
-    {"provenance": "fictif", "domaine": "france-quotidien-news.fr", "id_publication": "fq-a3", "publie_le": "2026-12-02T10:02:00+00:00", "texte": "Selon des sources proches du dossier, une importante restructuration industrielle serait imminente dans le bassin d'emploi."},
-    {"provenance": "fictif", "domaine": "le-reveil-citoyen.fr", "id_publication": "rc-a3", "publie_le": "2026-12-02T10:05:00+00:00", "texte": "Selon des sources proches du dossier, une importante restructuration industrielle serait imminente dans le bassin d'emploi."},
+    {"provenance": "fictif", "domaine": "hebdo-exemple-fictif.ltd", "id_publication": "al-a3", "publie_le": "2026-12-02T10:00:00+00:00", "texte": "Selon des sources proches du dossier, une importante restructuration industrielle serait imminente dans le bassin d'emploi."},
+    {"provenance": "fictif", "domaine": "presse-b-fictif.fr", "id_publication": "fq-a3", "publie_le": "2026-12-02T10:02:00+00:00", "texte": "Selon des sources proches du dossier, une importante restructuration industrielle serait imminente dans le bassin d'emploi."},
+    {"provenance": "fictif", "domaine": "radio-exemple-fictif.pics", "id_publication": "rc-a3", "publie_le": "2026-12-02T10:05:00+00:00", "texte": "Selon des sources proches du dossier, une importante restructuration industrielle serait imminente dans le bassin d'emploi."},
 
-    {"provenance": "fictif", "domaine": "actu-libre-info.fr", "id_publication": "al-a4", "publie_le": "2026-12-02T11:00:00+00:00", "texte": "Des documents internes montreraient un désaccord profond entre les responsables sur la gestion de la crise sanitaire."},
-    {"provenance": "fictif", "domaine": "france-quotidien-news.fr", "id_publication": "fq-a4", "publie_le": "2026-12-02T11:03:00+00:00", "texte": "Des documents internes montreraient un désaccord profond entre les responsables sur la gestion de la crise sanitaire."},
-    {"provenance": "fictif", "domaine": "le-reveil-citoyen.fr", "id_publication": "rc-a4", "publie_le": "2026-12-02T11:05:00+00:00", "texte": "Des documents internes montreraient un désaccord profond entre les responsables sur la gestion de la crise sanitaire."},
+    {"provenance": "fictif", "domaine": "hebdo-exemple-fictif.ltd", "id_publication": "al-a4", "publie_le": "2026-12-02T11:00:00+00:00", "texte": "Des documents internes montreraient un désaccord profond entre les responsables sur la gestion de la crise sanitaire."},
+    {"provenance": "fictif", "domaine": "presse-b-fictif.fr", "id_publication": "fq-a4", "publie_le": "2026-12-02T11:03:00+00:00", "texte": "Des documents internes montreraient un désaccord profond entre les responsables sur la gestion de la crise sanitaire."},
+    {"provenance": "fictif", "domaine": "radio-exemple-fictif.pics", "id_publication": "rc-a4", "publie_le": "2026-12-02T11:05:00+00:00", "texte": "Des documents internes montreraient un désaccord profond entre les responsables sur la gestion de la crise sanitaire."},
 
-    {"provenance": "fictif", "domaine": "actu-libre-info.fr", "id_publication": "al-a5", "publie_le": "2026-12-02T12:00:00+00:00", "texte": "Une enquête affirme que les chiffres officiels du chômage dans la région auraient été volontairement minorés depuis deux ans."},
-    {"provenance": "fictif", "domaine": "france-quotidien-news.fr", "id_publication": "fq-a5", "publie_le": "2026-12-02T12:02:00+00:00", "texte": "Une enquête affirme que les chiffres officiels du chômage dans la région auraient été volontairement minorés depuis deux ans."},
-    {"provenance": "fictif", "domaine": "le-reveil-citoyen.fr", "id_publication": "rc-a5", "publie_le": "2026-12-02T12:04:00+00:00", "texte": "Une enquête affirme que les chiffres officiels du chômage dans la région auraient été volontairement minorés depuis deux ans."},
+    {"provenance": "fictif", "domaine": "hebdo-exemple-fictif.ltd", "id_publication": "al-a5", "publie_le": "2026-12-02T12:00:00+00:00", "texte": "Une enquête affirme que les chiffres officiels du chômage dans la région auraient été volontairement minorés depuis deux ans."},
+    {"provenance": "fictif", "domaine": "presse-b-fictif.fr", "id_publication": "fq-a5", "publie_le": "2026-12-02T12:02:00+00:00", "texte": "Une enquête affirme que les chiffres officiels du chômage dans la région auraient été volontairement minorés depuis deux ans."},
+    {"provenance": "fictif", "domaine": "radio-exemple-fictif.pics", "id_publication": "rc-a5", "publie_le": "2026-12-02T12:04:00+00:00", "texte": "Une enquête affirme que les chiffres officiels du chômage dans la région auraient été volontairement minorés depuis deux ans."},
 
-    {"provenance": "fictif", "domaine": "actu-libre-info.fr", "id_publication": "al-a6", "publie_le": "2026-12-02T13:00:00+00:00", "texte": "Plusieurs responsables auraient été entendus dans le cadre d'une procédure visant l'attribution de marchés publics régionaux."},
-    {"provenance": "fictif", "domaine": "france-quotidien-news.fr", "id_publication": "fq-a6", "publie_le": "2026-12-02T13:02:00+00:00", "texte": "Plusieurs responsables auraient été entendus dans le cadre d'une procédure visant l'attribution de marchés publics régionaux."},
-    {"provenance": "fictif", "domaine": "le-reveil-citoyen.fr", "id_publication": "rc-a6", "publie_le": "2026-12-02T13:05:00+00:00", "texte": "Plusieurs responsables auraient été entendus dans le cadre d'une procédure visant l'attribution de marchés publics régionaux."},
+    {"provenance": "fictif", "domaine": "hebdo-exemple-fictif.ltd", "id_publication": "al-a6", "publie_le": "2026-12-02T13:00:00+00:00", "texte": "Plusieurs responsables auraient été entendus dans le cadre d'une procédure visant l'attribution de marchés publics régionaux."},
+    {"provenance": "fictif", "domaine": "presse-b-fictif.fr", "id_publication": "fq-a6", "publie_le": "2026-12-02T13:02:00+00:00", "texte": "Plusieurs responsables auraient été entendus dans le cadre d'une procédure visant l'attribution de marchés publics régionaux."},
+    {"provenance": "fictif", "domaine": "radio-exemple-fictif.pics", "id_publication": "rc-a6", "publie_le": "2026-12-02T13:05:00+00:00", "texte": "Plusieurs responsables auraient été entendus dans le cadre d'une procédure visant l'attribution de marchés publics régionaux."},
 
-    {"provenance": "fictif", "domaine": "brest-quotidien-independant.fr", "id_publication": "bq-u1", "publie_le": "2026-12-02T08:30:00+00:00", "texte": "Le conseil municipal a voté hier soir la rénovation complète de la halle couverte du centre-ville pour le printemps prochain."},
-    {"provenance": "fictif", "domaine": "brest-quotidien-independant.fr", "id_publication": "bq-u2", "publie_le": "2026-12-02T10:45:00+00:00", "texte": "La saison culturelle s'ouvrira le mois prochain avec une exposition consacrée aux peintres locaux du siècle dernier."},
-    {"provenance": "fictif", "domaine": "brest-quotidien-independant.fr", "id_publication": "bq-u3", "publie_le": "2026-12-02T12:20:00+00:00", "texte": "Les commerçants du marché hebdomadaire se réjouissent d'une fréquentation en hausse malgré la météo maussade de novembre."}
+    {"provenance": "fictif", "domaine": "presse-a-fictif.fr", "id_publication": "bq-u1", "publie_le": "2026-12-02T08:30:00+00:00", "texte": "Le conseil municipal a voté hier soir la rénovation complète de la halle couverte du centre-ville pour le printemps prochain."},
+    {"provenance": "fictif", "domaine": "presse-a-fictif.fr", "id_publication": "bq-u2", "publie_le": "2026-12-02T10:45:00+00:00", "texte": "La saison culturelle s'ouvrira le mois prochain avec une exposition consacrée aux peintres locaux du siècle dernier."},
+    {"provenance": "fictif", "domaine": "presse-a-fictif.fr", "id_publication": "bq-u3", "publie_le": "2026-12-02T12:20:00+00:00", "texte": "Les commerçants du marché hebdomadaire se réjouissent d'une fréquentation en hausse malgré la météo maussade de novembre."}
   ]
 }
