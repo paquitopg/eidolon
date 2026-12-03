@@ -206,12 +206,22 @@ def fiche(id_alerte: str) -> dict:
         "candidat": cand.vers_dict() if cand else None,
         "evidence": [d.evidence[i].vers_dict() for i in alerte.ids_evidence if i in d.evidence],
         "evidence_manquantes": [i for i in alerte.ids_evidence if i not in d.evidence],
+        "domaines_lies": _domaines_lies(d, alerte),
         "revues": [r.vers_dict() for r in historique],
         # Les autres alertes du même domaine (autres versions du score), plus récentes en dernier.
         "autres_alertes": [a.id_alerte for a in d.alertes.values()
                            if a.id_candidat == alerte.id_candidat and a.id_alerte != id_alerte],
         "problemes": d.problemes,
     }
+
+
+def _domaines_lies(d: D.Donnees, alerte) -> list[dict]:
+    """E05 : domaines liés par l'infrastructure (B03), avec l'alerte à ouvrir quand il y en a une."""
+    lies = sorted({l for i in alerte.ids_evidence if i in d.evidence for l in d.evidence[i].candidats_lies})
+    if not lies:
+        return []
+    alerte_de = {a.id_candidat: a.id_alerte for a in d.alertes.values() if a.id_candidat in lies}
+    return [{"id_candidat": l, "domaine": l.removeprefix("cand:"), "id_alerte": alerte_de.get(l)} for l in lies]
 
 
 class DemandeRevue(BaseModel):
