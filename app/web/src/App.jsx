@@ -58,7 +58,7 @@ export default function App() {
   return (
     <main>
       <h1>Eidolon <small>file d'alertes, domaines à examiner</small></h1>
-      {!coordination && <button onClick={() => { window.location.hash = '#/coordination' }}>Graphe de coordination</button>}
+      {!coordination && !ouverte && <button onClick={() => { window.location.hash = '#/coordination' }}>Graphe de coordination</button>}
       {coordination ? <Coordination onRetour={fermer} /> : ouverte
         ? (
           <Fiche

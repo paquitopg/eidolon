@@ -1,14 +1,18 @@
 import json
+
 import pytest
 
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 from eidolon import config
+from app.api import coordination
+from app.api.main import app
 
 
-def test_coordination(tmp_path, monkeypatch):
-    from app.api.main import app
+def test_coordination_instantane(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "SORTIES", tmp_path)
+    # Ni instantané calculé, ni exemple fictif : l'onglet est vide.
+    monkeypatch.setattr(coordination, "EXEMPLE_FICTIF", tmp_path / "absent.json")
     client = TestClient(app)
     assert client.get("/api/coordination").json() == {"statut": "non_disponible"}
     chemin = tmp_path / "coordination" / "graphe.json"
@@ -31,3 +35,14 @@ def test_coordination(tmp_path, monkeypatch):
     assert client.get("/api/coordination").status_code == 422
     chemin.write_text("{")
     assert client.get("/api/coordination").status_code == 422
+
+
+def test_exemple_fictif_servi_par_defaut(tmp_path, monkeypatch):
+    # Sans instantané calculé, l'API sert l'exemple fictif committé : l'onglet n'est jamais vide par défaut.
+    monkeypatch.setattr(config, "SORTIES", tmp_path)
+    r = TestClient(app).get("/api/coordination")
+    assert r.status_code == 200
+    j = r.json()
+    assert j["provenance"] == "fictif"
+    assert len(j["communities"]) >= 1
+    assert j["edges"]

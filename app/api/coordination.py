@@ -7,20 +7,31 @@ from eidolon import config
 
 router = APIRouter()
 MAX_OCTETS = 5 * 1024 * 1024
+# Exemple fictif tout prêt (sites et textes inventés), servi quand aucun instantané n'a été calculé :
+# l'onglet Coordination marche sans étape ni dépendance en plus. Généré depuis coordination_fictif.json.
+EXEMPLE_FICTIF = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "demo" / "graphe_coordination_fictif.json"
 
 
-@router.get("/api/coordination")
-def graphe():
-    chemin = config.SORTIES / "coordination" / "graphe.json"
+def _lire(chemin):
+    """Octets du fichier, None s'il n'existe pas ; 503 si illisible, 422 s'il est trop gros."""
     try:
         with chemin.open("rb") as f:
             brut = f.read(MAX_OCTETS + 1)
     except FileNotFoundError:
-        return {"statut": "non_disponible"}
+        return None
     except OSError:
         raise HTTPException(503, "Instantané de coordination inaccessible.")
     if len(brut) > MAX_OCTETS:
         raise HTTPException(422, "Instantané trop volumineux.")
+    return brut
+
+
+@router.get("/api/coordination")
+def graphe():
+    # Vrai instantané calculé (démo) s'il existe, sinon l'exemple fictif par défaut.
+    brut = _lire(config.SORTIES / "coordination" / "graphe.json") or _lire(EXEMPLE_FICTIF)
+    if brut is None:
+        return {"statut": "non_disponible"}
     try:
         g = json.loads(brut)
         if not isinstance(g, dict) or g.get("provenance") != "fictif":

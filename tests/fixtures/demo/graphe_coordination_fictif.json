@@ -1,0 +1,432 @@
+{
+  "version": "0.1.0",
+  "provenance": "fictif",
+  "config": {
+    "fenetre_secondes": 3600,
+    "tau_secondes": 600,
+    "minimum_contenus": 3,
+    "permutations": 999,
+    "alpha": 0.05,
+    "resolution": 1.0,
+    "seed": 42
+  },
+  "statut": "calcule",
+  "sans_date": 0,
+  "evenements_uniques": 21,
+  "paires_testees": 3,
+  "nodes": [
+    {
+      "id": "actu-libre-info.fr",
+      "community": 0,
+      "statut": "observe"
+    },
+    {
+      "id": "brest-quotidien-independant.fr",
+      "community": null,
+      "statut": "observe"
+    },
+    {
+      "id": "france-quotidien-news.fr",
+      "community": 0,
+      "statut": "observe"
+    },
+    {
+      "id": "le-reveil-citoyen.fr",
+      "community": 0,
+      "statut": "observe"
+    }
+  ],
+  "edges": [
+    {
+      "source": "actu-libre-info.fr",
+      "target": "france-quotidien-news.fr",
+      "weight": 3.948826933647621,
+      "poids_observe": 4.756559453675363,
+      "poids_nul": 0.8077325200277422,
+      "contenus_synchronises": 6,
+      "delai_moyen_secondes": 140.0,
+      "p_value_ajustee": 0.005
+    },
+    {
+      "source": "actu-libre-info.fr",
+      "target": "le-reveil-citoyen.fr",
+      "weight": 3.108063681919214,
+      "poids_observe": 3.766762730921813,
+      "poids_nul": 0.6586990490025988,
+      "contenus_synchronises": 6,
+      "delai_moyen_secondes": 280.0,
+      "p_value_ajustee": 0.005
+    },
+    {
+      "source": "france-quotidien-news.fr",
+      "target": "le-reveil-citoyen.fr",
+      "weight": 3.9282117674394295,
+      "poids_observe": 4.756559453675363,
+      "poids_nul": 0.8283476862359338,
+      "contenus_synchronises": 6,
+      "delai_moyen_secondes": 140.0,
+      "p_value_ajustee": 0.005
+    }
+  ],
+  "communities": [
+    {
+      "id": 0,
+      "size": 3,
+      "liens_internes": 3,
+      "poids_total": 10.985102383006264,
+      "densite": 1.0
+    }
+  ],
+  "similarite": {
+    "seuil_grapheme": 0.99,
+    "seuil_semantique": 0.96,
+    "longueur_min": 20
+  },
+  "controle_contradiction": false,
+  "exclusions": {
+    "hors_perimetre": 0,
+    "texte_court": 0,
+    "sans_date": 0,
+    "contradictions": 0
+  },
+  "contenus": [
+    {
+      "content_id": "contenu:384ae4bc1440b25336c31b08e2390b3c66df7a8472fd7bad836020b1add79c9f",
+      "publications": [
+        "al-a1",
+        "fq-a1",
+        "rc-a1"
+      ],
+      "preuves": [
+        {
+          "a": "al-a1",
+          "b": "fq-a1",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "al-a1",
+          "b": "rc-a1",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "fq-a1",
+          "b": "rc-a1",
+          "score": 1.0,
+          "type": "copier-coller"
+        }
+      ]
+    },
+    {
+      "content_id": "contenu:d3ce285c63efb563291158aba1b0ad3d6c0c25e8360594310c72a16c0d5d6711",
+      "publications": [
+        "al-a2",
+        "fq-a2",
+        "rc-a2"
+      ],
+      "preuves": [
+        {
+          "a": "al-a2",
+          "b": "fq-a2",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "al-a2",
+          "b": "rc-a2",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "fq-a2",
+          "b": "rc-a2",
+          "score": 1.0,
+          "type": "copier-coller"
+        }
+      ]
+    },
+    {
+      "content_id": "contenu:3adbb173c415714f3b70b21e34d7cb1f0d97dd5a905fea023ec1d830121bb54d",
+      "publications": [
+        "al-a3",
+        "fq-a3",
+        "rc-a3"
+      ],
+      "preuves": [
+        {
+          "a": "al-a3",
+          "b": "fq-a3",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "al-a3",
+          "b": "rc-a3",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "fq-a3",
+          "b": "rc-a3",
+          "score": 1.0,
+          "type": "copier-coller"
+        }
+      ]
+    },
+    {
+      "content_id": "contenu:95f597d1aaa41735d1de9b243920cae9f2975041a73238532e19130373e6d525",
+      "publications": [
+        "al-a4",
+        "fq-a4",
+        "rc-a4"
+      ],
+      "preuves": [
+        {
+          "a": "al-a4",
+          "b": "fq-a4",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "al-a4",
+          "b": "rc-a4",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "fq-a4",
+          "b": "rc-a4",
+          "score": 1.0,
+          "type": "copier-coller"
+        }
+      ]
+    },
+    {
+      "content_id": "contenu:c6cb63e3cfcc3291bbde621b0784b44430b220ab03c6a50dc81723b406d1684d",
+      "publications": [
+        "al-a5",
+        "fq-a5",
+        "rc-a5"
+      ],
+      "preuves": [
+        {
+          "a": "al-a5",
+          "b": "fq-a5",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "al-a5",
+          "b": "rc-a5",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "fq-a5",
+          "b": "rc-a5",
+          "score": 1.0,
+          "type": "copier-coller"
+        }
+      ]
+    },
+    {
+      "content_id": "contenu:35658cbbf4aa7272ca4760391cdf5ac89215f8fa8f76074dcb07832e36d34bd6",
+      "publications": [
+        "al-a6",
+        "fq-a6",
+        "rc-a6"
+      ],
+      "preuves": [
+        {
+          "a": "al-a6",
+          "b": "fq-a6",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "al-a6",
+          "b": "rc-a6",
+          "score": 1.0,
+          "type": "copier-coller"
+        },
+        {
+          "a": "fq-a6",
+          "b": "rc-a6",
+          "score": 1.0,
+          "type": "copier-coller"
+        }
+      ]
+    },
+    {
+      "content_id": "contenu:bbf304660dae24cfe8e42409a27fcac4470c05d9f865ca2b0800e85eed75efa2",
+      "publications": [
+        "bq-u1"
+      ],
+      "preuves": []
+    },
+    {
+      "content_id": "contenu:b158b3a6710313939aaa385c10c4934fafdef7828893a969bf7d254fc9a74f45",
+      "publications": [
+        "bq-u2"
+      ],
+      "preuves": []
+    },
+    {
+      "content_id": "contenu:0fcd7998b345f70e78a5949819a4f16e18af20aeb1fc29ceb315c1d360aacc10",
+      "publications": [
+        "bq-u3"
+      ],
+      "preuves": []
+    }
+  ],
+  "evenements": [
+    {
+      "entity_id": "actu-libre-info.fr",
+      "content_id": "contenu:384ae4bc1440b25336c31b08e2390b3c66df7a8472fd7bad836020b1add79c9f",
+      "timestamp": "2026-12-02T08:00:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "al-a1"
+    },
+    {
+      "entity_id": "france-quotidien-news.fr",
+      "content_id": "contenu:384ae4bc1440b25336c31b08e2390b3c66df7a8472fd7bad836020b1add79c9f",
+      "timestamp": "2026-12-02T08:03:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "fq-a1"
+    },
+    {
+      "entity_id": "le-reveil-citoyen.fr",
+      "content_id": "contenu:384ae4bc1440b25336c31b08e2390b3c66df7a8472fd7bad836020b1add79c9f",
+      "timestamp": "2026-12-02T08:05:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "rc-a1"
+    },
+    {
+      "entity_id": "actu-libre-info.fr",
+      "content_id": "contenu:d3ce285c63efb563291158aba1b0ad3d6c0c25e8360594310c72a16c0d5d6711",
+      "timestamp": "2026-12-02T09:00:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "al-a2"
+    },
+    {
+      "entity_id": "france-quotidien-news.fr",
+      "content_id": "contenu:d3ce285c63efb563291158aba1b0ad3d6c0c25e8360594310c72a16c0d5d6711",
+      "timestamp": "2026-12-02T09:02:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "fq-a2"
+    },
+    {
+      "entity_id": "le-reveil-citoyen.fr",
+      "content_id": "contenu:d3ce285c63efb563291158aba1b0ad3d6c0c25e8360594310c72a16c0d5d6711",
+      "timestamp": "2026-12-02T09:04:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "rc-a2"
+    },
+    {
+      "entity_id": "actu-libre-info.fr",
+      "content_id": "contenu:3adbb173c415714f3b70b21e34d7cb1f0d97dd5a905fea023ec1d830121bb54d",
+      "timestamp": "2026-12-02T10:00:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "al-a3"
+    },
+    {
+      "entity_id": "france-quotidien-news.fr",
+      "content_id": "contenu:3adbb173c415714f3b70b21e34d7cb1f0d97dd5a905fea023ec1d830121bb54d",
+      "timestamp": "2026-12-02T10:02:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "fq-a3"
+    },
+    {
+      "entity_id": "le-reveil-citoyen.fr",
+      "content_id": "contenu:3adbb173c415714f3b70b21e34d7cb1f0d97dd5a905fea023ec1d830121bb54d",
+      "timestamp": "2026-12-02T10:05:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "rc-a3"
+    },
+    {
+      "entity_id": "actu-libre-info.fr",
+      "content_id": "contenu:95f597d1aaa41735d1de9b243920cae9f2975041a73238532e19130373e6d525",
+      "timestamp": "2026-12-02T11:00:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "al-a4"
+    },
+    {
+      "entity_id": "france-quotidien-news.fr",
+      "content_id": "contenu:95f597d1aaa41735d1de9b243920cae9f2975041a73238532e19130373e6d525",
+      "timestamp": "2026-12-02T11:03:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "fq-a4"
+    },
+    {
+      "entity_id": "le-reveil-citoyen.fr",
+      "content_id": "contenu:95f597d1aaa41735d1de9b243920cae9f2975041a73238532e19130373e6d525",
+      "timestamp": "2026-12-02T11:05:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "rc-a4"
+    },
+    {
+      "entity_id": "actu-libre-info.fr",
+      "content_id": "contenu:c6cb63e3cfcc3291bbde621b0784b44430b220ab03c6a50dc81723b406d1684d",
+      "timestamp": "2026-12-02T12:00:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "al-a5"
+    },
+    {
+      "entity_id": "france-quotidien-news.fr",
+      "content_id": "contenu:c6cb63e3cfcc3291bbde621b0784b44430b220ab03c6a50dc81723b406d1684d",
+      "timestamp": "2026-12-02T12:02:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "fq-a5"
+    },
+    {
+      "entity_id": "le-reveil-citoyen.fr",
+      "content_id": "contenu:c6cb63e3cfcc3291bbde621b0784b44430b220ab03c6a50dc81723b406d1684d",
+      "timestamp": "2026-12-02T12:04:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "rc-a5"
+    },
+    {
+      "entity_id": "actu-libre-info.fr",
+      "content_id": "contenu:35658cbbf4aa7272ca4760391cdf5ac89215f8fa8f76074dcb07832e36d34bd6",
+      "timestamp": "2026-12-02T13:00:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "al-a6"
+    },
+    {
+      "entity_id": "france-quotidien-news.fr",
+      "content_id": "contenu:35658cbbf4aa7272ca4760391cdf5ac89215f8fa8f76074dcb07832e36d34bd6",
+      "timestamp": "2026-12-02T13:02:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "fq-a6"
+    },
+    {
+      "entity_id": "le-reveil-citoyen.fr",
+      "content_id": "contenu:35658cbbf4aa7272ca4760391cdf5ac89215f8fa8f76074dcb07832e36d34bd6",
+      "timestamp": "2026-12-02T13:05:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "rc-a6"
+    },
+    {
+      "entity_id": "brest-quotidien-independant.fr",
+      "content_id": "contenu:bbf304660dae24cfe8e42409a27fcac4470c05d9f865ca2b0800e85eed75efa2",
+      "timestamp": "2026-12-02T08:30:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "bq-u1"
+    },
+    {
+      "entity_id": "brest-quotidien-independant.fr",
+      "content_id": "contenu:b158b3a6710313939aaa385c10c4934fafdef7828893a969bf7d254fc9a74f45",
+      "timestamp": "2026-12-02T10:45:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "bq-u2"
+    },
+    {
+      "entity_id": "brest-quotidien-independant.fr",
+      "content_id": "contenu:0fcd7998b345f70e78a5949819a4f16e18af20aeb1fc29ceb315c1d360aacc10",
+      "timestamp": "2026-12-02T12:20:00+00:00",
+      "provenance": "fictif",
+      "publication_id": "bq-u3"
+    }
+  ]
+}
