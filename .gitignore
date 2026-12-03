@@ -32,3 +32,6 @@ tools/certstream/certstream-server-go_*
 # Front de l'interface (E02) : dépendances et build, regénérés par make app
 app/web/node_modules/
 app/web/dist/
+
+# Résultats locaux des diagnostics D02 (non versionnés)
+/benchmark_d02_local/
