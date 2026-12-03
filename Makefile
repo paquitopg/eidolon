@@ -8,6 +8,8 @@ CERTSTREAM ?=
 .PHONY: aide installer donnees test refs app
 aide:
 	@echo "make installer  crée .venv et installe le paquet eidolon avec ses dépendances"
+	@echo "make onyxia     service neuf (Onyxia ou poste) : installe, télécharge, construit, calcule une journée et vérifie (T05)"
+	@echo "make verifier   contrôle qu'un service est prêt (Python, données, sorties, front, API) : docs/deploiement-onyxia.md"
 	@echo "make maj        tout mettre à jour d'un coup : git pull, dépendances, données (make donnees)"
 	@echo "make donnees    télécharge et met à jour les données de l'équipe (S3, sans identifiants) dans data/"
 	@echo "                options : CERTSTREAM=2026-12-02/12 (une heure) ou CERTSTREAM=tout (plus de 1 Go)"
@@ -24,12 +26,27 @@ aide:
 	@echo "make demo-jury  la démo ouverte au jury sur l'adresse publique du service (port 5000), avec le mot de passe de .env"
 
 installer:
-	$(PYTHON) -m venv .venv
+	@# Sans le paquet python3.X-venv (images Onyxia), ensurepip manque : venv sans pip, puis pip installé par get-pip.py.
+	$(PYTHON) -m venv .venv || { rm -rf .venv && $(PYTHON) -m venv --without-pip .venv \
+		&& $(PY) -c "import urllib.request; exec(urllib.request.urlopen('https://bootstrap.pypa.io/get-pip.py').read())" -q; }
 	$(PY) -m pip install -q -e ".[app]"
 
 donnees:
 	$(PY) -I scripts/telecharger_donnees.py $(if $(CERTSTREAM),--certstream $(CERTSTREAM))
 	-$(PY) -I scripts/recuperer_ressources_b01.py  # dictionnaires B01/B02 (web2 reconstruit) + vérification, sans arrêter make
+
+# T05 : tout installer et vérifier sur un service neuf (Onyxia ou poste local), en une commande.
+# Étapes : environnement, données (dictionnaires compris), front, une journée de pipeline, contrôle final (docs/deploiement-onyxia.md).
+.PHONY: onyxia verifier
+onyxia:
+	@$(PY) -c "import eidolon, fastapi" 2>/dev/null || $(MAKE) --no-print-directory installer  # aussi si une installation a été interrompue
+	$(MAKE) --no-print-directory donnees
+	$(MAKE) --no-print-directory app/web/dist/index.html
+	$(MAKE) --no-print-directory pipeline
+	$(MAKE) --no-print-directory verifier
+
+verifier:
+	$(PY) -I scripts/verifier_service.py
 
 # Tout mettre à jour d'un coup, à lancer après chaque fusion dans main (ou en début de journée).
 .PHONY: maj
@@ -66,10 +83,15 @@ logos:
 	$(PY) -I scripts/recuperer_logos.py $(if $(VERIFIER),--verifier $(VERIFIER),$(if $(LIVRAISON),--livraison $(LIVRAISON)))
 
 # Interface analyste (E02) : API FastAPI (app/api/) qui sert aussi le front React construit (app/web/dist/).
-# Le front est (re)construit seulement si ses sources ont changé. Il faut Node.js 18 ou plus.
+# Le front est (re)construit seulement si ses sources ont changé. Il faut Node.js 18 ou plus ; sans Node (services
+# Onyxia), une version figée est téléchargée depuis nodejs.org dans .node/, sans sudo.
 DONNEES ?=
+NODE_VERSION := v22.12.0
+NODE_DIR := $(CURDIR)/.node/node-$(NODE_VERSION)-linux-x64
 app/web/dist/index.html: app/web/package.json app/web/index.html app/web/vite.config.js $(wildcard app/web/src/*)
-	cd app/web && npm ci --no-audit --no-fund && npm run build
+	@command -v npm >/dev/null || test -x $(NODE_DIR)/bin/npm || { echo "Node.js absent : téléchargement de Node $(NODE_VERSION) dans .node/"; \
+		mkdir -p .node && curl -fsSL https://nodejs.org/dist/$(NODE_VERSION)/node-$(NODE_VERSION)-linux-x64.tar.gz | tar -xz -C .node; }
+	cd app/web && PATH="$(NODE_DIR)/bin:$$PATH" npm ci --no-audit --no-fund && PATH="$(NODE_DIR)/bin:$$PATH" npm run build
 
 app: app/web/dist/index.html
 	$(if $(DONNEES),EIDOLON_DONNEES=$(DONNEES)) $(PY) -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
