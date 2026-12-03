@@ -152,7 +152,8 @@ def cibles() -> list[dict]:
     vrais = sorted(md.loc[md["use_as_domain_reference"], "registrable_domain"])
     for d in random.Random(0).sample(vrais, NB_VRAIS):
         out.append({"domaine": d, "groupe": "vrai_cppap", "apres": "", "categorie": "media_cppap"})
-    return out
+    ordre = {"faux_copycop": 0, "vrai_cppap": 1, "faux_rrn": 2}  # le jeu de contenu d'abord (CopyCop + vrais médias)
+    return sorted(out, key=lambda c: ordre[c["groupe"]])
 
 
 def deja_faits() -> set[str]:
