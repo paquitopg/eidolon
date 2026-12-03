@@ -42,6 +42,7 @@ RACINE = Path(__file__).resolve().parents[1]
 DATA = RACINE / "data"
 SORTIE = DATA / "evaluation" / "wayback"
 PAUSE = 1.5
+TIMEOUT = 30  # secondes : une page plus lente échoue presque toujours de toute façon
 AGENT = "eidolon-hackathon/0.1 (recherche, collecte lente)"
 NB_VRAIS = 200
 NB_BOTTE = 200
@@ -58,11 +59,20 @@ def journal(msg: str) -> None:
 
 
 def obtenir(url: str, binaire: bool = False, avec_url: bool = False):
-    for essai in range(5):
+    """Une page de la Wayback Machine, ou None (ou (None, None) avec avec_url).
+
+    - 429 « trop de requêtes » : on attend le délai demandé (Retry-After, 60 s au plus par défaut), 4 essais :
+      c'est le seul cas où insister est utile, et le seul qui protège d'un blocage ;
+    - erreur de la page elle-même (5xx, délai dépassé, connexion coupée) : 2 essais courts, puis on passe ;
+    - 403 / 404 : on passe tout de suite.
+    """
+    rien = (None, None) if avec_url else None
+    essais_page, essais_debit = 0, 0
+    while True:
         time.sleep(PAUSE)
         try:
             req = urllib.request.Request(url, headers={"User-Agent": AGENT})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
                 data = r.read()
                 if data[:2] == b"\x1f\x8b":  # page archivée encore compressée (gzip d'origine)
                     try:
@@ -72,14 +82,26 @@ def obtenir(url: str, binaire: bool = False, avec_url: bool = False):
                 corps = data if binaire else data.decode("utf-8", errors="replace")
                 return (corps, r.geturl()) if avec_url else corps
         except urllib.error.HTTPError as e:
-            if e.code in (404, 403):
-                return (None, None) if avec_url else None
-            attente = 30 * (essai + 1)
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
-            attente = 20 * (essai + 1)
-        journal(f"  attente {attente} s ({url[:90]})")
-        time.sleep(attente)
-    return (None, None) if avec_url else None
+            if e.code in (403, 404, 410):
+                return rien
+            if e.code == 429:
+                essais_debit += 1
+                if essais_debit > 4:
+                    journal(f"  abandon après 4 refus de débit ({url[:80]})")
+                    return rien
+                attente = min(int(e.headers.get("Retry-After") or 60), 300)
+                journal(f"  429 : attente {attente} s ({url[:80]})")
+                time.sleep(attente)
+                continue
+            raison = f"HTTP {e.code}"
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+            raison = type(e).__name__
+        essais_page += 1
+        if essais_page >= 2:
+            journal(f"  abandon ({raison}) : {url[:80]}")
+            return rien
+        journal(f"  {raison} : nouvel essai dans 10 s ({url[:80]})")
+        time.sleep(10)
 
 
 RE_TS = re.compile(r"/web/(\d{14})")
