@@ -119,6 +119,7 @@ RESSEMBLANCE_NOM = CFG["ocr"]["ressemblance_nom"]
 MODELE_OPENROUTER = CFG["ocr"].get("modele_openrouter", "mistralai/mistral-small-2603")
 MODELE_JUGE = CFG.get("juge", {}).get("modele", "claude-haiku-5-5")
 MAX_TOKENS_JUGE = CFG.get("juge", {}).get("max_tokens", 1000)
+VERIFICATIONS_MAX = CFG.get("juge", {}).get("verifications_max", 3)   # paires vérifiées par page, en tête d'abord
 AGENT_API = "eidolon-b05"        # en-tête User-Agent des appels d'API (la passerelle refuse « Python-urllib »)
 PHASH_MAX, PHASH_MAX_FAVICON = CFG["phash"]["logo_max"], CFG["phash"]["favicon_max"]
 TIMEOUT_MS, ATTENTE_RESEAU_MS = CFG["capture"]["timeout_ms"], CFG["capture"]["attente_reseau_ms"]
@@ -1016,22 +1017,26 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
         if NEGATIF_FOND_SOMBRE and fond_sombre(z):
             images.append(255 - vers_rgb(z))
             origine.append((i, True))
+    # 1a. modèle siamois seul : la meilleure paire (zone, logo de référence) de chaque domaine
+    meilleures: dict[str, tuple[dict, LogoRef]] = {}
     if images and refs_vect:
         sim = ctx.encodeur.encoder(images) @ np.stack([r.vecteur for r in refs_vect]).T   # images × références
         for j, r in enumerate(refs_vect):
-            for k in np.argsort(-sim[:, j]):
-                (i, negatif), s = origine[int(k)], round(float(sim[k, j]), 3)
-                if s <= siamois.get(r.domaine, {}).get("similarite", -2):
-                    break
-                if contredit(i, r, s):
-                    if s > ecartes.get(r.domaine, {}).get("similarite", -2):
-                        ecartes[r.domaine] = {"similarite": s, "zone": i, "fichier": r.fichier, "negatif": negatif,
-                                              "lu_par_ocr": lus.get(i, "")[:200],
-                                              "avis_juge": avis.get((i, r.fichier), {}).get("raison", "")}
-                    continue
-                siamois[r.domaine] = {"similarite": s, "zone": i, "fichier": r.fichier, "negatif": negatif}
-                break
-    ecartes = {d: e for d, e in ecartes.items() if e["similarite"] > siamois.get(d, {}).get("similarite", -2)}
+            k = int(np.argmax(sim[:, j]))
+            (i, negatif), s = origine[k], round(float(sim[k, j]), 3)
+            if s > meilleures.get(r.domaine, ({"similarite": -2},))[0]["similarite"]:
+                meilleures[r.domaine] = ({"similarite": s, "zone": i, "fichier": r.fichier, "negatif": negatif}, r)
+
+    # 1b. vérification de la seule paire en tête de la page : la zone et LE logo de référence que le modèle siamois a
+    #     trouvé proche. Si elle est sans rapport, la marque est écartée et on passe à la suivante (VERIFICATIONS_MAX
+    #     au plus). Les marques plus bas ne sont pas vérifiées : elles ne font pas la valeur (details["autres_cibles"]).
+    classees = sorted(meilleures.items(), key=lambda kv: -kv[1][0]["similarite"])
+    for n, (domaine, (x, r)) in enumerate(classees):
+        if n >= VERIFICATIONS_MAX or not contredit(x["zone"], r, x["similarite"]):
+            break
+        ecartes[domaine] = {**x, "lu_par_ocr": lus.get(x["zone"], "")[:200],
+                            "avis_juge": avis.get((x["zone"], r.fichier), {}).get("raison", "")}
+    siamois = {d: x for d, (x, r) in meilleures.items() if d not in ecartes}
 
     # 2. confirmations, pour l'analyste : copie exacte d'un fichier (pHash), nom de la marque lu dans le logo
     confirmations: dict[str, dict] = {}

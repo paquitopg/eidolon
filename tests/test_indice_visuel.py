@@ -840,3 +840,69 @@ def test_juge_depuis_env(tmp_path, monkeypatch):
     assert visuel.juge_depuis_env(env) is None                          # pas d'adresse
     env.write_text("LLM_SANDBOX_KEY=sk-factice\nLLM_SANDBOX_URL=https://passerelle.example\n", encoding="utf-8")
     assert visuel.juge_depuis_env(env).url == "https://passerelle.example/v1/chat/completions"
+
+
+class DeuxStyles:
+    """Toute zone ressemble à la Gazette (a) et au Courrier (b) : deux marques dans la zone de doute."""
+    nom = "deux-styles"
+
+    def __init__(self, a, b):
+        self.a, self.b = a, b
+
+    def encoder(self, images):
+        v = np.zeros((len(images), 4), dtype=np.float32)
+        v[:, 0], v[:, 1], v[:, 2] = self.a, self.b, np.sqrt(1 - self.a ** 2 - self.b ** 2)
+        return v
+
+
+class JugeParMarque(FauxJuge):
+    def __init__(self, liens):
+        super().__init__(None)
+        self.liens = liens
+
+    def juger(self, zone_png, ref_png, nom):
+        self.appels.append(nom)
+        return {"lien": self.liens[nom], "raison": f"avis sur {nom}"}
+
+
+def evaluer_deux(banque, dossier, juge, a=0.62, b=0.61):
+    capture = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None), logos=[zone(MEME_STYLE)])
+    ctx = visuel.Contexte(banque=banque, encodeur=DeuxStyles(a, b), capturer=lambda h: capture,
+                          juge=juge, dossier=dossier)
+    (e,) = visuel.evaluer_lot([cand("copie-fictive.xyz")], {"calcule_le": MAINTENANT, "visuel": ctx})
+    assert e.erreurs() == [], e.erreurs()
+    return e
+
+
+@pytest.fixture
+def banque_doute(dossier_banque):
+    # vecteurs unitaires : Gazette sur l'axe 0, Courrier sur l'axe 1 (similarités = a et b)
+    refs = banque_avec(None)
+    refs[0].vecteur, refs[1].vecteur = np.eye(4, dtype=np.float32)[0], np.eye(4, dtype=np.float32)[1]
+    return refs
+
+
+def test_seule_la_paire_en_tete_est_verifiee(banque_doute, dossier_banque, monkeypatch):
+    monkeypatch.setattr(visuel, "SEUIL_SIAMOIS", 0.5)          # 0,62 et 0,61 : toutes deux dans la zone de doute
+    juge = JugeParMarque({"Gazette Fictive": "imitation", "Courrier Imaginaire": "aucun_rapport"})
+    e = evaluer_deux(banque_doute, dossier_banque, juge)
+    assert juge.appels == ["Gazette Fictive"]                  # le Courrier, plus bas, n'est pas envoyé au juge
+    assert e.cible == "dom:gazette-fictive.fr" and e.details["confirmations"]["juge"]["lien"] == "imitation"
+
+
+def test_paire_en_tete_sans_rapport_on_passe_a_la_suivante(banque_doute, dossier_banque, monkeypatch):
+    monkeypatch.setattr(visuel, "SEUIL_SIAMOIS", 0.5)
+    juge = JugeParMarque({"Gazette Fictive": "aucun_rapport", "Courrier Imaginaire": "identique"})
+    e = evaluer_deux(banque_doute, dossier_banque, juge)
+    assert juge.appels == ["Gazette Fictive", "Courrier Imaginaire"]
+    assert e.cible == "dom:courrier-imaginaire.fr" and e.valeur == 0.61
+    assert "gazette-fictive.fr" in e.details["ecartes_par_le_nom"]
+
+
+def test_verifications_plafonnees(banque_doute, dossier_banque, monkeypatch):
+    monkeypatch.setattr(visuel, "SEUIL_SIAMOIS", 0.5)
+    monkeypatch.setattr(visuel, "VERIFICATIONS_MAX", 1)
+    juge = JugeParMarque({"Gazette Fictive": "aucun_rapport", "Courrier Imaginaire": "aucun_rapport"})
+    e = evaluer_deux(banque_doute, dossier_banque, juge)
+    assert juge.appels == ["Gazette Fictive"]                  # au-delà du plafond : gardée sans vérification
+    assert e.cible == "dom:courrier-imaginaire.fr"
