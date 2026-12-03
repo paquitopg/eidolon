@@ -2,7 +2,7 @@
 # Lecture : src/eidolon/indices/visuel.py (charger_config). Doc : docs/indice-visuel.md.
 # Changer une valeur = changer la version : elle part dans Evidence.version_indice et Evidence.id_evidence.
 
-version = "b05-0.10.2"
+version = "b05-0.11.0"
 
 [siamois]
 # Similarité cosinus entre une zone de logo et un logo de référence (modèle siamois de Phishpedia).
@@ -40,7 +40,8 @@ favicon_max = 4           # plus strict : petits et simples, les favicons se res
 
 [capture]
 timeout_ms = 15000        # chargement de la page
-attente_reseau_ms = 6000  # puis jusqu'à 6 s que le réseau se calme (orange.fr : en-tête vide à 0,8 s)
+attente_reseau_ms = 6000  # puis jusqu'à 6 s que l'en-tête soit prêt (orange.fr : en-tête vide à 0,8 s)
+attente_logo = true       # prêt = zones de logo stables et images chargées, ou réseau calme ; false : réseau calme seulement
 zones_max = 8             # zones de logo comparées par page
 largeur_max = 0.4         # zone plus large que 40 % de l'écran : conteneur ou bandeau, pas un logo
 cote_min_px = 40          # plus grand côté sous 40 px CSS : icône d'interface (loupe de lemonde.fr : 19×18)

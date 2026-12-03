@@ -123,6 +123,7 @@ VERIFICATIONS_MAX = CFG.get("juge", {}).get("verifications_max", 3)   # paires v
 AGENT_API = "eidolon-b05"        # en-tête User-Agent des appels d'API (la passerelle refuse « Python-urllib »)
 PHASH_MAX, PHASH_MAX_FAVICON = CFG["phash"]["logo_max"], CFG["phash"]["favicon_max"]
 TIMEOUT_MS, ATTENTE_RESEAU_MS = CFG["capture"]["timeout_ms"], CFG["capture"]["attente_reseau_ms"]
+ATTENTE_LOGO = CFG["capture"].get("attente_logo", True)   # capture dès que le logo est affiché
 REGLAGES_ZONES = {k: CFG["capture"][k] for k in ("zones_max", "largeur_max", "cote_min_px")}   # pour le JS
 
 AGENT = "eidolon-recherche/0.1 (veille anti-usurpation de medias)"
@@ -763,6 +764,13 @@ _JS_EN_TETE = r"""(p) => {
           favicon: icone ? icone.href : new URL('/favicon.ico', location.href).href};
 }"""
 
+# Pendant l'attente : les zones de logo que _JS_EN_TETE trouverait maintenant, et si les images du haut de la page
+# (et les polices, pour les logos en SVG ou en texte) sont chargées.
+_JS_LOGOS_PRETS = "(p) => { const r = (" + _JS_EN_TETE + r""")(p);
+  const hautes = [...document.images].filter(i => { const b = i.getBoundingClientRect(); return b.bottom > 0 && b.top < 400; });
+  return {logos: r.logos.map(b => b.map(Math.round).join(',')).join(';'),
+          charges: hautes.every(i => i.complete) && document.fonts.status === 'loaded'}; }"""
+
 
 def filtrer_requete(route, local: bool = False) -> None:
     """Route Playwright de chaque requête de la page : aucune adresse non publique (127.0.0.1, 10.x, 169.254.x…).
@@ -834,6 +842,34 @@ class Navigateur:
             return True       # pas de robots.txt lisible : pas d'interdiction
         return rp.can_fetch(AGENT, url)
 
+    @staticmethod
+    def _attendre(page) -> None:
+        """Attend l'en-tête, ATTENTE_RESEAU_MS au plus. Avec ATTENTE_LOGO : on s'arrête dès que les zones de logo sont
+        trouvées, leurs images chargées, et identiques d'un relevé au suivant (250 ms plus tard), ou dès que le
+        réseau se calme. Sinon, attente du réseau seule : les pages de presse ne se calment presque jamais
+        (publicités, mesures d'audience) et prenaient les 6 s entières."""
+        import time
+        if not ATTENTE_LOGO:
+            try:
+                page.wait_for_load_state("networkidle", timeout=ATTENTE_RESEAU_MS)
+            except Exception:
+                pass                                # pages qui ne se calment jamais : on prend l'état atteint
+            return
+        fin, precedent = time.monotonic() + ATTENTE_RESEAU_MS / 1000, None
+        while time.monotonic() < fin:
+            try:
+                page.wait_for_load_state("networkidle", timeout=250)
+                return                              # réseau calme
+            except Exception:
+                pass
+            try:
+                etat = page.evaluate(_JS_LOGOS_PRETS, REGLAGES_ZONES)
+            except Exception:
+                etat = None                         # page en cours de navigation (redirection en JavaScript)
+            if etat and etat["logos"] and etat["charges"] and etat["logos"] == precedent:
+                return                              # zones de logo stables et images chargées
+            precedent = etat["logos"] if etat else None
+
     def capturer_url(self, url: str) -> Capture:
         from PIL import Image
         from urllib.parse import urlsplit
@@ -856,10 +892,7 @@ class Navigateur:
             reponse = page.goto(url, wait_until="load", timeout=TIMEOUT_MS)
             if reponse is not None and reponse.status >= 400:
                 raise CaptureImpossible(f"{url} : HTTP {reponse.status}")
-            try:                                    # logos et fenêtres de cookies chargés en différé
-                page.wait_for_load_state("networkidle", timeout=ATTENTE_RESEAU_MS)
-            except Exception:
-                pass                                # pages qui ne se calment jamais (publicités, flux) : on prend
+            self._attendre(page)                    # logos et fenêtres de cookies chargés en différé
             page.wait_for_timeout(500)              # l'état atteint, plus un court délai d'affichage
             masques = page.evaluate(_JS_MASQUER)
             if masques:
