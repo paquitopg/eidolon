@@ -120,6 +120,7 @@ MODELE_OPENROUTER = CFG["ocr"].get("modele_openrouter", "mistralai/mistral-small
 MODELE_JUGE = CFG.get("juge", {}).get("modele", "claude-haiku-5-5")
 MAX_TOKENS_JUGE = CFG.get("juge", {}).get("max_tokens", 1000)
 VERIFICATIONS_MAX = CFG.get("juge", {}).get("verifications_max", 3)   # paires vérifiées par page, en tête d'abord
+JUGE_STRICT = CFG.get("juge", {}).get("strict", False)   # confirmation exigée (voir comparer)
 AGENT_API = "eidolon-b05"        # en-tête User-Agent des appels d'API (la passerelle refuse « Python-urllib »)
 PHASH_MAX, PHASH_MAX_FAVICON = CFG["phash"]["logo_max"], CFG["phash"]["favicon_max"]
 UNIFORME_MAX = CFG.get("images", {}).get("uniforme_ecart_type_max", 4.0)
@@ -561,7 +562,9 @@ class JugeLogo:
                 "accompagné d'un mot comme une rubrique) ;\n"
                 "- imitation : ce n'est pas exactement ce logo, mais il en reprend le nom de marque (même modifié : "
                 "lettre changée ou ajoutée, autre police, autre couleur) pour y faire penser ;\n"
-                "- aucun_rapport : un autre nom ou une autre marque, même dans un style proche ;\n"
+                "- aucun_rapport : un autre nom ou une autre marque. Une même couleur, une même police, une même "
+                "mise en page ou un même pictogramme ne suffisent PAS : sans le nom de la marque (ou une imitation de "
+                "ce nom) lisible dans l'image 1, réponds aucun_rapport ;\n"
                 "- incertain : impossible à dire.\n"
                 "Réponds seulement en JSON : "
                 '{{"lien": "identique" | "imitation" | "aucun_rapport" | "incertain", "raison": "une phrase courte"}}')
@@ -1041,24 +1044,29 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     avis: dict[tuple[int, str], dict] = {}       # avis du juge par (zone, logo de référence) : un appel au plus
     juge = ctx.juge if ctx.dossier is not None else None
 
-    def juger(i: int, r: LogoRef) -> dict:
+    def juger(i: int, r: LogoRef, negatif: bool = False) -> dict:
         if (i, r.fichier) not in avis:
             try:
                 ref = vers_rgb((ctx.dossier / r.fichier).read_bytes())
-                avis[(i, r.fichier)] = juge.juger(png(zones[i]), png(ref), r.nom)
-            except Exception as exc:             # délai, refus, réponse illisible : paire gardée (jamais tout le lot)
+                zone = 255 - vers_rgb(zones[i]) if negatif else zones[i]   # l'image que le modèle a rapprochée
+                avis[(i, r.fichier)] = juge.juger(png(zone), png(ref), r.nom)
+            except Exception as exc:             # délai, refus, réponse illisible : jamais tout le lot
                 avis[(i, r.fichier)] = {"lien": None, "raison": "", "erreur": type(exc).__name__}
         return avis[(i, r.fichier)]
 
-    def contredit(i: int, r: LogoRef, s: float) -> bool:
-        if (ctx.ocr is None and juge is None) or s < SEUIL_SIAMOIS:   # vérification seulement en cas de doute
-            return False
-        if s >= SANS_OCR_AU_DESSUS:                             # similarité très élevée : prise telle quelle
+    def contredit(i: int, r: LogoRef, s: float, negatif: bool = False) -> bool:
+        if (ctx.ocr is None and juge is None) or s < SEUIL_SIAMOIS:
             return False
         if any(hamming(hz[i], h) <= PHASH_MAX for h in hashes_ref.get(r.domaine, [])):
             return False                                        # copie exacte du fichier
-        if juge is not None:                                    # la zone et le logo de référence, côte à côte
-            return juger(i, r)["lien"] == "aucun_rapport"
+        if juge is not None and JUGE_STRICT:
+            # strict (b05-0.13.0) : toute paire au-dessus du seuil, même ≥ SANS_OCR_AU_DESSUS, doit être CONFIRMÉE
+            # (« identique » ou « imitation ») ; « incertain », pas de réponse ou erreur l'écartent aussi.
+            return juger(i, r, negatif)["lien"] not in ("identique", "imitation")
+        if s >= SANS_OCR_AU_DESSUS:                             # similarité très élevée : prise telle quelle
+            return False
+        if juge is not None:                                    # non strict : seul « aucun_rapport » écarte
+            return juger(i, r, negatif)["lien"] == "aucun_rapport"
         return nom_correspond(noms.get(r.domaine, r.domaine), r.domaine, lire(i)) is False
 
     # images encodées : chaque zone, plus son négatif si son fond est sombre (références sur fond clair)
@@ -1085,8 +1093,13 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     #     trouvé proche. Si elle est sans rapport, la marque est écartée et on passe à la suivante (VERIFICATIONS_MAX
     #     au plus). Les marques plus bas ne sont pas vérifiées : elles ne font pas la valeur (details["autres_cibles"]).
     classees = sorted(meilleures.items(), key=lambda kv: -kv[1][0]["similarite"])
+    strict = juge is not None and JUGE_STRICT
     for n, (domaine, (x, r)) in enumerate(classees):
-        if n >= VERIFICATIONS_MAX or not contredit(x["zone"], r, x["similarite"]):
+        if strict and x["similarite"] >= SEUIL_SIAMOIS and n >= VERIFICATIONS_MAX:
+            # plafond d'appels atteint : en mode strict, une marque non confirmée ne compte pas
+            ecartes[domaine] = {**x, "lu_par_ocr": "", "avis_juge": "non vérifié (plafond de vérifications atteint)"}
+            continue
+        if n >= VERIFICATIONS_MAX or not contredit(x["zone"], r, x["similarite"], x.get("negatif", False)):
             break
         ecartes[domaine] = {**x, "lu_par_ocr": lus.get(x["zone"], "")[:200],
                             "avis_juge": avis.get((x["zone"], r.fichier), {}).get("raison", "")}

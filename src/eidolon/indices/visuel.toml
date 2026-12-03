@@ -2,7 +2,7 @@
 # Lecture : src/eidolon/indices/visuel.py (charger_config). Doc : docs/indice-visuel.md.
 # Changer une valeur = changer la version : elle part dans Evidence.version_indice et Evidence.id_evidence.
 
-version = "b05-0.12.0"
+version = "b05-0.13.0"
 
 [siamois]
 # Similarité cosinus entre une zone de logo et un logo de référence (modèle siamois de Phishpedia).
@@ -37,6 +37,10 @@ modele_openrouter = "mistralai/mistral-small-2603"
 # Passerelle LLM de la sandbox (LLM_SANDBOX_URL, LLM_SANDBOX_KEY dans .env) ; prioritaire sur l'OCR.
 modele = "claude-haiku-5-5"   # 0,10 $ le million de jetons en entrée, 0,00015 $ et 1 à 2 s par appel (déc. 2026)
 max_tokens = 1000             # le modèle peut réfléchir avant de répondre : 400 ne suffit pas toujours
+strict = true                 # b05-0.13.0 : une paire au-dessus du seuil ne compte que CONFIRMÉE (identique ou imitation),
+                              # même ≥ 0,95 ; incertain, pas de réponse ou erreur l'écartent. Essai du 3/12 : 9 paires de
+                              # style proche (BASTA ↔ L'ALSACE 0,79, PressFut ↔ L'ESSOR 0,81) rejetées, Le Monde 0,97 et
+                              # Le Figaro 0,91 confirmés « identique ».
 verifications_max = 3         # seule la paire en tête de la page est vérifiée ; si sans rapport, la suivante (3 au plus)
 
 [phash]

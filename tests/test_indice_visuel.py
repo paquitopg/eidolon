@@ -778,7 +778,8 @@ def evaluer_avec_juge(banque, dossier, juge, s, ocr=None):
 
 @pytest.mark.parametrize("lien, statut", [("aucun_rapport", "absent"), ("identique", "calculé"),
                                            ("imitation", "calculé"), (None, "calculé")])
-def test_juge_ecarte_seulement_sans_rapport(banque, dossier_banque, lien, statut):
+def test_juge_ecarte_seulement_sans_rapport(banque, dossier_banque, lien, statut, monkeypatch):
+    monkeypatch.setattr(visuel, "JUGE_STRICT", False)          # mode non strict (b05 ≤ 0.12.0)
     juge = FauxJuge(lien)
     e = evaluer_avec_juge(banque, dossier_banque, juge, 0.91)
     assert e.statut == statut and juge.appels == ["Gazette Fictive"]
@@ -792,7 +793,8 @@ def test_juge_ecarte_seulement_sans_rapport(banque, dossier_banque, lien, statut
 
 
 @pytest.mark.parametrize("s", [0.80, 0.96])
-def test_juge_pas_appele_hors_du_doute(banque, dossier_banque, s):
+def test_juge_pas_appele_hors_du_doute(banque, dossier_banque, s, monkeypatch):
+    monkeypatch.setattr(visuel, "JUGE_STRICT", False)          # mode non strict : pas d'appel au-dessus de 0,95
     juge = FauxJuge("aucun_rapport")
     evaluer_avec_juge(banque, dossier_banque, juge, s)
     assert juge.appels == []
@@ -804,7 +806,8 @@ def test_juge_prioritaire_sur_l_ocr(banque, dossier_banque):
     assert e.statut == "calculé" and ocr.appels == 0
 
 
-def test_une_panne_du_juge_garde_la_paire(banque, dossier_banque):
+def test_une_panne_du_juge_garde_la_paire(banque, dossier_banque, monkeypatch):
+    monkeypatch.setattr(visuel, "JUGE_STRICT", False)          # mode non strict
     e = evaluer_avec_juge(banque, dossier_banque, FauxJuge(None, erreur=TimeoutError("lent")), 0.91)
     assert e.statut == "calculé"
     assert e.details["avis_juge"][0]["erreur"] == "TimeoutError"
@@ -900,6 +903,7 @@ def test_paire_en_tete_sans_rapport_on_passe_a_la_suivante(banque_doute, dossier
 
 
 def test_verifications_plafonnees(banque_doute, dossier_banque, monkeypatch):
+    monkeypatch.setattr(visuel, "JUGE_STRICT", False)          # mode non strict
     monkeypatch.setattr(visuel, "SEUIL_SIAMOIS", 0.5)
     monkeypatch.setattr(visuel, "VERIFICATIONS_MAX", 1)
     juge = JugeParMarque({"Gazette Fictive": "aucun_rapport", "Courrier Imaginaire": "aucun_rapport"})
@@ -966,3 +970,57 @@ def test_captures_paralleles_dans_l_ordre_et_plus_vite(monkeypatch):
             urls.append(str(exc))
     assert urls == [f"https://site{i}.fr/" for i in range(8)] + ["mort.fr : HTTP 404"]
     assert time.monotonic() - debut < 9 * 0.2 / 2     # 3 navigateurs sur 4 : bien moins que 1,8 s en série
+
+
+
+# ------------------------------------------------------------ juge strict (b05-0.13.0, défaut)
+
+@pytest.mark.parametrize("lien, statut", [("aucun_rapport", "absent"), ("identique", "calculé"),
+                                           ("imitation", "calculé"), (None, "absent")])
+def test_juge_strict_exige_une_confirmation(banque, dossier_banque, lien, statut, monkeypatch):
+    """Strict : une paire au-dessus du seuil ne compte que si le juge la confirme (identique ou imitation) ;
+    « incertain » ou pas de réponse l'écartent (essai du 3/12 : BASTA ↔ L'ALSACE, PressFut ↔ L'ESSOR, même style)."""
+    monkeypatch.setattr(visuel, "JUGE_STRICT", True)
+    e = evaluer_avec_juge(banque, dossier_banque, FauxJuge(lien), 0.91)
+    assert e.statut == statut
+    if statut == "absent":
+        assert "gazette-fictive.fr" in e.details["ecartes_par_le_nom"]
+
+
+@pytest.mark.parametrize("s, appele", [(0.80, False), (0.91, True), (0.96, True)])
+def test_juge_strict_verifie_aussi_au_dessus_de_0_95(banque, dossier_banque, s, appele, monkeypatch):
+    monkeypatch.setattr(visuel, "JUGE_STRICT", True)
+    juge = FauxJuge("aucun_rapport")
+    e = evaluer_avec_juge(banque, dossier_banque, juge, s)
+    assert (juge.appels == ["Gazette Fictive"]) is appele
+    assert e.statut == "absent"                                  # 0,80 sous le seuil ; 0,91 et 0,96 rejetées
+
+
+def test_juge_strict_une_panne_ecarte_la_paire(banque, dossier_banque, monkeypatch):
+    monkeypatch.setattr(visuel, "JUGE_STRICT", True)
+    e = evaluer_avec_juge(banque, dossier_banque, FauxJuge(None, erreur=TimeoutError("lent")), 0.91)
+    assert e.statut == "absent" and e.details["avis_juge"][0]["erreur"] == "TimeoutError"
+
+
+def test_juge_strict_au_dela_du_plafond_rien_ne_compte(banque_doute, dossier_banque, monkeypatch):
+    monkeypatch.setattr(visuel, "JUGE_STRICT", True)
+    monkeypatch.setattr(visuel, "SEUIL_SIAMOIS", 0.5)
+    monkeypatch.setattr(visuel, "VERIFICATIONS_MAX", 1)
+    juge = JugeParMarque({"Gazette Fictive": "aucun_rapport", "Courrier Imaginaire": "aucun_rapport"})
+    e = evaluer_deux(banque_doute, dossier_banque, juge)
+    assert juge.appels == ["Gazette Fictive"] and e.statut == "absent"
+    assert "plafond" in e.details["ecartes_par_le_nom"]["courrier-imaginaire.fr"]["avis_juge"]
+
+
+def test_juge_strict_copie_exacte_sans_appel(banque, dossier_banque, monkeypatch):
+    """Une copie exacte du fichier (pHash) reste acceptée sans juge."""
+    monkeypatch.setattr(visuel, "JUGE_STRICT", True)
+    juge = FauxJuge("aucun_rapport")
+    capture = visuel.Capture(url="https://x.xyz/", en_tete=en_tete(None), logos=[np.asarray(GAZETTE)])
+    ctx = visuel.Contexte(banque=banque, encodeur=FAUX, juge=juge, dossier=dossier_banque, capturer=lambda h: capture)
+    (e,) = visuel.evaluer_lot([cand("x.xyz")], {"calcule_le": MAINTENANT, "visuel": ctx})
+    assert e.statut == "calculé" and juge.appels == []
+
+
+def test_consigne_le_style_seul_ne_suffit_pas():
+    assert "ne suffisent PAS" in visuel.JugeLogo.CONSIGNE
