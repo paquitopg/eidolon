@@ -22,6 +22,7 @@ import os
 import shutil
 import socket
 import subprocess
+import zlib
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -81,16 +82,25 @@ def avec_mot_de_passe(app, identifiant: str, mot_de_passe: str):
 
 # ------------------------------------------------------------------ préparer (la veille)
 def extraire_certstream(source: Path, cible: Path, minutes: int) -> int:
-    """Garde les lignes reçues pendant les `minutes` premières minutes de l'heure. Renvoie leur nombre."""
+    """Garde les lignes reçues pendant les `minutes` premières minutes de l'heure. Renvoie leur nombre.
+    Tolère une archive tronquée ou une ligne corrompue, comme la chaîne : l'enregistreur peut laisser un
+    .gz tronqué ou une dernière ligne JSON partielle, et la préparation de la démo du jury ne doit jamais
+    planter là-dessus (sinon la veille, plus de démo)."""
     limite, n = None, 0
     cible.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(source, "rb") as f, gzip.GzipFile(cible, "wb", mtime=0) as extrait:
-        for ligne in f:
-            recu = json.loads(ligne)["recu"]
-            limite = limite or (recu // 3600 * 3600 + minutes * 60)
-            if recu < limite:
-                extrait.write(ligne)
-                n += 1
+        try:
+            for ligne in f:
+                try:
+                    recu = json.loads(ligne)["recu"]
+                except (ValueError, KeyError, TypeError):
+                    continue  # ligne vide ou JSON partiel (enregistreur arrêté en plein vol) : ignorée
+                limite = limite or (recu // 3600 * 3600 + minutes * 60)
+                if recu < limite:
+                    extrait.write(ligne)
+                    n += 1
+        except (EOFError, gzip.BadGzipFile, zlib.error):
+            pass  # archive tronquée : on garde ce qui a pu être lu avant la coupure
     return n
 
 

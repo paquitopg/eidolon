@@ -122,6 +122,17 @@ def test_extrait_certstream(tmp_path):
     assert gardees == "".join(lignes[:3])
 
 
+def test_extrait_certstream_tolere_une_ligne_corrompue(tmp_path):
+    """Enregistreur arrêté en plein vol : dernière ligne JSON partielle et ligne vide. La préparation
+    de la démo garde les bonnes lignes au lieu de planter la veille du jury."""
+    debut = 1796212800  # 2026-12-02T12:00:00Z
+    bonnes = [json.dumps({"recu": debut + s, "domaines": [f"d{s}.fr"]}) + "\n" for s in (5, 70)]
+    corps = "".join(bonnes) + "\n" + '{"recu": 17962'  # ligne vide + JSON partiel
+    source = tmp_path / "12.jsonl.gz"
+    source.write_bytes(gzip.compress(corps.encode()))
+    assert demo.extraire_certstream(source, tmp_path / "x" / "12.jsonl.gz", minutes=2) == 2
+
+
 def test_corpus_rss_copie_une_seule_fois(tmp_path):
     (tmp_path / "rss").mkdir()
     (tmp_path / "rss" / "2026-12-02.jsonl.gz").write_bytes(b"premier")
