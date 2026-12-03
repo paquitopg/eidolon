@@ -161,7 +161,7 @@ Banque : paquet public A09 `logo-ref-0.2.0_20261203T101500Z` (190 logos raster, 
 
 1. **Banque de logos des médias** (A09, Rose) : branchée. Restent le paquet restreint (après validation F02), le rendu des SVG en bac à sable et les variantes anciennes des logos refaits.
 2. **Calibrage** sur des paires construites avec la banque, selon le protocole de Phishpedia : taux de bonne marque identifiée, précision, rappel. Positifs : logo contre ses variantes et ses copies retouchées. Négatifs : logos d'autres médias, surtout ceux de même style. Les domaines RRN ne servent qu'à la mesure, dans `evaluation/`.
-3. **OCR Mistral** : branché sur Vertex AI (voir « OCR Mistral » ci-dessous), reste un essai réel sur des logos de presse (titres stylisés, gothique du Monde). **À valider avec F02 avant tout usage réel** : l'image des zones de logo part chez un tiers (Google, sous-traitant, à inscrire au registre).
+3. **OCR** : branché sur OpenRouter (voir « OCR Mistral » ci-dessous ; Vertex bloqué par une règle de l’organisation GCP), reste un essai réel sur des logos de presse (titres stylisés, gothique du Monde). **À valider avec F02 avant tout usage réel** : l'image des zones de logo part chez un tiers (Google, sous-traitant, à inscrire au registre).
 4. **Branchement T02** : `contexte["visuel"] = visuel.construire_contexte()` et, si possible, `contexte["cibles"]` construit à partir des `cible` des Evidence de B01.
 5. **Score B06** : `visuel` « absent » compte pour 0 et ferait baisser le score des sites sans logo imité. Décider s'il passe en indice d'appoint (comme `infra`) tant que la banque est incomplète.
 
@@ -181,7 +181,9 @@ evidences = visuel.evaluer_lot(candidats, {"visuel": ctx, "calcule_le": "2026-12
 
 ### OCR Mistral
 
-Sans configuration, pas d'OCR : les paires entre 0,87 et 0,95 sont gardées sans vérification du nom.
+Sans configuration, pas d'OCR : les paires entre 0,87 et 0,95 sont gardées sans vérification du nom. Ordre de choix : OpenRouter, puis Vertex AI, puis l'API de Mistral.
+
+**Par OpenRouter (choix actuel).** `OPENROUTER_API_KEY=sk-or-…` dans `.env` (ignoré par Git). Ce n'est pas Mistral OCR (OpenRouter ne le sert que pour les PDF) : un modèle de vision recopie le texte du logo, `ocr.modele_openrouter` dans `visuel.toml` (`mistralai/mistral-small-2603`, environ 0,0002 $ par logo). Limite : un modèle de langue peut reconnaître la marque au lieu de lire les lettres (« LE FIGAR0 » rendu « LE FIGARO ») ; la consigne demande une copie lettre à lettre, à vérifier sur des logos imités. Les fournisseurs qui conservent les données sont exclus (`data_collection: deny`). Pour limiter les coûts : un plafond de crédit sur la clé, dans les réglages d'OpenRouter.
 
 **Par Vertex AI (Google Cloud), sans clé API.** Le jeton vient du compte connecté à `gcloud`.
 

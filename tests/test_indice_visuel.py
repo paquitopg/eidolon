@@ -705,8 +705,32 @@ def test_requete_vertex_bien_formee():
     assert len(appels) == 1                                   # jeton gardé, pas redemandé à chaque image
 
 
+def test_requete_openrouter_bien_formee():
+    req = visuel.OcrOpenRouter("cle-factice").requete(b"\x89PNGfaux")
+    corps = json.loads(req.data)
+    assert req.full_url == "https://openrouter.ai/api/v1/chat/completions"
+    assert req.get_header("Authorization") == "Bearer cle-factice"
+    assert corps["model"] == visuel.MODELE_OPENROUTER and corps["temperature"] == 0
+    assert corps["provider"] == {"data_collection": "deny"}
+    image = corps["messages"][0]["content"][1]
+    assert image["type"] == "image_url" and image["image_url"]["url"].startswith("data:image/png;base64,")
+
+
+def test_reponse_openrouter_lue(monkeypatch):
+    class Reponse(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+    corps = {"choices": [{"message": {"role": "assistant", "content": " GAZETTE FICTIVE \n"}}]}
+    monkeypatch.setattr(visuel.urllib.request, "urlopen",
+                        lambda req, timeout, context=None: Reponse(json.dumps(corps).encode()))
+    assert visuel.OcrOpenRouter("k").lire(b"png") == "GAZETTE FICTIVE"
+
+
 def test_ocr_depuis_env(tmp_path, monkeypatch):
-    for v in ("MISTRAL_API_KEY", "VERTEX_PROJET", "VERTEX_REGION", "VERTEX_COMPTE"):
+    for v in ("MISTRAL_API_KEY", "VERTEX_PROJET", "VERTEX_REGION", "VERTEX_COMPTE", "OPENROUTER_API_KEY"):
         monkeypatch.delenv(v, raising=False)
     env = tmp_path / ".env"
     assert visuel.ocr_depuis_env(env) is None
@@ -715,3 +739,5 @@ def test_ocr_depuis_env(tmp_path, monkeypatch):
     env.write_text("MISTRAL_API_KEY=abc\nVERTEX_PROJET=projet-fictif\nVERTEX_REGION=us-central1\n", encoding="utf-8")
     ocr = visuel.ocr_depuis_env(env)
     assert isinstance(ocr, visuel.OcrMistralVertex) and "us-central1" in ocr.url
+    env.write_text("VERTEX_PROJET=projet-fictif\nOPENROUTER_API_KEY=sk-or-factice\n", encoding="utf-8")
+    assert isinstance(visuel.ocr_depuis_env(env), visuel.OcrOpenRouter)

@@ -115,6 +115,7 @@ FORCE_FORTE, FORCE_MOYENNE = CFG["siamois"]["force_forte"], CFG["siamois"]["forc
 NEGATIF_FOND_SOMBRE, FOND_SOMBRE_MAX = CFG["siamois"]["negatif_fond_sombre"], CFG["siamois"]["fond_sombre_max"]
 SANS_OCR_AU_DESSUS = CFG["ocr"]["sans_ocr_au_dessus"]
 RESSEMBLANCE_NOM = CFG["ocr"]["ressemblance_nom"]
+MODELE_OPENROUTER = CFG["ocr"].get("modele_openrouter", "mistralai/mistral-small-2603")
 PHASH_MAX, PHASH_MAX_FAVICON = CFG["phash"]["logo_max"], CFG["phash"]["favicon_max"]
 TIMEOUT_MS, ATTENTE_RESEAU_MS = CFG["capture"]["timeout_ms"], CFG["capture"]["attente_reseau_ms"]
 REGLAGES_ZONES = {k: CFG["capture"][k] for k in ("zones_max", "largeur_max", "cote_min_px")}   # pour le JS
@@ -488,6 +489,38 @@ class OcrMistralVertex(OcrMistral):
         return {**super().entetes(), "Authorization": f"Bearer {self._valeur}"}
 
 
+class OcrOpenRouter(OcrMistral):
+    """Lecture du texte d'un logo par un modèle de vision servi par OpenRouter (API compatible OpenAI).
+
+    Ce n'est pas Mistral OCR : OpenRouter ne le sert que pour les PDF. Un modèle de langue peut reconnaître la
+    marque au lieu de lire les lettres (« LE FIGAR0 » rendu « LE FIGARO ») : la consigne demande une copie
+    lettre à lettre, à vérifier sur des logos imités. Les fournisseurs qui gardent les données sont exclus.
+    """
+
+    URL = "https://openrouter.ai/api/v1/chat/completions"
+    CONSIGNE = ("Recopie exactement le texte écrit dans cette image, lettre par lettre, sans corriger "
+                "l'orthographe et sans nommer la marque si elle n'est pas écrite. Réponds seulement par ce texte, "
+                "ou par rien s'il n'y a pas de texte.")
+
+    def __init__(self, cle: str, modele: str | None = None, timeout: float = 30):
+        super().__init__(cle, modele=modele or MODELE_OPENROUTER, timeout=timeout)
+
+    def requete(self, png: bytes) -> urllib.request.Request:
+        image = "data:image/png;base64," + base64.b64encode(png).decode()
+        corps = {"model": self.modele, "temperature": 0, "max_tokens": 60,
+                 "provider": {"data_collection": "deny"},
+                 "messages": [{"role": "user", "content": [
+                     {"type": "text", "text": self.CONSIGNE},
+                     {"type": "image_url", "image_url": {"url": image}}]}]}
+        return urllib.request.Request(self.url, data=json.dumps(corps).encode(), method="POST",
+                                      headers=self.entetes())
+
+    def lire(self, png: bytes) -> str:
+        with urllib.request.urlopen(self.requete(png), timeout=self.timeout, context=_contexte_ssl()) as r:
+            reponse = json.load(r)
+        return (reponse["choices"][0]["message"].get("content") or "").strip()
+
+
 def variable_env(nom: str, fichier_env: Path = config.RACINE / ".env") -> str | None:
     """Variable d'environnement, sinon ligne NOM=… du .env (jamais versionné)."""
     if os.environ.get(nom):
@@ -506,8 +539,12 @@ def cle_mistral(fichier_env: Path = config.RACINE / ".env") -> str | None:
 
 
 def ocr_depuis_env(fichier_env: Path = config.RACINE / ".env") -> OcrMistral | None:
-    """OCR Mistral selon le .env : Vertex AI si VERTEX_PROJET est donné (avec VERTEX_REGION et VERTEX_COMPTE
-    facultatifs), sinon l'API de Mistral si MISTRAL_API_KEY l'est, sinon pas d'OCR."""
+    """Lecture du logo selon le .env : OpenRouter si OPENROUTER_API_KEY est donnée, sinon Vertex AI si
+    VERTEX_PROJET l'est (VERTEX_REGION et VERTEX_COMPTE facultatifs), sinon l'API de Mistral si MISTRAL_API_KEY
+    l'est, sinon pas d'OCR."""
+    cle_or = variable_env("OPENROUTER_API_KEY", fichier_env)
+    if cle_or:
+        return OcrOpenRouter(cle_or)
     projet = variable_env("VERTEX_PROJET", fichier_env)
     if projet:
         return OcrMistralVertex(projet, region=variable_env("VERTEX_REGION", fichier_env) or "europe-west4",
