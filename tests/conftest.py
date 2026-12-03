@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -6,6 +7,23 @@ import pytest
 LAB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB / "scripts"))
 sys.path.insert(0, str(LAB / "src"))  # eidolon sans `pip install -e .`
+
+# Isolation : un module importé à la collecte peut modifier l'environnement (ex. evaluation/c04_volume.py active
+# EIDOLON_RESSOURCES_STRICTES à l'import). Chaque test repart de l'environnement du lancement de pytest.
+VARIABLES_ISOLEES = ("EIDOLON_RESSOURCES_STRICTES",)
+_ENV_LANCEMENT = {v: os.environ.get(v) for v in VARIABLES_ISOLEES}  # conftest est importé avant les tests
+
+
+@pytest.fixture(autouse=True)
+def _environnement_du_lancement():
+    # MonkeyPatch propre à cette fixture : un monkeypatch.undo() dans un test ne l'annule pas.
+    with pytest.MonkeyPatch.context() as mp:
+        for v, valeur in _ENV_LANCEMENT.items():
+            if valeur is None:
+                mp.delenv(v, raising=False)
+            else:
+                mp.setenv(v, valeur)
+        yield
 
 
 def _latest(parent: Path, what: str) -> Path:
