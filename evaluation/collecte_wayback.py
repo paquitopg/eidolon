@@ -26,6 +26,7 @@ from __future__ import annotations
 import csv
 import glob
 import gzip
+import http.client
 import json
 import random
 import re
@@ -95,8 +96,8 @@ def obtenir(url: str, binaire: bool = False, avec_url: bool = False):
                 time.sleep(attente)
                 continue
             raison = f"HTTP {e.code}"
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
-            raison = type(e).__name__
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, http.client.HTTPException, ValueError) as e:
+            raison = type(e).__name__  # HTTPException : réponse mal formée (ex. plus de 100 en-têtes)
         essais_page += 1
         if essais_page >= 2:
             journal(f"  abandon ({raison}) : {url[:80]}")
@@ -268,12 +269,16 @@ def collecter(partie: int = 0, parties: int = 1) -> None:
     for k, c in enumerate(tout, 1):
         if c["domaine"] in fait:
             continue
-        if c["groupe"] == "vrai_cppap":
-            retenues, n = pages_proches(c)
-            ts = [(t, 0) for t in retenues]
-        else:
-            ts = captures(c["domaine"])
-            retenues = choisir(c, ts)
+        try:
+            if c["groupe"] == "vrai_cppap":
+                retenues, n = pages_proches(c)
+                ts = [(t, 0) for t in retenues]
+            else:
+                ts = captures(c["domaine"])
+                retenues = choisir(c, ts)
+        except Exception as exc:  # noqa: BLE001 — un domaine fautif ne doit jamais arrêter la collecte
+            journal(f"  domaine sauté ({type(exc).__name__}) : {c['domaine']}")
+            continue
         for t in retenues:
             fichier = SORTIE / "pages" / c["domaine"] / f"{t}.html.gz"
             if not fichier.exists():
