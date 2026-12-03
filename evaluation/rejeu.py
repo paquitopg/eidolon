@@ -14,6 +14,9 @@ Les Candidate de la botte de foin et des faux sites sont construits de la même 
 Limites, dites dans le bilan :
 - CopyCop : la date de création vient du fichier mensuel Afnic, qui ne garde que la DERNIÈRE création. Un domaine
   supprimé puis réenregistré a une date postérieure à ses articles : il est compté à part (« réenregistré »).
+- RRN : 2022 a servi à régler B03 → seul RRN 2023-2025 est un test ; 2022 est affiché à part, à ne pas annoncer.
+- CopyCop : les affixes de B01 ont été écrits après avoir vu un extrait de CopyCop (indices/nom.py) ; pour B02,
+  à confirmer avec sa responsable. Annoncer le chiffre CopyCop avec cette réserve.
 - RRN : pas de flux de certificats historique ; chaque jour ne contient que les domaines RRN vus ce jour-là
   (fenêtre de B03 limitée à eux, comme dans evaluation/b03_reglage.py). Pas de volume d'alertes (C04) possible.
 - Contenu (B04) : désactivé (visiterait aujourd'hui des sites d'hier) → « non calculé : entrée manquante ».
@@ -133,23 +136,27 @@ def rrn() -> None:
     import csv
     from b03_reglage import candidats_rrn  # construction de Paco (premier certificat après création)
     categories = {l["domain"]: l["category"] for l in csv.DictReader(open(RACINE / "evaluation" / "rrn_categories.csv", encoding="utf-8"))}
-    par_jour = defaultdict(list)
-    for part in candidats_rrn().values():
-        for vu, c in part:
+    # RRN 2022 a servi à régler B03 (evaluation/b03_reglage.py) : c'est un jeu de RÉGLAGE, pas de test.
+    # Seul RRN 2023-2025 mesure le rappel ; 2022 est affiché à part, pour information, jamais comme résultat.
+    parts = candidats_rrn()
+    for part, titre in (("2023-2025", "TEST (seul chiffre à annoncer)"),
+                        ("2022", "RÉGLAGE de B03 : pour information, à ne pas annoncer")):
+        par_jour = defaultdict(list)
+        for vu, c in parts.get(part, []):
             par_jour[vu].append(replace(c, provenance=NEUTRE))  # l'étiquette RRN ne voyage pas avec le candidat
-    n = sum(len(v) for v in par_jour.values())
-    print(f"{n} domaines RRN datés, {len(par_jour)} journées ; analyse…")
-    r = analyser_par_jour(par_jour, contexte_rejeu())
-    ecrits = pipeline.ecrire(r, SORTIE / "rrn")
-    s = signaux(r)
-    print("\nRRN, par catégorie (C01) — signalés / alerte :")
-    par_cat = defaultdict(list)
-    for c in r.candidats:
-        par_cat[categories.get(c.domaine_enregistrable, "hors C01")].append(c.id_candidat)
-    for cat, ids in sorted(par_cat.items(), key=lambda kv: -len(kv[1])):
-        print(f"  {cat:<38} {_pct(sum(1 for i in ids if s[i]['indices']), len(ids)):>14}"
-              f"  alerte {_pct(sum(1 for i in ids if s[i]['alerte']), len(ids))}")
-    print(f"  sorties : {ecrits[0].parent.parent}/")
+        n = sum(len(v) for v in par_jour.values())
+        print(f"\n=== RRN {part} — {titre} : {n} domaines datés, {len(par_jour)} journées")
+        r = analyser_par_jour(par_jour, contexte_rejeu())
+        ecrits = pipeline.ecrire(r, SORTIE / "rrn" / part)
+        s = signaux(r)
+        par_cat = defaultdict(list)
+        for c in r.candidats:
+            par_cat[categories.get(c.domaine_enregistrable, "hors C01")].append(c.id_candidat)
+        for cat, ids in sorted(par_cat.items(), key=lambda kv: -len(kv[1])):
+            par_indice = Counter(x for i in ids for x in s[i]["indices"])
+            print(f"  {cat:<38} signalés {_pct(sum(1 for i in ids if s[i]['indices']), len(ids)):>14}"
+                  f"  alerte {_pct(sum(1 for i in ids if s[i]['alerte']), len(ids)):>12}  {dict(par_indice)}")
+        print(f"  sorties : {ecrits[0].parent.parent}/")
 
 
 def main() -> None:
