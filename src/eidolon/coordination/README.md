@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Tâches** | Étage 2, **Bluesky uniquement** (Telegram hors périmètre) : D02 (graphe de co-partage, `graphe.py`, `pipeline.py`, `similarite.py`, `collecte_rss.py`), D04 (collecte Bluesky : `watchlist.py`, `bluesky.py`, `collecte_bluesky.py`, `propagation.py`) |
+| **Tâches** | Étage 2, **Bluesky uniquement** (Telegram hors périmètre) : D02 (graphe de co-partage, `graphe.py`, `pipeline.py`, `similarite.py`, `collecte_rss.py`), D04 (collecte Bluesky : `watchlist.py`, `bluesky.py`, `bluesky_auth.py`, `collecte_bluesky.py`, `propagation.py`, `direct.py` pour le mode en direct) |
 | **Rôle** | À partir d'un domaine signalé (S7, S8, liste analyste), retrouver les comptes Bluesky qui partagent ses URL et repérer le co-partage synchronisé. |
 | **Lit** | alertes S7 (`data/out/alerts/`), dossiers S8 (`data/out/second_axe/`), liste analyste ; flux Jetstream ou searchPosts (après F02), ou fixtures `tests/fixtures/bluesky/` |
 | **Écrit** | `data/out/propagation/` : partages pseudonymisés (7 jours), `journal.jsonl`, `graphe_bluesky.json` (lu par E06) |

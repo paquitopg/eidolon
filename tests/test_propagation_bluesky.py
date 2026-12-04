@@ -494,3 +494,73 @@ def test_client_authentifie_lecture_seule_renouvellement_pagination(tmp_path, re
 def test_identifiants_de_clic_retires(psl):
     u = normaliser_url(f"https://{D}/a.html?ysclid=ly0m8766f712234536&p=3&ttclid=x&srsltid=y", psl)["url"]
     assert u == f"https://{D}/a.html?p=3"
+
+
+# --- Mode « en direct » -------------------------------------------------------------------------------------------
+def test_ecouter_rappel_periodique_meme_sans_partage(reg):
+    temps = iter(range(0, 10_000))
+    vus = []
+    flux = [msg(DID_A, f"x{i}", post("https://autre.example.org/a"), seq=i) for i in range(30)]  # hors périmètre
+
+    def rappel(r, etat):
+        vus.append((etat, r.bilan["messages_recus"], len(r.partages())))
+    cb.ecouter(reg, provenance="fictif", reference_f02=None, duree_max_s=10_000, max_messages=30,
+               connecter=lambda u: _Flux(flux), horloge=lambda: next(temps), rappel=rappel, intervalle_s=10)
+    assert vus[-1] == ("terminee", 30, 0) and len(vus) >= 2 and all(p == 0 for _, _, p in vus)
+    assert [m for _, m, _ in vus] == sorted(m for _, m, _ in vus)        # compteurs croissants
+
+
+def test_direct_instantanes_atomiques_et_recalcul_d02_economise(psl, tmp_path):
+    pytest.importorskip("networkx")
+    from eidolon.coordination.direct import Direct
+    h = [1000.0]
+    r = Registre([D], psl, provenance="fictif", source="test", cle=CLE)
+    d = Direct(tmp_path, provenance="fictif", watchlist={"domaines": [D]}, jeu={"id": "demo-live"}, expiration_utc=None,
+               permutations=19, intervalle_graphe_s=60, horloge=lambda: h[0])
+    d(r)                                                                # aucun partage : état et graphe écrits quand même
+    e = json.loads((tmp_path / "etat.json").read_text())
+    assert e["statut"] == "active" and e["partages"] == 0 and (tmp_path / "graphe.json").is_file() and d.recalculs_d02 == 1
+    for i, c in enumerate((DID_A, DID_B)):
+        r.traiter_brut(msg(c, f"r{i}", post(f"https://{D}/x"), seq=i + 1))
+    h[0] += 5
+    d(r)                                                                # nouveaux partages, < 60 s : diffusion seule
+    g = json.loads((tmp_path / "graphe.json").read_text())
+    assert len(g["chronologie"]) == 2 and d.recalculs_d02 == 1 and g["live"]["partages"] == 2
+    h[0] += 5
+    d(r)                                                                # rien de neuf : pas de réécriture du graphe
+    assert d.ecritures_graphe == 2 and json.loads((tmp_path / "etat.json").read_text())["duree_s"] == 10
+    h[0] += 60
+    r.traiter_brut(msg(DID_A, "r9", post(f"https://{D}/y"), seq=9))
+    d(r)                                                                # nouveaux partages et ≥ 60 s : recalcul D02
+    assert d.recalculs_d02 == 2
+    r.traiter_brut(msg(DID_B, "r1", op="delete", seq=10))               # suppression d'un compte du graphe
+    d(r, "terminee")
+    e = json.loads((tmp_path / "etat.json").read_text())
+    assert e["statut"] == "terminee" and e["partages"] == 2 and d.recalculs_d02 == 3
+    assert not list(tmp_path.glob(".*.tmp")) and "did:" not in (tmp_path / "graphe.json").read_text()
+
+
+def test_api_live_statuts_et_lecture_seule(tmp_path, monkeypatch, psl):
+    pytest.importorskip("networkx")
+    from datetime import datetime as dt
+    from eidolon.coordination.direct import Direct
+    client = _client(tmp_path, monkeypatch)
+    assert client.get("/api/propagation/live?jeu=demo-live").status_code == 404     # rien n'est lancé par l'API
+    assert client.get("/api/propagation?jeu=demo-live").status_code == 404
+    r = Registre([D], psl, provenance="fictif", source="test", cle=CLE)
+    r.traiter_brut(msg(DID_A, "r1", post(f"https://{D}/x")))
+    Direct(tmp_path / "live_fictif", provenance="fictif", watchlist={"domaines": [D]}, jeu={"id": "demo-live"},
+           expiration_utc=None, permutations=9)(r)
+    jeux = client.get("/api/propagation/jeux").json()["jeux"]
+    assert {"id": "demo-live", "titre": "Jetstream — En direct · rejeu FICTIF", "nature": "fictif", "live": True} in jeux
+    e = client.get("/api/propagation/live?jeu=demo-live").json()
+    assert e["statut"] == "active" and e["provenance"] == "fictif" and e["partages"] == 1
+    assert client.get("/api/propagation?jeu=demo-live").json()["provenance"] == "fictif"
+    etat = json.loads((tmp_path / "live_fictif" / "etat.json").read_text())
+    etat["maj_utc"] = "2026-01-01T00:00:00.000Z"
+    (tmp_path / "live_fictif" / "etat.json").write_text(json.dumps(etat))
+    assert client.get("/api/propagation/live?jeu=demo-live").json()["statut"] == "interrompue"
+    etat["statut"] = "terminee"
+    (tmp_path / "live_fictif" / "etat.json").write_text(json.dumps(etat))
+    assert client.get("/api/propagation/live?jeu=demo-live").json()["statut"] == "terminee"
+    assert client.get("/api/propagation/live?jeu=JETSTREAM-LIVE").status_code == 403    # réel non autorisé

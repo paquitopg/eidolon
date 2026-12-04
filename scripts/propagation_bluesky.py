@@ -279,6 +279,27 @@ def jetstream_reel(a):
          "regle": f"réunion des jeux {', '.join(a.jeu)} ; écoute de {a.duree:g} s", "periode": {"depuis": None}}
     reg = Registre(wl["domaines"], _psl(), provenance="réel", source="jetstream", cle=cle)
     sessions = {"n": 0}
+    # Arrêt automatique avant l'échéance F02 (purge), quelle que soit la durée demandée.
+    restant = (plafond - datetime.now(timezone.utc)).total_seconds() - 120
+    if restant <= 0:
+        sys.exit("Échéance F02 atteinte : aucune écoute possible.")
+    duree = min(a.duree, restant)
+    ident_sortie = "JETSTREAM-LIVE" if a.live else "JETSTREAM"
+    rappel = None
+    if a.live:
+        from eidolon.coordination.direct import Direct
+        dossier_live = a.dossier / "reel" / ident_sortie
+        dossier_live.mkdir(parents=True, exist_ok=True)
+        for rep in (a.dossier, a.dossier / "reel", dossier_live):
+            os.chmod(rep, 0o700)
+        j = dict(j, id=ident_sortie, titre="Jetstream — En direct (écoute bornée, jeux " + " + ".join(a.jeu) + ")",
+                 nature="réel", mode="jetstream-live", reference_f02=a.f02,
+                 regle_selection=f"réunion des jeux {', '.join(a.jeu)} ; écoute de {duree:g} s au plus",
+                 source_domaines=Path(a.jeux).name)
+        rappel = Direct(dossier_live, provenance="réel", watchlist=wl, jeu=j,
+                        expiration_utc=cb.utc(cb.expiration(datetime.now(timezone.utc), plafond)),
+                        fenetres=a.fenetres, permutations=a.permutations, minimum_contenus=a.minimum,
+                        intervalle_graphe_s=a.intervalle_graphe)
 
     def connecter(url):  # vérification réelle du curseur : la 1re session est coupée après N messages
         from eidolon.coordination.collecte_bluesky import _connecter_websocket
@@ -304,11 +325,67 @@ def jetstream_reel(a):
     debut = datetime.now(timezone.utc)
     erreur = None
     try:
-        cb.ecouter(reg, provenance="réel", reference_f02=a.f02, duree_max_s=a.duree, connecter=connecter)
+        cb.ecouter(reg, provenance="réel", reference_f02=a.f02, duree_max_s=duree, connecter=connecter,
+                   rappel=rappel, intervalle_s=a.intervalle)
     except Exception as e:
         erreur = e
     reg.bilan["sessions_websocket"] = sessions["n"]
-    _ecrire_reel(a, "JETSTREAM", j, wl, reg, [], debut, datetime.now(timezone.utc), "jetstream", plafond, erreur)
+    if a.live:
+        # Instantané final (statut « terminee ») déjà écrit par le rappel ; partages et journal F02 ici.
+        dossier_live = a.dossier / "reel" / ident_sortie
+        fin = datetime.now(timezone.utc)
+        cb.purger(a.dossier, fin)
+        cb.ecrire_partages(reg.partages(), dossier_live, fin, plafond)
+        cb.journaliser(cb.ligne_journal(debut=debut, fin=fin, mode="jetstream-live", registre=reg, watchlist=wl,
+                                        reference_f02=a.f02, erreur=erreur, plafond=plafond, jeu=ident_sortie), a.dossier)
+        for f in dossier_live.iterdir():
+            os.chmod(f, 0o600)
+        print(f"{ident_sortie} · {reg.bilan['messages_recus']} messages · {len(reg.partages())} partages · "
+              f"{rappel.recalculs_d02} calculs D02 · {rappel.ecritures_graphe} instantanés")
+        return
+    _ecrire_reel(a, ident_sortie, j, wl, reg, [], debut, datetime.now(timezone.utc), "jetstream", plafond, erreur)
+
+
+def live_fictif(a):
+    """Rejeu PROGRESSIF des fixtures Jetstream FICTIVES, avec les mêmes instantanés que le direct réel.
+    Écrit dans <dossier>/live_fictif/ (jamais dans reel/). Aucun réseau."""
+    import time as _t
+    from eidolon.coordination.direct import Direct
+    a.alertes, a.s8, a.analyste = [FIXTURES / "alertes_fictives.jsonl"], [FIXTURES / "second_axe_fictif.jsonl"], \
+        [FIXTURES / "liste_analyste_fictive.txt"]
+    wl = _watchlist(a, "fictif")
+    lignes = [l for l in (a.fixture or FIXTURES / "jetstream_fictif.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    lignes.sort(key=lambda l: json.loads(l)["payload"]["time"])   # ordre chronologique, comme le flux réel
+    temps = [json.loads(l)["payload"]["time"] for l in lignes]
+    t0 = datetime.fromisoformat(temps[0].replace("Z", "+00:00"))
+    etendue = (datetime.fromisoformat(max(temps).replace("Z", "+00:00")) - t0).total_seconds() or 1
+    reg = Registre(wl["domaines"], _psl(), provenance="fictif", source="fixture:jetstream-live", cle=_cle("fictif"))
+    dossier = a.dossier / "live_fictif"
+    j = {"id": "demo-live", "titre": "Jetstream — En direct · REJEU FICTIF (scénario inventé)", "nature": "fictif",
+         "mode": "jetstream-live", "regle_selection": f"rejeu progressif de {len(lignes)} messages fictifs en {a.duree:g} s",
+         "source_domaines": "fixtures fictives (tests/fixtures/bluesky)"}
+    direct = Direct(dossier, provenance="fictif", watchlist=wl, jeu=j, expiration_utc=None, fenetres=a.fenetres,
+                    permutations=a.permutations, minimum_contenus=a.minimum, intervalle_graphe_s=a.intervalle_graphe)
+
+    class Rejeu:
+        def __enter__(s):
+            return s
+
+        def __exit__(s, *e):
+            return False
+
+        def __iter__(s):
+            depart = _t.monotonic()
+            for ligne, t in zip(lignes, temps):
+                cible = (datetime.fromisoformat(t.replace("Z", "+00:00")) - t0).total_seconds() / etendue * a.duree
+                attente = cible - (_t.monotonic() - depart)
+                if attente > 0:
+                    _t.sleep(attente)
+                yield ligne
+    cb.ecouter(reg, provenance="fictif", reference_f02=None, duree_max_s=a.duree + 30, max_messages=len(lignes),
+               connecter=lambda url: Rejeu(), rappel=direct, intervalle_s=a.intervalle)
+    print(f"demo-live (FICTIF) · {reg.bilan['messages_recus']} messages · {len(reg.partages())} partages · "
+          f"{direct.recalculs_d02} calculs D02 · {direct.ecritures_graphe} instantanés → {dossier}")
 
 
 def main():
@@ -335,6 +412,19 @@ def main():
     sp.choices["reel"].add_argument("--etendre-urls", type=int, default=0, help="nombre maximal d'URL à rechercher une à une")
     sp.choices["jetstream-reel"].add_argument("--duree", type=float, default=900)
     sp.choices["jetstream-reel"].add_argument("--couper-apres", type=int, default=0)
+    sp.choices["jetstream-reel"].add_argument("--live", action="store_true", help="instantanés en direct (jeu JETSTREAM-LIVE)")
+    for nom in ("jetstream-reel",):
+        sp.choices[nom].add_argument("--intervalle", type=float, default=5, help="secondes entre deux instantanés")
+        sp.choices[nom].add_argument("--intervalle-graphe", type=float, default=60, help="secondes min. entre deux calculs D02")
+    s = sp.add_parser("live-fictif")
+    s.add_argument("--dossier", type=Path, required=True)
+    s.add_argument("--duree", type=float, default=120, help="durée du rejeu progressif (s)")
+    s.add_argument("--intervalle", type=float, default=5)
+    s.add_argument("--intervalle-graphe", type=float, default=30)
+    s.add_argument("--fixture", type=Path)
+    s.add_argument("--fenetres", type=float, nargs="+", default=list(FENETRES))
+    s.add_argument("--permutations", type=int, default=999)
+    s.add_argument("--minimum", type=int, default=3)
     for nom in ("demo", "jetstream", "recherche", "analyser"):
         s = sp.add_parser(nom)
         s.add_argument("--sortie", type=Path, default=config.SORTIES)
@@ -358,7 +448,7 @@ def main():
     a = p.parse_args()
     a.fenetres = [int(w) if float(w).is_integer() else w for w in a.fenetres]
     {"demo": demo, "jetstream": jetstream, "recherche": recherche, "analyser": analyser, "reel": reel,
-     "jetstream-reel": jetstream_reel}[a.commande](a)
+     "jetstream-reel": jetstream_reel, "live-fictif": live_fictif}[a.commande](a)
 
 
 if __name__ == "__main__":

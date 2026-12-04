@@ -3,7 +3,7 @@
 // Diffusion observée (comptes ↔ domaines, chronologie) et coordination statistique (comptes ↔ comptes, D02)
 // sont présentées séparément. Vocabulaire : « lien statistique », « piste » ; jamais « compte malveillant ».
 import { useEffect, useMemo, useState } from 'react'
-import { lireJeuxPropagation, lirePropagation } from './api.js'
+import { lireJeuxPropagation, lireLive, lirePropagation } from './api.js'
 import { neutraliser, neutraliserTexte } from './commun.jsx'
 
 const COULEURS = ['#087f8c', '#7656a5', '#b56b18', '#39784b', '#a34d72', '#3d5a99', '#8a6d1f', '#2f6f8f']
@@ -151,6 +151,31 @@ function Explication({ e, fenetre }) {
   </div>
 }
 
+const ETATS_LIVE = {
+  active: ['Connexion active', 'var(--vert)'], reconnexion: ['Reconnexion en cours', 'var(--ambre)'],
+  interrompue: ['Connexion interrompue', 'var(--rouge)'], terminee: ['Écoute terminée', 'var(--texte-2)'],
+}
+const duree = (s) => (s == null ? '—' : s < 120 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`)
+
+function EtatLive({ e, erreur, lecture }) {
+  if (erreur) return <div role="alert" className="msg msg-erreur">État du direct indisponible : {neutraliserTexte(erreur)}</div>
+  if (!e) return <p className="discret" aria-busy="true">Connexion au direct…</p>
+  const [libelle, coul] = ETATS_LIVE[e.statut] ?? [e.statut, 'var(--texte-2)']
+  return <div className="panneau" style={{ borderTop: `3px solid ${coul}` }}><div className="panneau-corps">
+    <span className="surtitre" style={{ color: coul }} role="status" aria-live="polite">
+      ● {libelle}{e.statut === 'interrompue' ? ` (aucune actualisation depuis ${duree(e.age_s)})` : ''}
+      {lecture === 'donnees_insuffisantes' ? ' · coordination : données insuffisantes' : ''}
+    </span>
+    <table className="tableau-simple"><tbody>
+      <tr><td>Durée d’écoute</td><td>{duree(e.duree_s)} (depuis {heure(e.debut_utc)})</td></tr>
+      <tr><td>Événements reçus</td><td>{nb(e.messages_recus)} · débit moyen {nb(e.debit_moyen_msg_s)} événements/s · {nb(e.hors_perimetre)} hors périmètre, jetés immédiatement</td></tr>
+      <tr><td>Partages de la watchlist</td><td>{nb(e.partages)} (dont {nb(e.partages_d02)} testables D02) · {nb(e.comptes)} comptes · {nb(e.domaines)} domaines</td></tr>
+      <tr><td>Robustesse</td><td>{nb(e.reconnexions)} reconnexion(s) · {nb(e.doublons)} doublon(s) écarté(s) · {nb(e.suppressions)} suppression(s) appliquée(s)</td></tr>
+      <tr><td>Dernière actualisation</td><td>{heure(e.maj_utc)} · coordination D02 calculée à {heure(e.coordination_calculee_utc)} ({nb(e.recalculs_d02)} calcul(s), au plus toutes les {nb(e.intervalle_graphe_s)} s et seulement si de nouveaux partages)</td></tr>
+    </tbody></table>
+  </div></div>
+}
+
 function Comparaison({ c }) {
   const w = c.actuel.fenetre_principale
   const lignes = [['Publications retrouvées', 'publications'], ['Partages retenus', 'partages'], ['Comptes pseudonymisés', 'comptes'],
@@ -175,7 +200,7 @@ function Contexte({ g }) {
       <span className="surtitre" style={{ color: reel ? 'var(--rouge)' : 'var(--ambre)' }}>{reel ? 'Données RÉELLES · collecte Bluesky validée F02' : 'Données FICTIVES · scénario de démonstration'}</span>
       <strong>{j.titre ?? 'Démonstration fictive'}</strong>
       {reel && <table className="tableau-simple"><tbody>
-        <tr><td>Mode et période</td><td>{j.mode?.startsWith('searchPosts') ? `recherche historique (searchPosts${j.authentification ? ', authentifiée' : ', sans authentification'}) du ${heure(j.periode_demandee?.depuis)} au ${heure(j.periode_demandee?.jusqu_a)}` : 'écoute temps réel (Jetstream)'} · collecte du {heure(c.debut_utc)} au {heure(c.fin_utc)}</td></tr>
+        <tr><td>Mode et période</td><td>{j.mode?.startsWith('searchPosts') ? `recherche historique (searchPosts${j.authentification ? ', authentifiée' : ', sans authentification'}) du ${heure(j.periode_demandee?.depuis)} au ${heure(j.periode_demandee?.jusqu_a)}` : j.mode === 'jetstream-live' ? 'écoute Jetstream en direct' : 'écoute temps réel (Jetstream)'} · collecte du {heure(c.debut_utc)} au {heure(c.fin_utc)}</td></tr>
         <tr><td>Sélection des domaines</td><td>{j.regle_selection} ({j.source_domaines})</td></tr>
         <tr><td>Volumes</td><td>{nb(c.domaines_interroges)} domaines interrogés · {nb(c.domaines_avec_partage)} avec au moins un partage · {nb(r?.publications ?? c.filtrage?.messages_recus)} publications {j.mode?.startsWith('searchPosts') ? 'retrouvées' : 'reçues'} · {nb(c.filtrage?.partages_retenus)} partages retenus · {nb(g.comptes_total)} comptes pseudonymisés · {nb(Object.keys(g.contenus).length)} URL</td></tr>
         {j.authentification && <tr><td>Authentification</td><td>{nb(j.authentification.requetes)} requêtes de lecture · {j.authentification.pages_max} pages max. par terme · session renouvelée {j.authentification.renouvellements_session} fois · référence : {j.authentification.reference}</td></tr>}
@@ -197,6 +222,9 @@ export default function Propagation({ onRetour }) {
   const [vue, setVue] = useState('biparti')
   const [lien, setLien] = useState(null)
   const [compte, setCompte] = useState(null)
+  const [etatLive, setEtatLive] = useState(null)
+  const [erreurLive, setErreurLive] = useState(null)
+  const estLive = !!jeux?.jeux?.find((x) => x.id === jeu)?.live
   useEffect(() => {
     const c = new AbortController()
     lireJeuxPropagation(c.signal).then(setJeux, (e) => { if (e.name !== 'AbortError') setErreur(e.message) })
@@ -209,6 +237,23 @@ export default function Propagation({ onRetour }) {
       .then(setG, (e) => { if (e.name !== 'AbortError') setErreur(e.message) })
     return () => c.abort()
   }, [jeu, fenetre, domaine])
+  // Mode en direct : relecture toutes les 5 s (uniquement pour un jeu en direct). Rien n'est réinitialisé :
+  // filtres, onglet, communauté, compte et lien sélectionnés sont conservés. L'API ne lance jamais de collecte.
+  useEffect(() => {
+    if (!estLive) { setEtatLive(null); setErreurLive(null); return undefined }
+    let c = new AbortController()
+    const rafraichir = () => {
+      c.abort(); c = new AbortController()
+      lireLive(jeu, c.signal).then((e) => { setEtatLive(e); setErreurLive(null) }, (e) => { if (e.name !== 'AbortError') setErreurLive(e.message) })
+      lirePropagation({ jeu, fenetre: fenetre ?? '', domaine }, c.signal).then((d) => {
+        setG(d)
+        setLien((l) => (l ? d.graphe.edges.find((x) => x.source === l.source && x.target === l.target) ?? null : null))
+      }, (e) => { if (e.name !== 'AbortError') setErreur(e.message) })
+    }
+    rafraichir()
+    const t = setInterval(rafraichir, 5000)
+    return () => { clearInterval(t); c.abort() }
+  }, [estLive, jeu, fenetre, domaine])
   const fen = g?.graphe
   const changerJeu = (v) => { setJeu(v); setFenetre(null); setDomaine(''); setCommunaute('toutes'); setCompte(null) }
   const liens = useMemo(() => (fen?.edges ?? []).filter((e) => communaute === 'toutes' ||
@@ -222,7 +267,7 @@ export default function Propagation({ onRetour }) {
     <div className="panneau"><div className="panneau-corps" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'end' }}>
       <label>Jeu de données<br /><select aria-label="Jeu de données" value={jeu} onChange={(e) => changerJeu(e.target.value)}>
         {(jeux?.jeux ?? [{ id: 'demo', titre: 'Démonstration fictive', nature: 'fictif' }]).map((j) =>
-          <option key={j.id} value={j.id}>{j.nature === 'réel' ? 'RÉEL · ' : 'FICTIF · '}{j.titre}</option>)}
+          <option key={j.id} value={j.id}>{j.nature === 'réel' ? 'RÉEL · ' : 'FICTIF · '}{j.live ? 'EN DIRECT · ' : ''}{j.titre}</option>)}
       </select></label>
       <label>Fenêtre de synchronisation<br /><select aria-label="Fenêtre" value={fenetre ?? g?.fenetre ?? ''} onChange={(e) => setFenetre(e.target.value)}>
         {Object.keys(g?.resume ?? {}).map((w) => <option key={w} value={w}>{w} s{w === g.fenetre_principale ? ' (principale, fixée avant collecte)' : ' (sensibilité, exploratoire)'} · {g.resume[w].liens} liens</option>)}
@@ -238,6 +283,7 @@ export default function Propagation({ onRetour }) {
       {jeux && !jeux.reel_autorise && <span className="discret">Jeux réels non autorisés sur ce serveur.</span>}
     </div></div>
     {erreur ? <div role="alert" className="msg msg-erreur">{neutraliserTexte(erreur)}</div> : !g ? <p className="discret" aria-busy="true">Chargement…</p> : <>
+      {estLive && <EtatLive e={etatLive} erreur={erreurLive} lecture={fen?.lecture} />}
       <Contexte g={g} />
       {g.comparaison && <Comparaison c={g.comparaison} />}
       <h2>Diffusion observée</h2>

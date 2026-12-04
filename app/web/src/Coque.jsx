@@ -15,9 +15,15 @@ const NAV = [
 // Page de navigation à laquelle se rattache une route (la fiche relève de la file, la coordination des investigations).
 const RUBRIQUE = { fiche: 'file', coordination: 'investigations', propagation: 'investigations' }
 
-export function origineTexte(origine, santeErr) {
+export function origineTexte(origine, santeErr, provenances) {
   if (origine === 'fixtures') return 'Exemples du contrat (fixtures) — données en partie fictives'
-  if (origine === 'sorties') return 'Sorties du pipeline'
+  if (origine === 'sorties') {
+    const r = provenances?.['réel'] ?? 0, f = provenances?.fictif ?? 0
+    if (r && !f) return `Sorties du pipeline — données RÉELLES (${r.toLocaleString('fr-FR')} alertes)`
+    if (f && !r) return `Sorties du pipeline — données FICTIVES (${f.toLocaleString('fr-FR')} alertes)`
+    if (r && f) return `Sorties du pipeline — MIXTES : ${r.toLocaleString('fr-FR')} réelles, ${f.toLocaleString('fr-FR')} fictives`
+    return 'Sorties du pipeline'
+  }
   return santeErr ? 'Origine inconnue' : 'Lecture en cours…'
 }
 
@@ -43,6 +49,7 @@ export default function Coque({ page, sante, santeErr, analyste, saisie, onSaisi
           <div className="entete-droite">
             <div className="entete-outils">
               {origine === 'fixtures' && <span className="pastille-demo">Exemples du contrat · en partie fictifs</span>}
+              {origine === 'sorties' && sante?.provenances?.fictif > 0 && <span className="pastille-demo">Alertes fictives présentes</span>}
               <a href="#/methodologie" className="entete-lien">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" /><line x1="5.5" y1="5" x2="10.5" y2="5" /><line x1="5.5" y1="8" x2="10.5" y2="8" /><line x1="5.5" y1="11" x2="8.5" y2="11" /></svg>
                 Méthodologie
@@ -76,7 +83,7 @@ export default function Coque({ page, sante, santeErr, analyste, saisie, onSaisi
           <span className="etat-item">
             <span className="etat-cle">Origine</span>
             {origine && <span className="etat-carre" style={{ background: origine === 'fixtures' ? 'var(--ambre)' : 'var(--vert)' }} />}
-            <span style={{ color: 'var(--texte)' }}>{origineTexte(origine, santeErr)}</span>
+            <span style={{ color: 'var(--texte)' }}>{origineTexte(origine, santeErr, sante?.provenances)}</span>
           </span>
           <span className="etat-item">
             <span className="etat-cle">Intégrité</span>
