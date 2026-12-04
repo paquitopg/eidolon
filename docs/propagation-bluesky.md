@@ -133,6 +133,23 @@ Minimisation appliquée après coup : un identifiant de clic (`ysclid`) restait 
 
 **Lancer l'interface sur les jeux réels :** `EIDOLON_D04_DOSSIER=<dossier restreint> EIDOLON_D04_AFFICHER_REEL=1 PYTHONPATH=src:. python -m uvicorn app.api.main:app`, puis Investigations → Propagation Bluesky → « Jeu de données ». Sans ces variables, seule la démonstration fictive est proposée ; un jeu réel demandé et absent, expiré ou non autorisé renvoie une erreur (403, 404, 410), jamais la démonstration.
 
+## Jetstream — En direct (4/12/2026)
+
+Même collecteur (`collecte_bluesky.ecouter`), même registre (dédoublonnage, suppressions, curseur, reconnexions), même clé, même périmètre F02, même échéance de purge. Ajouts minimes :
+- `ecouter(..., rappel=, intervalle_s=5)` appelle un rappel pendant l'écoute et les reconnexions, puis une dernière fois (`terminee`) ;
+- `coordination/direct.py` écrit à chaque rappel `etat.json` (statut, durée, événements reçus, débit moyen, partages, comptes, domaines, reconnexions, dernière actualisation), **même sans partage de la watchlist**, et `graphe.json` quand les partages changent ; écriture atomique (temporaire puis renommage) ;
+- diffusion (comptes ↔ domaines, chronologie) mise à jour à chaque nouveau partage ; coordination D02 recalculée **au plus toutes les 60 s et seulement si de nouveaux partages testables sont arrivés** (ou en fin d'écoute, ou si une suppression retire un compte) ; mêmes fenêtres, seuils et permutations ;
+- arrêt automatique avant l'échéance F02 (2 min de marge), quelle que soit la durée demandée.
+
+Commandes (le front ne lance **jamais** de collecte) :
+```bash
+python -I scripts/propagation_bluesky.py jetstream-reel <options F02 habituelles> --live --duree 300   # jeu RÉEL « JETSTREAM-LIVE »
+python -I scripts/propagation_bluesky.py live-fictif --dossier <dossier> --duree 120                  # rejeu PROGRESSIF FICTIF « demo-live »
+```
+Vue Propagation Bluesky : jeux marqués « EN DIRECT » ; relecture toutes les 5 s **uniquement** quand un tel jeu est sélectionné ; filtres, onglet, communauté et lien sélectionnés conservés ; statuts « connexion active », « reconnexion », « interrompue » (aucune actualisation depuis 30 s), « écoute terminée », et « données insuffisantes » pour la coordination. API en lecture seule : `GET /api/propagation/live?jeu=…`.
+
+Validation : rejeu fictif (548 messages en 70 s, compteurs croissants, 3 calculs D02, statut final « terminée ») ; écoutes réelles bornées de 4 min (19 786 événements, ≈ 83/s, 0 reconnexion) et 90 s (6 974 événements) : 0 partage de la watchlist, compteurs actualisés toutes les 5 s, D02 calculé une seule fois (rien de neuf à tester).
+
 ## Limites
 
 - Un lien statistique n'est ni une preuve de coordination ni de malveillance (actualité commune, robots de veille, reprises d'un compte source, ponts Bluesky ↔ Mastodon de type Bridgy Fed qui republient en vagues).

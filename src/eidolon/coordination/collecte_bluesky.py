@@ -77,11 +77,23 @@ def _connecter_websocket(url):
 
 def ecouter(registre: Registre, *, provenance: str, reference_f02: str | None, base: str = JETSTREAM_V2,
             duree_max_s: float = 600, max_messages: int = 5_000_000, reconnexions_max: int = 20,
-            connecter=None, attendre=time.sleep, horloge=time.monotonic) -> Registre:
-    """Écoute bornée du flux public. `connecter(url)` renvoie un itérable de messages (injectable en test)."""
+            connecter=None, attendre=time.sleep, horloge=time.monotonic, rappel=None, intervalle_s: float = 5.0) -> Registre:
+    """Écoute bornée du flux public. `connecter(url)` renvoie un itérable de messages (injectable en test).
+
+    `rappel(registre, etat)` (mode « en direct ») est appelé toutes les `intervalle_s` secondes pendant l'écoute et
+    les reconnexions, puis une dernière fois avec `etat="terminee"` : il écrit des instantanés intermédiaires sans
+    interrompre la collecte. Le registre (dédoublonnage, suppressions, curseur) est le même d'un appel à l'autre.
+    """
     verifier_autorisation(provenance, reference_f02)
     connecter = connecter or _connecter_websocket
     fin = horloge() + duree_max_s
+    prochain = [horloge() + intervalle_s]
+
+    def tic(etat="active"):
+        if rappel and horloge() >= prochain[0]:
+            rappel(registre, etat)
+            prochain[0] = horloge() + intervalle_s
+
     essais, attente = 0, 1.0
     while horloge() < fin and registre.bilan["messages_recus"] < max_messages:
         try:
@@ -89,9 +101,13 @@ def ecouter(registre: Registre, *, provenance: str, reference_f02: str | None, b
                 essais, attente = 0, 1.0
                 for brut in flux:
                     registre.traiter_brut(brut)
+                    tic()
                     if horloge() >= fin or registre.bilan["messages_recus"] >= max_messages:
-                        return registre
-            registre.bilan["fermeture_serveur"] += 1
+                        break
+                else:
+                    registre.bilan["fermeture_serveur"] += 1
+                if horloge() >= fin or registre.bilan["messages_recus"] >= max_messages:
+                    break
         except Exception as e:  # réseau, fermeture, refus du curseur
             status = getattr(getattr(e, "response", None), "status_code", None)
             if status == 400 and registre.curseur is not None:
@@ -104,8 +120,11 @@ def ecouter(registre: Registre, *, provenance: str, reference_f02: str | None, b
             registre.bilan["abandon_apres_reconnexions"] += 1
             break
         registre.bilan["reconnexions"] += 1
+        tic("reconnexion")
         attendre(attente)
         attente = min(attente * 2, 30.0)
+    if rappel:
+        rappel(registre, "terminee")
     return registre
 
 
@@ -245,6 +264,19 @@ def _resume_statuts(statuts) -> dict:
             "statuts": dict(Counter(s["statut"] for s in statuts)),
             "requetes_pages": sum(s["pages"] for s in statuts), "publications": sum(s["publications"] for s in statuts),
             "tronques": sum(bool(s["tronque"]) for s in statuts), "refus": sum(s.get("refus", 0) for s in statuts)}
+
+
+def ecrire_atomique(chemin: Path, texte: str) -> None:
+    """Écrit puis renomme : un lecteur (l'API) voit l'ancien fichier ou le nouveau, jamais un fichier incomplet."""
+    chemin = Path(chemin)
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    tmp = chemin.with_name(f".{chemin.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(texte)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, chemin)
 
 
 def ecrire_partages(partages: list[dict], dossier: Path, fin: datetime, plafond: datetime | None = None) -> Path:

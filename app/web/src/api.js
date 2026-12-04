@@ -46,6 +46,7 @@ export const enregistrerRevue = (id, revue) =>
 export const lireCoordination = (signal) => appeler('api/coordination', { signal })
 // Propagation Bluesky : jeu choisi explicitement (demo fictive ou jeu réel), une fenêtre, un domaine éventuel.
 export const lireJeuxPropagation = (signal) => appeler('api/propagation/jeux', { signal })
+export const lireLive = (jeu, signal) => appeler(`api/propagation/live?${new URLSearchParams({ jeu })}`, { signal })
 export const lirePropagation = ({ jeu, fenetre, domaine }, signal) => {
   const p = new URLSearchParams({ jeu })
   if (fenetre) p.set('fenetre', fenetre)

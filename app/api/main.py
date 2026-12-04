@@ -12,6 +12,7 @@ suffit, sans redémarrer l'application.
 from __future__ import annotations
 
 import threading
+from collections import Counter
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -98,6 +99,7 @@ def _s8_court(x: dict | None) -> dict | None:
 def sante() -> dict:
     d = D.charger()
     return {"origine": d.origine, "alertes": len(d.alertes), "revues": str(d.chemin_revues),
+            "provenances": dict(Counter(a.provenance.nature for a in d.alertes.values())),
             "problemes": d.problemes + _incoherences(d)}
 
 

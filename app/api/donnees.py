@@ -117,6 +117,9 @@ def _lire_tolerant(chemin: Path, cls) -> tuple[list, list[str]]:
                     enregistrements.append(r)
     except (OSError, EOFError, UnicodeDecodeError, zlib.error) as e:  # fichier absent, gzip tronqué ou abîmé, encodage
         problemes.append(f"lecture interrompue : {type(e).__name__} : {e}")
+    if not enregistrements and not problemes and chemin.stat().st_size > 0:
+        # Ex. fichier « déchargé » par un service de synchronisation (iCloud) : taille annoncée, contenu absent.
+        problemes.append("fichier non vide sur le disque mais aucun enregistrement lu (contenu indisponible localement ?)")
     return enregistrements, problemes
 
 
