@@ -75,7 +75,7 @@ export default function Coordination({ origine }) {
                         onClick={() => setSelection({ node: n })}
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelection({ node: n }) } }}>
                         <circle cx={p.x} cy={p.y} r="13" fill={couleur(n)} stroke={sel ? '#18202B' : '#FFFFFF'} strokeWidth={sel ? 3 : 2} />
-                        <text x={p.x} y={p.y + 28} textAnchor="middle" fontSize="11.5" fontFamily="IBM Plex Mono, monospace" fill="#3D4654">{neutraliser(n.id)}</text>
+                        <text x={p.x} y={p.y + 28} textAnchor="middle" fontSize="11.5" fontFamily="IBM Plex Mono, monospace" fill="#3D4654" stroke="#F5F6F8" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke">{neutraliser(n.id)}</text>
                       </g>
                     )
                   })}
