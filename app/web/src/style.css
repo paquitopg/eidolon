@@ -298,3 +298,7 @@ dd { margin: 2px 0 0; }
   .contenu, .entete-haut { padding-left: var(--e4); padding-right: var(--e4); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Champs des vues sans classe de composant (ex. Propagation D04) : même apparence que .saisie. */
+.contenu select:not(.saisie) { height: 36px; padding: 0 var(--e2); border: 1px solid var(--bord-champ); border-radius: 0; background: var(--blanc); color: var(--texte); }
+.contenu select:not(.saisie):focus { outline: 2px solid var(--bleu); outline-offset: 0; border-color: var(--bleu); }

@@ -89,7 +89,7 @@ def charger_config(chemin: str | Path = CONFIG) -> dict:
     if not (0 <= h["favicon_max"] <= 64 and 0 <= h["logo_max"] <= 64):
         raise ValueError("phash : distances dans [0, 64]")
     if not (0 < c["largeur_max"] <= 1 and c["zones_max"] >= 1 and c["cote_min_px"] >= 0
-            and c["timeout_ms"] > 0 and c["attente_reseau_ms"] >= 0):
+            and c["timeout_ms"] > 0 and c["attente_reseau_ms"] >= 0 and c.get("paralleles", 1) >= 1):
         raise ValueError("capture : réglages hors limites")
     return cfg
 
@@ -120,10 +120,14 @@ MODELE_OPENROUTER = CFG["ocr"].get("modele_openrouter", "mistralai/mistral-small
 MODELE_JUGE = CFG.get("juge", {}).get("modele", "claude-haiku-5-5")
 MAX_TOKENS_JUGE = CFG.get("juge", {}).get("max_tokens", 1000)
 VERIFICATIONS_MAX = CFG.get("juge", {}).get("verifications_max", 3)   # paires vérifiées par page, en tête d'abord
+JUGE_STRICT = CFG.get("juge", {}).get("strict", False)   # confirmation exigée (voir comparer)
 AGENT_API = "eidolon-b05"        # en-tête User-Agent des appels d'API (la passerelle refuse « Python-urllib »)
 PHASH_MAX, PHASH_MAX_FAVICON = CFG["phash"]["logo_max"], CFG["phash"]["favicon_max"]
+UNIFORME_MAX = CFG.get("images", {}).get("uniforme_ecart_type_max", 4.0)
+CONVERSION = f"rgb-contraste-u{UNIFORME_MAX:g}"   # dans la signature du cache : changer vers_rgb ou le seuil recalcule
 TIMEOUT_MS, ATTENTE_RESEAU_MS = CFG["capture"]["timeout_ms"], CFG["capture"]["attente_reseau_ms"]
 ATTENTE_LOGO = CFG["capture"].get("attente_logo", True)   # capture dès que le logo est affiché
+CAPTURES_PARALLELES = CFG["capture"].get("paralleles", 1)   # navigateurs en même temps (_captures_paralleles)
 REGLAGES_ZONES = {k: CFG["capture"][k] for k in ("zones_max", "largeur_max", "cote_min_px")}   # pour le JS
 
 AGENT = "eidolon-recherche/0.1 (veille anti-usurpation de medias)"
@@ -133,7 +137,8 @@ AGENT = "eidolon-recherche/0.1 (veille anti-usurpation de medias)"
 
 def vers_rgb(image) -> np.ndarray:
     """bytes (PNG, JPEG, ICO…), image PIL ou tableau (gris, RGB, RGBA) → RGB uint8.
-    La transparence est posée sur du blanc ; d'un .ico on garde la plus grande taille."""
+    La transparence est posée sur du blanc, sauf si le blanc efface l'image (logo blanc sur fond transparent,
+    lyonmag.com) : elle est alors posée sur du noir. D'un .ico on garde la plus grande taille."""
     from PIL import Image
     if isinstance(image, (bytes, bytearray)):
         image = Image.open(io.BytesIO(image))
@@ -142,8 +147,18 @@ def vers_rgb(image) -> np.ndarray:
     if isinstance(image, np.ndarray):
         image = Image.fromarray(image)
     image = image.convert("RGBA")
-    fond = Image.new("RGBA", image.size, (255, 255, 255, 255))
-    return np.asarray(Image.alpha_composite(fond, image).convert("RGB"))
+    sur_blanc = np.asarray(Image.alpha_composite(Image.new("RGBA", image.size, (255,) * 4), image).convert("RGB"))
+    if not uniforme(sur_blanc):
+        return sur_blanc
+    sur_noir = np.asarray(Image.alpha_composite(Image.new("RGBA", image.size, (0, 0, 0, 255)), image).convert("RGB"))
+    return sur_blanc if uniforme(sur_noir) else sur_noir
+
+
+def uniforme(rgb: np.ndarray) -> bool:
+    """Image sans forme (aplat, zone vide) : rien à reconnaître, et elle « ressemble » à tout autre aplat."""
+    a = np.asarray(rgb, dtype=np.float32)
+    lum = a[..., :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32) if a.ndim == 3 else a
+    return lum.size == 0 or float(lum.std()) <= UNIFORME_MAX
 
 
 def vers_gris(image) -> np.ndarray:
@@ -257,6 +272,8 @@ class LogoRef:
 def logo_ref(domaine: str, nom: str, image, fichier: str = "", favicon: bool = False,
              encodeur: EncodeurSiamois | None = None) -> LogoRef:
     rgb = vers_rgb(image)
+    if uniforme(rgb):   # aplat même sur fond noir : rien à reconnaître, ignoré au chargement de la banque
+        raise ValueError(f"logo de référence uniforme : {fichier or domaine}")
     vecteur = None
     if not favicon and encodeur is not None:     # un favicon de 16 px : pHash seulement
         vecteur = encodeur.encoder([rgb])[0]
@@ -297,7 +314,8 @@ def _ecrire_cache(chemin: Path, banque: list[LogoRef], signatures: dict[str, str
     for i, r in enumerate(banque):
         if r.vecteur is not None:
             vecteurs[i] = r.vecteur
-    temporaire = chemin.with_name(chemin.name + ".tmp.npz")
+    # un fichier temporaire par processus : plusieurs passages lancés ensemble ne se volent plus le même (essai du 3/12)
+    temporaire = chemin.with_name(f"{chemin.name}.{os.getpid()}.tmp.npz")
     np.savez(temporaire, fichiers=np.array([r.fichier for r in banque]),
              signatures=np.array([signatures[r.fichier] for r in banque]),
              phash=np.array([r.phash for r in banque], dtype=np.uint64), vecteurs=vecteurs,
@@ -373,7 +391,7 @@ def charger_banque(dossier: Path = LOGOS, noms: dict[str, str] | None = None,
     for domaine, nom, fichier, favicon, legitimes in entrees:
         rel = str(fichier.relative_to(dossier))     # un fichier partagé par plusieurs domaines : mêmes empreintes
         st = fichier.stat()
-        signatures[rel] = f"{st.st_size}-{st.st_mtime_ns}"
+        signatures[rel] = f"{st.st_size}-{st.st_mtime_ns}-{CONVERSION}"   # conversion changée : recalcul
         connu = deja.get(rel)
         if connu and connu[0] == signatures[rel] and (favicon or encodeur is None or connu[2] is not None):
             banque.append(LogoRef(domaine, nom, rel, favicon, connu[1], connu[2], legitimes))
@@ -544,7 +562,9 @@ class JugeLogo:
                 "accompagné d'un mot comme une rubrique) ;\n"
                 "- imitation : ce n'est pas exactement ce logo, mais il en reprend le nom de marque (même modifié : "
                 "lettre changée ou ajoutée, autre police, autre couleur) pour y faire penser ;\n"
-                "- aucun_rapport : un autre nom ou une autre marque, même dans un style proche ;\n"
+                "- aucun_rapport : un autre nom ou une autre marque. Une même couleur, une même police, une même "
+                "mise en page ou un même pictogramme ne suffisent PAS : sans le nom de la marque (ou une imitation de "
+                "ce nom) lisible dans l'image 1, réponds aucun_rapport ;\n"
                 "- incertain : impossible à dire.\n"
                 "Réponds seulement en JSON : "
                 '{{"lien": "identique" | "imitation" | "aucun_rapport" | "incertain", "raison": "une phrase courte"}}')
@@ -976,7 +996,8 @@ def _phash_ou_rien(image) -> int | None:
     if not image:
         return None
     try:
-        return phash(vers_gris(image))
+        rgb = vers_rgb(image)
+        return None if uniforme(rgb) else phash(vers_gris(rgb))   # favicon uniforme : pHash 0, égal à tout aplat
     except Exception:
         return None
 
@@ -994,6 +1015,7 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     seuls (ceux que B01 désigne) ; sans elles, toute la banque."""
     refs = [r for r in ctx.banque if not _meme_site(r, candidat) and (not cibles or r.domaine in cibles)]
     zones = [z for z in capture.logos if z.size]
+    vides = {i for i, z in enumerate(zones) if uniforme(vers_rgb(z))}   # zone vide : rien à reconnaître, jamais comparée
 
     # 1. modèle siamois : chaque zone de logo contre chaque logo de référence (plusieurs par domaine). Le modèle
     #    compare des formes, il ne lit pas : deux logos-mots de même style se ressemblent quoi qu'ils disent.
@@ -1022,29 +1044,36 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     avis: dict[tuple[int, str], dict] = {}       # avis du juge par (zone, logo de référence) : un appel au plus
     juge = ctx.juge if ctx.dossier is not None else None
 
-    def juger(i: int, r: LogoRef) -> dict:
+    def juger(i: int, r: LogoRef, negatif: bool = False) -> dict:
         if (i, r.fichier) not in avis:
             try:
                 ref = vers_rgb((ctx.dossier / r.fichier).read_bytes())
-                avis[(i, r.fichier)] = juge.juger(png(zones[i]), png(ref), r.nom)
-            except Exception as exc:             # délai, refus, réponse illisible : paire gardée (jamais tout le lot)
+                zone = 255 - vers_rgb(zones[i]) if negatif else zones[i]   # l'image que le modèle a rapprochée
+                avis[(i, r.fichier)] = juge.juger(png(zone), png(ref), r.nom)
+            except Exception as exc:             # délai, refus, réponse illisible : jamais tout le lot
                 avis[(i, r.fichier)] = {"lien": None, "raison": "", "erreur": type(exc).__name__}
         return avis[(i, r.fichier)]
 
-    def contredit(i: int, r: LogoRef, s: float) -> bool:
-        if (ctx.ocr is None and juge is None) or s < SEUIL_SIAMOIS:   # vérification seulement en cas de doute
-            return False
-        if s >= SANS_OCR_AU_DESSUS:                             # similarité très élevée : prise telle quelle
+    def contredit(i: int, r: LogoRef, s: float, negatif: bool = False) -> bool:
+        if (ctx.ocr is None and juge is None) or s < SEUIL_SIAMOIS:
             return False
         if any(hamming(hz[i], h) <= PHASH_MAX for h in hashes_ref.get(r.domaine, [])):
             return False                                        # copie exacte du fichier
-        if juge is not None:                                    # la zone et le logo de référence, côte à côte
-            return juger(i, r)["lien"] == "aucun_rapport"
+        if juge is not None and JUGE_STRICT:
+            # strict (b05-0.13.0) : toute paire au-dessus du seuil, même ≥ SANS_OCR_AU_DESSUS, doit être CONFIRMÉE
+            # (« identique » ou « imitation ») ; « incertain », pas de réponse ou erreur l'écartent aussi.
+            return juger(i, r, negatif)["lien"] not in ("identique", "imitation")
+        if s >= SANS_OCR_AU_DESSUS:                             # similarité très élevée : prise telle quelle
+            return False
+        if juge is not None:                                    # non strict : seul « aucun_rapport » écarte
+            return juger(i, r, negatif)["lien"] == "aucun_rapport"
         return nom_correspond(noms.get(r.domaine, r.domaine), r.domaine, lire(i)) is False
 
     # images encodées : chaque zone, plus son négatif si son fond est sombre (références sur fond clair)
     images, origine = [], []                        # origine[k] = (indice de la zone, négatif ?)
     for i, z in enumerate(zones):
+        if i in vides:
+            continue
         images.append(z)
         origine.append((i, False))
         if NEGATIF_FOND_SOMBRE and fond_sombre(z):
@@ -1064,8 +1093,13 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
     #     trouvé proche. Si elle est sans rapport, la marque est écartée et on passe à la suivante (VERIFICATIONS_MAX
     #     au plus). Les marques plus bas ne sont pas vérifiées : elles ne font pas la valeur (details["autres_cibles"]).
     classees = sorted(meilleures.items(), key=lambda kv: -kv[1][0]["similarite"])
+    strict = juge is not None and JUGE_STRICT
     for n, (domaine, (x, r)) in enumerate(classees):
-        if n >= VERIFICATIONS_MAX or not contredit(x["zone"], r, x["similarite"]):
+        if strict and x["similarite"] >= SEUIL_SIAMOIS and n >= VERIFICATIONS_MAX:
+            # plafond d'appels atteint : en mode strict, une marque non confirmée ne compte pas
+            ecartes[domaine] = {**x, "lu_par_ocr": "", "avis_juge": "non vérifié (plafond de vérifications atteint)"}
+            continue
+        if n >= VERIFICATIONS_MAX or not contredit(x["zone"], r, x["similarite"], x.get("negatif", False)):
             break
         ecartes[domaine] = {**x, "lu_par_ocr": lus.get(x["zone"], "")[:200],
                             "avis_juge": avis.get((x["zone"], r.fichier), {}).get("raison", "")}
@@ -1080,7 +1114,7 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
             c[methode] = preuve
 
     empreintes = [(h, "favicon")] if (h := _phash_ou_rien(capture.favicon)) is not None else []
-    empreintes += [(phash(vers_gris(z)), "logo") for z in zones]
+    empreintes += [(phash(vers_gris(z)), "logo") for i, z in enumerate(zones) if i not in vides]
     for r in refs:
         for h, methode in empreintes:
             d = hamming(h, r.phash)
@@ -1096,7 +1130,8 @@ def comparer(capture: Capture, ctx: Contexte, candidat: Candidate, cibles: set[s
                       lambda a, b: False)
 
     ecartes = dict(sorted(ecartes.items(), key=lambda kv: -kv[1]["similarite"])[:5])
-    return {"siamois": siamois, "confirmations": confirmations, "zones": len(zones), "refs_comparees": len(refs),
+    return {"siamois": siamois, "confirmations": confirmations, "zones": len(zones), "zones_vides": len(vides),
+            "refs_comparees": len(refs),
             "ocr": ctx.ocr is not None, "ecartes_par_le_nom": ecartes,
             "lu_par_ocr": {i: t[:200] for i, t in sorted(lus.items())}, "erreurs_ocr": erreurs_ocr,
             "juge": juge.modele if juge is not None else None,
@@ -1131,7 +1166,7 @@ def evaluer_capture(candidat: Candidate, hote: str, capture: Capture, ctx: Conte
     meilleur = ({"domaine": classes[0][0], "similarite": classes[0][1]["similarite"],
                  "ecart_deuxieme": round(classes[0][1]["similarite"] - classes[1][1]["similarite"], 3)
                  if len(classes) > 1 else None} if classes else {})
-    details = {"zones": r["zones"], "refs_comparees": r["refs_comparees"], "ocr": r["ocr"],
+    details = {"zones": r["zones"], "zones_vides": r["zones_vides"], "refs_comparees": r["refs_comparees"], "ocr": r["ocr"],
                "ecartes_par_le_nom": r["ecartes_par_le_nom"], "lu_par_ocr": r["lu_par_ocr"],
                "erreurs_ocr": r["erreurs_ocr"], "juge": r["juge"], "avis_juge": r["avis_juge"],
                "meilleur_siamois": meilleur, "url": capture.url, "en_tete": capture.source_en_tete,
@@ -1144,7 +1179,7 @@ def evaluer_capture(candidat: Candidate, hote: str, capture: Capture, ctx: Conte
         proche = (f" (la plus proche : {ctx.noms.get(meilleur['domaine'], meilleur['domaine'])}, "
                   f"similarité {_decimal(meilleur['similarite'])}, seuil {_decimal(SEUIL_SIAMOIS)})" if meilleur else "")
         return Evidence(statut=Statut.ABSENT, force=Force.AUCUNE, valeur=0.0, details=details,
-                        explication=f"{r['zones']} zones de logo comparées à {r['refs_comparees']} logos de "
+                        explication=f"{r['zones'] - r['zones_vides']} zones de logo comparées à {r['refs_comparees']} logos de "
                                     f"référence : aucun reconnu{proche}.", **base)
     domaine, s = classes[0][0], classes[0][1]
     nom = ctx.noms.get(domaine, domaine)
@@ -1196,11 +1231,67 @@ def evaluer_lot(candidats: list[Candidate], contexte: dict) -> list[Evidence]:
 
     if ctx.capturer is not None:
         return evaluer(ctx.capturer)
-    try:
-        with Navigateur() as nav:
-            return evaluer(nav.capturer)
-    except CaptureImpossible as exc:
-        return [_non_calcule(c, h, calcule_le, str(exc)) for c, h in paires]
+    if CAPTURES_PARALLELES <= 1 or len(paires) <= 1:
+        try:
+            with Navigateur() as nav:
+                return evaluer(nav.capturer)
+        except CaptureImpossible as exc:
+            return [_non_calcule(c, h, calcule_le, str(exc)) for c, h in paires]
+    return evaluer(_captures_paralleles([h for _, h in paires if not h.startswith("*.")]))
+
+
+def _captures_paralleles(hotes: list[str], n: int | None = None) -> Callable[[str], "Capture"]:
+    """Capture les hôtes par n navigateurs en même temps (un Chromium par fil : l'API synchrone de Playwright ne se
+    partage pas entre fils). Les captures attendent surtout le réseau (3 à 15 s par site, CPU presque nul) : en
+    parallèle, la phase visuelle est presque n fois plus courte. Rend un capturer qui sert les résultats dans l'ordre
+    demandé ; la comparaison aux logos (modèle siamois) reste dans le fil appelant, une page à la fois."""
+    import queue
+    import threading
+    n = max(1, min(n or CAPTURES_PARALLELES, len(hotes)))
+    a_faire: "queue.Queue[str | None]" = queue.Queue()
+    for h in dict.fromkeys(hotes):                  # un hôte présent deux fois n'est capturé qu'une fois
+        a_faire.put(h)
+    resultats: dict[str, Capture | CaptureImpossible] = {}
+    prets = threading.Condition()
+
+    def ouvrier():
+        try:
+            with Navigateur() as nav:
+                while True:
+                    try:
+                        h = a_faire.get_nowait()
+                    except queue.Empty:
+                        return
+                    try:
+                        r = nav.capturer(h)
+                    except CaptureImpossible as exc:
+                        r = exc
+                    except Exception as exc:        # jamais tout le lot pour une page
+                        r = CaptureImpossible(f"{h} : {type(exc).__name__} : {str(exc)[:200]}")
+                    with prets:
+                        resultats[h] = r
+                        prets.notify_all()
+        except CaptureImpossible as exc:            # navigateur impossible à lancer : ses hôtes restent à prendre
+            with prets:
+                resultats.setdefault("", exc)
+                prets.notify_all()
+
+    fils = [threading.Thread(target=ouvrier, daemon=True, name=f"b05-capture-{i}") for i in range(n)]
+    for f in fils:
+        f.start()
+
+    def capturer(h: str) -> Capture:
+        with prets:
+            while h not in resultats:
+                if not any(f.is_alive() for f in fils):   # tous les navigateurs sont tombés
+                    raise resultats.get("") or CaptureImpossible(f"{h} : aucun navigateur disponible")
+                prets.wait(timeout=1)
+            r = resultats[h]
+        if isinstance(r, CaptureImpossible):
+            raise r
+        return r
+
+    return capturer
 
 
 def main(argv=None) -> None:

@@ -4,6 +4,7 @@
 //   #/                  vue d'ensemble (accueil)        #/file            file d'alertes
 //   #/alerte/<id>       fiche d'un domaine               #/coordination    graphe de coordination E06
 //   #/investigations    investigations (dont E06)        #/sources, #/methodologie
+//   #/propagation       propagation Bluesky entre comptes (E06, D04 → D02)
 import { useCallback, useEffect, useState } from 'react'
 import { lireSante } from './api.js'
 import Coque from './Coque.jsx'
@@ -11,11 +12,12 @@ import File, { FILTRES_INITIAUX } from './File.jsx'
 import Fiche from './Fiche.jsx'
 import VueEnsemble from './VueEnsemble.jsx'
 import Investigations from './Investigations.jsx'
+import Propagation from './Propagation.jsx'
 import Sources from './Sources.jsx'
 import Methodologie from './Methodologie.jsx'
 
 const PREFIXE = '#/alerte/'
-const PAGES = ['file', 'investigations', 'coordination', 'sources', 'methodologie']
+const PAGES = ['file', 'investigations', 'coordination', 'propagation', 'sources', 'methodologie']
 
 function lireRoute() {
   const h = window.location.hash
@@ -109,6 +111,8 @@ export default function App() {
     )
   } else if (route.page === 'investigations' || route.page === 'coordination') {
     contenu = <Investigations focusCoordination={route.page === 'coordination'} origine={sante?.origine} />
+  } else if (route.page === 'propagation') {
+    contenu = <Propagation onRetour={() => aller('#/investigations')} />
   } else if (route.page === 'sources') {
     contenu = <Sources />
   } else if (route.page === 'methodologie') {

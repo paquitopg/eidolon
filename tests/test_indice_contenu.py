@@ -138,3 +138,18 @@ def test_connexion_refuse_une_ip_privee_dans_connect(monkeypatch):
     c = contenu._ConnexionVerifiee("exemple-fictif.fr", 443)
     with pytest.raises(ValueError, match="non publique"):
         c.connect()
+
+
+def test_ouvreur_https_compatible_python_3_12(monkeypatch):
+    """Depuis Python 3.12, HTTPSHandler n'a plus _check_hostname : l'ouvreur ne doit pas en dépendre (sinon AttributeError
+    sur chaque site, avalée par lire_site, et B04 ne lit plus rien sans que les tests le voient)."""
+    import urllib.request
+    vus = {}
+
+    def faux_do_open(self, classe, req, **kw):
+        vus.update(classe=classe, **kw)
+        return "réponse"
+
+    monkeypatch.setattr(contenu._HTTPSVerifie, "do_open", faux_do_open)
+    assert contenu._HTTPSVerifie().https_open(urllib.request.Request("https://exemple-fictif.fr/")) == "réponse"
+    assert vus["classe"] is contenu._ConnexionVerifiee

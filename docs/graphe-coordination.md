@@ -1,6 +1,6 @@
 # D02 — Graphe de coordination éditoriale
 
-Extension entre domaines signalés ; le D02 officiel porte sur les comptes partageant les URL signalées. Le moteur de graphe est commun, mais les populations restent séparées. Aucun verdict de fraude.
+Extension entre domaines signalés ; le D02 officiel porte sur les comptes partageant les URL signalées : population Bluesky branchée par D04, voir [propagation-bluesky.md](propagation-bluesky.md) (même moteur `construire_graphe`, inchangé). Le moteur de graphe est commun, mais les populations restent séparées. Aucun verdict de fraude.
 
 ## Installation
 Python 3.12/3.13 : `python -m pip install -e ".[coordination,contenu]"`.

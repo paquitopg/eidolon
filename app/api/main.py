@@ -25,6 +25,7 @@ from eidolon.contract import Revue
 
 from . import donnees as D
 from .coordination import router as coordination_router
+from .propagation import router as propagation_router
 
 WEB = Path(__file__).resolve().parents[1] / "web" / "dist"  # front React construit (npm run build)
 
@@ -39,6 +40,7 @@ app = FastAPI(title="Eidolon : interface analyste", docs_url="/api/docs", openap
 
 
 app.include_router(coordination_router)
+app.include_router(propagation_router)
 
 
 def _motifs(evs) -> list[dict]:
