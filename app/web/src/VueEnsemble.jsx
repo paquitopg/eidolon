@@ -7,7 +7,7 @@ import Perimetre from './Perimetre.jsx'
 import { origineTexte } from './Coque.jsx'
 import { FILTRES_INITIAUX, SecondAxe, kpiCartes } from './File.jsx'
 import {
-  FAMILLES, Fictif, Motifs, Score, StatutRevue, libelleIndice, libelleSource, libelleStatut, neutraliser, neutraliserTexte,
+  FAMILLES, Fictif, Motifs, Score, StatutRevue, dateLisible, libelleIndice, libelleSource, libelleStatut, neutraliser, neutraliserTexte,
   nomAffiche, nombre, sansPrefixe, ton,
 } from './commun.jsx'
 
@@ -220,7 +220,7 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
                   {pbs.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--ambre-fonce)' }}>{pbs.map((p, i) => <li key={i}>{neutraliserTexte(p)}</li>)}</ul>}
                   <div><dt>Enregistrements d’alerte lus</dt><dd className="mono">{sante ? nombre(sante.alertes) : '—'}</dd></div>
                   <div><dt>Stockage des revues</dt><dd className="mono" style={{ fontSize: 12, wordBreak: 'break-all' }}>{sante?.revues ?? '—'}</dd></div>
-                  <div><dt>Dernière collecte</dt><dd className="discret">Non exposée par l’API</dd></div>
+                  <div><dt>Dernière observation lue</dt><dd>{sante?.derniere_observation ? dateLisible(sante.derniere_observation) : '—'}</dd></div>
                 </dl>
               </div>
               <button type="button" className="panneau" style={{ textAlign: 'left', padding: '12px 16px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13.5, color: 'var(--bleu)', fontWeight: 600 }} onClick={() => fileAvec({ statut: 'à approfondir' })}>
