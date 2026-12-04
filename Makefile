@@ -14,6 +14,7 @@ aide:
 	@echo "make donnees    télécharge et met à jour les données de l'équipe (S3, sans identifiants) dans data/"
 	@echo "                options : CERTSTREAM=2026-12-02/12 (une heure) ou CERTSTREAM=tout (plus de 1 Go)"
 	@echo "make pipeline   produit les alertes d'une journée Afnic dans data/out/ (T02)"
+	@echo "make infra JOUR=2026-12-02  score infra (B03) de tous les domaines certstream du jour → data/infra/"
 	@echo "                option : JOUR=2026-11-30 (défaut : la dernière journée téléchargée)"
 	@echo "make test       lance tous les tests (pytest dans tests/, unittest dans scripts/)"
 	@echo "make refs       reconstruit les référentiels hors ligne (scripts/run_cppap.sh)"
@@ -66,6 +67,13 @@ JOUR ?= $(shell ls data/afnic/quotidien 2>/dev/null | grep -E '^[0-9]{8}_CREA_fr
 pipeline:
 	@test -n "$(JOUR)" || { echo "Aucune journée Afnic dans data/ : lancer d'abord make donnees"; exit 1; }
 	$(PY) -m eidolon.pipeline --jour $(JOUR)
+
+# Score infra (B03) de tous les domaines d'une journée de certstream → data/infra/<jour>.csv.gz (scripts/infra_jour.py)
+.PHONY: infra
+infra:
+	@test -n "$(JOUR)" || { echo "Préciser la journée : make infra JOUR=2026-12-02"; exit 1; }
+	$(PY) -I scripts/telecharger_donnees.py --certstream $(JOUR)
+	$(PY) -I scripts/infra_jour.py --jour $(JOUR)
 
 test:
 	$(PY) -m pytest tests -q -p no:cacheprovider
