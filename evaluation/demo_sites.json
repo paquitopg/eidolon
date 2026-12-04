@@ -1,0 +1,106 @@
+{
+ "_comment": "Définition éditable des faux sites de démonstration. Pour en AJOUTER un : copier un bloc, changer domaine/imite/nom_affiche/logo/certificat/titres. logo : copie:<media> (copie le logo A09 du média), variante:<media> (le retouche), generique:<texte> (logo dessiné), ou aucun. certificat : deux sites du même groupe partagent un vrai certificat (B03 réagit à 2-5 domaines ; >5 = ignoré). titres : le contenu de la page (6+ titres ; pour une imitation, repris/reformulés du média imité).",
+ "jour": "2026-12-01",
+ "calcule_le": "2026-12-03T18:00:00Z",
+ "sites": [
+  {
+   "domaine": "lalsace.info",
+   "scenario": "s7_nom_exact_copie",
+   "imite": "lalsace.fr",
+   "nom_affiche": "L'Alsace",
+   "logo": "copie:lalsace.fr",
+   "certificat": "campagne-A",
+   "heure": "03:12",
+   "titres": [
+    "Munster. Sans assurance, il avait renversé mortellement une piétonne et pris la fuite : prison ferme",
+    "Politique. Écrits antisémites, affaire Moutouh, mariage de Chatillon... le RN cerné par les révélations compromettantes",
+    "La vidéo du jour. Jul, Theodora, Bad Bunny… Quels sont les artistes les plus écoutés en 2026 ?",
+    "Politique. « Casseurs-payeurs », légitime défense des policiers : le Conseil de l'Europe met en garde la France",
+    "Course à pied. De sport de « niche » à phénomène de société : l’irrésistible envol du trail alsacien",
+    "Guerre en Ukraine. Une frappe russe sur un centre commercial de Kiev fait au moins quatre morts"
+   ]
+  },
+  {
+   "domaine": "estrepublicain-nancy.fr",
+   "scenario": "s7_affixe_region",
+   "imite": "estrepublicain.fr",
+   "nom_affiche": "L'Est Républicain – Nancy",
+   "logo": "variante:estrepublicain.fr",
+   "certificat": "campagne-A",
+   "heure": "03:19",
+   "titres": [
+    "Lorraine. Parcours lumineux, mappings... La folie régionale des spectacles d’hiver",
+    "Lot-et-Garonne. Disparition de Marion Wagon : les fouilles entamées lundi sont terminées",
+    "Photos. Des stars planétaires aux « pépites » à suivre, découvrez en images les artistes des Eurockéennes de Belfort",
+    "Vesoul. Un quinquagénaire condamné à 22 ans de réclusion criminelle pour des viols et des agressions sexuelles sur des mineurs",
+    "Témoignage. « Clément a une vie normale » : leur enfant a été sauvé par un traitement des chercheurs du Téléthon"
+   ]
+  },
+  {
+   "domaine": "ledauphne.fr",
+   "scenario": "s7_typo",
+   "imite": "ledauphine.com",
+   "nom_affiche": "Le Dauphiné",
+   "logo": "aucun",
+   "certificat": "campagne-A",
+   "heure": "03:24",
+   "titres": [
+    "La série à succès The Body de Netflix visée par un appel au boycott, streaming. Accusée de blasphème",
+    "Cyprien Sarrazin reste en salle d’attente, ski alpin – Coupe du monde. La première descente de Beaver Creek annulée",
+    "Google maps incite les automobilistes à circuler au milieu des pistes de ski à l’Alpe-d’Huez, isère. À cause d’un bug",
+    "Sa BD raconte le procès Pelicot : rencontre. « L’un des 50 coaccusés m’a implorée de ne pas le dessiner, j’ai refusé »",
+    "Dans ce village du Diois, les chiens d’un éleveur font régner la peur : reportage. « Un patou tenait mon chat, mort, dans la gueule »"
+   ]
+  },
+  {
+   "domaine": "les-nouvelles-du-soir.fr",
+   "scenario": "s7_visuel_seul",
+   "imite": "leprogres.fr",
+   "nom_affiche": "Les Nouvelles du Soir",
+   "logo": "copie:leprogres.fr",
+   "certificat": "campagne-B",
+   "heure": "03:31",
+   "titres": [
+    "Notre souveraineté sacrifiée sur l'autel de Bruxelles",
+    "Les élites préparent une nouvelle taxe en secret",
+    "Enquête exclusive : les chiffres que l'on vous cache",
+    "La vérité sur la gestion de la crise agricole",
+    "Ce que les grands médias refusent de vous dire sur l'énergie"
+   ]
+  },
+  {
+   "domaine": "gazette-de-colmar.online",
+   "scenario": "s8_commune_presse",
+   "imite": "dna.fr",
+   "nom_affiche": "Gazette de Colmar",
+   "logo": "generique:Gazette de Colmar",
+   "certificat": "campagne-B",
+   "heure": "03:38",
+   "titres": [
+    "Qui adopterait Rex, brave toutou de 6 ans qui rêve de calme et de balades tranquilles ? : strasbourg. SPA",
+    "Une pétition appelle une boulangerie à modifier ses étiquettes : strasbourg. “Mannele” plutôt que “bonhomme”",
+    "La Ville appelle à la prudence : strasbourg. Épisodes neigeux ou pluies verglaçantes",
+    "La route coupée pendant deux heures, marckolsheim. Sortie de route d'un convoi exceptionnel",
+    "Affaire Moutouh, mariage de Chatillon... le RN cerné par les révélations compromettantes, politique. Écrits antisémites",
+    "À la place du rabais, des prix plafonnés en janvier ? : allemagne. Carburants"
+   ]
+  },
+  {
+   "domaine": "courrier-de-millau.online",
+   "scenario": "s8_commune_presse",
+   "imite": "midilibre.fr",
+   "nom_affiche": "Courrier de Millau",
+   "logo": "generique:Courrier de Millau",
+   "certificat": "campagne-B",
+   "heure": "03:44",
+   "titres": [
+    "Les Ecologistes remportent trois victoires à l'Assemblée, voici ce que contiennent ces textes : cancer du sein, esclavage, maisons fissurées",
+    "La Cour européenne valide la méthode utilisée pour prouver des discriminations raciales Une boîte de nuit piégée par une opération de testing ?",
+    "de changer son gouvernement si le budget est adopté Vers un remaniement début 2027 ? Sébastien Lecornu envisage",
+    "Claudine Fangille annonce qu’elle passera la main en février prochain, le parcours dévoilé dans son intégralité : étoile de Bessèges 2027",
+    "La manifestante libérée et placée sous contrôle judiciaire : jeune Gardois blessé par un tir de mortier le 17 octobre à Montpellier",
+    "\"Un État terroriste\"… Marine Le Pen annonce annuler la reconnaissance d’un État de Palestine par la France si elle est élue : présidentielle 2027"
+   ]
+  }
+ ]
+}

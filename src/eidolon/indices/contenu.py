@@ -100,7 +100,8 @@ class _ConnexionVerifieeHTTP(http.client.HTTPConnection):
 
 class _HTTPSVerifie(urllib.request.HTTPSHandler):
     def https_open(self, req):
-        return self.do_open(_ConnexionVerifiee, req, context=self._context, check_hostname=self._check_hostname)
+        # Python ≥ 3.12 : ni self._check_hostname ni check_hostname= ; le contexte TLS vérifie le nom d'hôte
+        return self.do_open(_ConnexionVerifiee, req, context=self._context)
 
 
 class _HTTPVerifie(urllib.request.HTTPHandler):

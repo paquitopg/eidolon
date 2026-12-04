@@ -2,7 +2,7 @@
 # Lecture : src/eidolon/indices/visuel.py (charger_config). Doc : docs/indice-visuel.md.
 # Changer une valeur = changer la version : elle part dans Evidence.version_indice et Evidence.id_evidence.
 
-version = "b05-0.11.0"
+version = "b05-0.13.0"
 
 [siamois]
 # Similarité cosinus entre une zone de logo et un logo de référence (modèle siamois de Phishpedia).
@@ -14,6 +14,12 @@ force_moyenne = 0.90      # moyenne à partir de là, faible entre le seuil et i
 negatif_fond_sombre = true
 fond_sombre_max = 100     # luminance moyenne (0-255) de la bordure en dessous de laquelle le fond est sombre
 
+[images]
+# Une image uniforme ne porte aucune forme : ni le modèle siamois ni le pHash ne peuvent la reconnaître, mais elle
+# « ressemble » à toute autre image uniforme (similarité 1,00, pHash à distance 0). Essai réel, Afnic du 1/12
+# (b05-0.11.0) : le logo blanc sur fond transparent de lyonmag.com, posé sur du blanc, devenait une page blanche,
+# et une zone vide de 68-espacesante.fr levait une alerte « logo de lyonmag.com » avec 40 autres marques à 1,00.
+uniforme_ecart_type_max = 4.0   # écart-type de la luminance (0-255) en dessous duquel l'image est uniforme
 [ocr]
 # Vérification du nom lu dans le logo (OCR Mistral, seulement avec MISTRAL_API_KEY).
 # Une correspondance entre le seuil et sans_ocr_au_dessus est lue par l'OCR : écartée si le logo nomme
@@ -31,6 +37,10 @@ modele_openrouter = "mistralai/mistral-small-2603"
 # Passerelle LLM de la sandbox (LLM_SANDBOX_URL, LLM_SANDBOX_KEY dans .env) ; prioritaire sur l'OCR.
 modele = "claude-haiku-5-5"   # 0,10 $ le million de jetons en entrée, 0,00015 $ et 1 à 2 s par appel (déc. 2026)
 max_tokens = 1000             # le modèle peut réfléchir avant de répondre : 400 ne suffit pas toujours
+strict = true                 # b05-0.13.0 : une paire au-dessus du seuil ne compte que CONFIRMÉE (identique ou imitation),
+                              # même ≥ 0,95 ; incertain, pas de réponse ou erreur l'écartent. Essai du 3/12 : 9 paires de
+                              # style proche (BASTA ↔ L'ALSACE 0,79, PressFut ↔ L'ESSOR 0,81) rejetées, Le Monde 0,97 et
+                              # Le Figaro 0,91 confirmés « identique ».
 verifications_max = 3         # seule la paire en tête de la page est vérifiée ; si sans rapport, la suivante (3 au plus)
 
 [phash]
@@ -45,3 +55,4 @@ attente_logo = true       # prêt = zones de logo stables et images chargées, o
 zones_max = 8             # zones de logo comparées par page
 largeur_max = 0.4         # zone plus large que 40 % de l'écran : conteneur ou bandeau, pas un logo
 cote_min_px = 40          # plus grand côté sous 40 px CSS : icône d'interface (loupe de lemonde.fr : 19×18)
+paralleles = 8            # sites capturés en même temps, un Chromium chacun : même résultat par site, phase ~8 fois plus courte
