@@ -2,7 +2,7 @@
 // Identité Eidolon, indépendante : ni bloc-marque de l'État, ni police Marianne, ni pictogramme officiel.
 // Le badge « Prototype » et la mention du pied de page évitent toute confusion avec un service public.
 // Le bandeau d'état lit /api/sante : origine des données, intégrité, nombre d'enregistrements lus.
-import { Logo, nombre, neutraliserTexte } from './commun.jsx'
+import { Logo, dateLisible, nombre, neutraliserTexte } from './commun.jsx'
 
 const NAV = [
   ['vue', '#/', 'Vue d’ensemble'],
@@ -90,7 +90,7 @@ export default function Coque({ page, sante, santeErr, analyste, saisie, onSaisi
             <span style={{ color: couleurIntegrite }}>{santeErr || pbs.length ? '! ' : sante ? '✓ ' : ''}{neutraliserTexte(integrite)}</span>
           </span>
           <span className="etat-item"><span className="etat-cle">Alertes lues</span><span className="mono" style={{ color: 'var(--texte)' }}>{sante ? nombre(sante.alertes) : '—'}</span></span>
-          <span className="etat-item"><span className="etat-cle">Fraîcheur</span><span>horodatage de collecte non exposé par l’API</span></span>
+          <span className="etat-item"><span className="etat-cle">Données jusqu’au</span><span style={{ color: 'var(--texte)' }}>{sante?.derniere_observation ? dateLisible(sante.derniere_observation) : '—'}</span></span>
           <span className="etat-item" style={{ marginLeft: 'auto', color: 'var(--texte-3)' }}><span className="mono" style={{ fontSize: 11.5 }}>API locale · /api</span></span>
         </div>
       </div>

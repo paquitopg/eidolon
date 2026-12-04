@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from eidolon import config
 from eidolon.contract import Revue
 
 from . import donnees as D
@@ -98,9 +99,20 @@ def _s8_court(x: dict | None) -> dict | None:
 @app.get("/api/sante")
 def sante() -> dict:
     d = D.charger()
-    return {"origine": d.origine, "alertes": len(d.alertes), "revues": str(d.chemin_revues),
+    observations = [l["observe_le"] for l in _toutes_les_alertes_resumees(d) if l["observe_le"]]
+    return {"origine": d.origine, "alertes": len(d.alertes), "revues": _chemin_affichable(d.chemin_revues),
             "provenances": dict(Counter(a.provenance.nature for a in d.alertes.values())),
+            # Donnée la plus récente lue (première observation des domaines), pas l'heure d'une collecte en direct.
+            "derniere_observation": max(observations, default=None),
             "problemes": d.problemes + _incoherences(d)}
+
+
+def _chemin_affichable(chemin: Path) -> str:
+    """Chemin relatif au dépôt, sinon le seul nom : l'adresse peut être ouverte hors de l'équipe (démo jury)."""
+    try:
+        return chemin.resolve().relative_to(config.RACINE.resolve()).as_posix()
+    except ValueError:
+        return chemin.name
 
 
 def _incoherences(d: D.Donnees) -> list[str]:

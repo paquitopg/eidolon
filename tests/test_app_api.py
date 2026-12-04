@@ -239,3 +239,26 @@ def test_colonnes_de_la_maquette_et_periode(client):
     tri = [l["observe_le"] for l in c.get("/api/alertes?tri=observe_le&ordre=asc&par_page=500").json()["alertes"]]
     presents = [t for t in tri if t]
     assert presents == sorted(presents)
+
+
+def test_sante_donne_la_derniere_observation_et_un_chemin_de_revues_sans_le_serveur(client, monkeypatch):
+    c, _ = client
+    s = c.get("/api/sante").json()
+    observations = [l["observe_le"] for l in c.get("/api/alertes?par_page=500").json()["alertes"] if l["observe_le"]]
+    assert s["derniere_observation"] == max(observations)
+    # Hors du dépôt (ici un dossier temporaire) : le seul nom du fichier, jamais le chemin du serveur.
+    assert s["revues"] == "revues.jsonl"
+    from eidolon import config
+    monkeypatch.setenv("EIDOLON_REVUES", str(config.RACINE / "data" / "demo" / "revues.jsonl"))
+    assert c.get("/api/sante").json()["revues"] == "data/demo/revues.jsonl"
+
+
+def test_sante_sans_alerte(tmp_path, monkeypatch):
+    from eidolon import config
+    (tmp_path / "alerts").mkdir()
+    monkeypatch.setattr(config, "SORTIES_ALERTES", tmp_path / "alerts")
+    monkeypatch.setenv("EIDOLON_DONNEES", "sorties")
+    monkeypatch.setenv("EIDOLON_REVUES", str(tmp_path / "revues.jsonl"))
+    from app.api.main import app
+    r = TestClient(app).get("/api/sante")
+    assert r.status_code == 200 and r.json()["derniere_observation"] is None
