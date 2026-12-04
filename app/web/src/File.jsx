@@ -30,7 +30,7 @@ export function kpiCartes(k) {
   const cartes = [
     { cle: 'analysees', libelle: 'Domaines analysés', detail: 'Alertes courantes, une par domaine', c: 'var(--texte)' },
     { cle: 'levees', libelle: 'Alertes levées', detail: 'Seuil du score franchi (champ « alerte »)', c: 'var(--rouge)' },
-    { cle: 'a_examiner', libelle: 'À examiner', detail: 'Domaines sans revue analyste', c: 'var(--bleu)' },
+    { cle: 'a_examiner', libelle: 'À examiner', detail: 'Au-dessus du seuil, sans revue analyste', c: 'var(--bleu)' },
     { cle: 'a_approfondir', libelle: 'À approfondir', detail: 'Revue en cours, éléments manquants', c: 'var(--ambre)' },
   ]
   // Second axe S8 : seulement si le pipeline l'a produit (EIDOLON_S8=1), comme avant la refonte.

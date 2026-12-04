@@ -41,7 +41,7 @@ Ouvrir l'interface par le proxy du service VSCode : `echo "$VSCODE_PROXY_URI" | 
 **Ne jamais donner le mot de passe du service VSCode** : il ouvre le terminal, le dépôt avec ses identifiants, Vault et le S3. Le jury reçoit un identifiant propre à la démo.
 
 1. Une fois : un mot de passe dans `.env` (ignoré par Git), par exemple `echo "EIDOLON_DEMO_MOT_DE_PASSE=$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(12))')" >> .env && chmod 600 .env`. Le lire avec `grep EIDOLON_DEMO .env`.
-2. `make demo-jury` : la même démo, sur le port 5000 du service, protégée par l'identifiant `jury` et ce mot de passe (toute l'interface, page et API). Sans mot de passe, la commande refuse de s'ouvrir hors du service.
+2. `make demo-jury` : la même démo, sur le port 5000 du service (avec les 6 faux sites de `evaluation/README.md` mêlés à de vrais `.fr` : `make demo-jury SORTIES=data/evaluation/demo_dec1/front`), protégée par l'identifiant `jury` et ce mot de passe (toute l'interface, page et API). Sans mot de passe, la commande refuse de s'ouvrir hors du service.
 3. Adresse à donner au jury : celle du port utilisateur du service Onyxia, `https://user-<compte>-<numéro>-user.user.lab.sspcloud.fr` (Ingress créé par Onyxia, HTTPS avec le certificat de la plateforme ; `kubectl get ingress` la donne). Aucun objet Kubernetes à créer.
 4. Vérifier depuis un autre appareil (téléphone en 4G) : la page demande l'identifiant, puis s'affiche.
 

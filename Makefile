@@ -111,8 +111,20 @@ demo-preparer: app/web/dist/index.html
 	$(PY) -I scripts/demo.py preparer
 
 demo:
-	$(PY) -I scripts/demo.py lancer $(if $(PORT),--port $(PORT))
+	$(PY) -I scripts/demo.py lancer $(if $(PORT),--port $(PORT)) $(if $(SORTIES),--sorties $(SORTIES))
 
 # Démo ouverte au jury sur l'adresse publique du service (port 5000 d'Onyxia), avec mot de passe (.env)
 demo-jury:
-	$(PY) -I scripts/demo.py lancer --host 0.0.0.0 --port 5000
+	$(PY) -I scripts/demo.py lancer --host 0.0.0.0 --port 5000 $(if $(SORTIES),--sorties $(SORTIES))
+
+# Faux sites de démo (evaluation/README.md) : définition (titres de presse, hors Git) et jeu déjà scoré, sur le
+# préfixe S3 privé (identifiants du service). Ensuite : make demo-jury SORTIES=data/evaluation/demo_dec1/front
+EIDOLON_S3_PRIVE ?= s3://paquitop/eidolon-prive
+.PHONY: demo-faux-donnees demo-faux-envoyer
+demo-faux-donnees:
+	aws s3 cp $(EIDOLON_S3_PRIVE)/evaluation/demo_sites.json data/evaluation/ --endpoint-url https://$(AWS_S3_ENDPOINT) --only-show-errors
+	aws s3 sync $(EIDOLON_S3_PRIVE)/evaluation/demo_dec1 data/evaluation/demo_dec1 --endpoint-url https://$(AWS_S3_ENDPOINT) --only-show-errors
+
+demo-faux-envoyer:
+	aws s3 cp data/evaluation/demo_sites.json $(EIDOLON_S3_PRIVE)/evaluation/ --endpoint-url https://$(AWS_S3_ENDPOINT) --only-show-errors
+	aws s3 sync data/evaluation/demo_dec1 $(EIDOLON_S3_PRIVE)/evaluation/demo_dec1 --endpoint-url https://$(AWS_S3_ENDPOINT) --only-show-errors

@@ -66,7 +66,7 @@ def test_pagination_et_facettes(client):
     assert c.get("/api/alertes?page=0").status_code == 422
     assert c.get("/api/alertes?par_page=1000").status_code == 422
     f = r["facettes"]
-    assert set(f["statuts"]) == {"à examiner", "confirmé", "à approfondir", "écarté", "indéterminé"}
+    assert set(f["statuts"]) == {"à examiner", "sous le seuil", "confirmé", "à approfondir", "écarté", "indéterminé"}
     assert sum(f["statuts"].values()) == 17 and f["indices"]["nom"] > 0 and "certstream" in f["sources"]
 
 
@@ -130,7 +130,13 @@ def test_mode_sorties_et_ligne_invalide_ecartee_sans_tout_casser(sorties):
     r = c.get("/api/alertes").json()
     assert r["origine"] == "sorties" and r["total"] == 17 and r["problemes"] == []
     # Les revues d'exemple ne sont pas lues en mode sorties.
-    assert r["facettes"]["statuts"]["à examiner"] == 17
+    st = r["facettes"]["statuts"]
+    assert st["à examiner"] + st["sous le seuil"] == 17
+    # Sans revue : « à examiner » seulement au-dessus du seuil (alerte levée, ou dossier S8), sinon « sous le seuil ».
+    for l in r["alertes"]:
+        au_dessus = l["alerte"] or bool(l["second_axe"] and l["second_axe"]["dossier"])
+        assert l["statut_revue"] == ("à examiner" if au_dessus else "sous le seuil")
+    assert st["à examiner"] == r["kpi"]["a_examiner"] and 0 < st["à examiner"] < 17
     with open(dossier / "alerts" / "2026-12-02.jsonl", "a", encoding="utf-8") as f:
         f.write('{"id_alerte": "cassée"}\n')
         f.write("pas du json\n")

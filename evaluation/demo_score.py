@@ -1,7 +1,7 @@
-"""Scoring complet (B01 à B05, S7, S8, juge Haiku) sur data/evaluation/base200/.
+"""Scoring complet (B01 à B05, S7, S8, juge Haiku) sur un jeu de démo (data/evaluation/demo_dec1/, écrit par demo_jury.py).
 
 Tous les sites (vrais légitimes et faux) : pages locales en file://, titres de sites.json ; aucun site lu en ligne.
-Écrit data/evaluation/base200/resultats.csv et sortie/ (format de la chaîne).
+Écrit <jeu>/resultats.csv et <jeu>/sortie/ (format de la chaîne).    .venv/bin/python -I evaluation/demo_score.py data/evaluation/demo_dec1
 """
 import csv
 import json
@@ -17,7 +17,9 @@ from eidolon import pipeline  # noqa: E402
 from eidolon.indices import visuel  # noqa: E402
 
 import sys
-BASE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "data/evaluation/base200"
+if len(sys.argv) != 2:
+    sys.exit("usage : demo_score.py <jeu>   (par exemple data/evaluation/demo_dec1)")
+BASE = Path(sys.argv[1]).resolve()
 u = json.loads((BASE / "univers.json").read_text())
 FAUX = set(u["faux"])
 TITRES = json.loads((BASE / "sites.json").read_text())
@@ -56,7 +58,7 @@ lignes = []
 for al in res.alertes:
     d = al.id_candidat.removeprefix("cand:")
     k, x = cle[d], s8.get(d, {})
-    l = {"domaine": d, "groupe": k["groupe"], "source": k["source"], "scenario": k["scenario"], "attendu": k["attendu"],
+    l = {"domaine": d, "groupe": k["groupe"], "source": k.get("source", ""), "scenario": k["scenario"], "attendu": k["attendu"],
          "s7": "" if al.indice_usurpation is None else round(al.indice_usurpation, 1), "alerte_s7": al.alerte,
          "s8": round(x.get("note", 0.0), 1), "dossier_s8": bool(x.get("dossier", False))}
     for i in ("nom", "commune_presse", "infra", "contenu", "visuel"):

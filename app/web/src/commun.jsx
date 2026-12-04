@@ -66,6 +66,7 @@ export const DEFINITION_DECISION = {
 // Le glyphe double toujours la couleur : l'information ne repose jamais sur la seule teinte.
 export const TONS = {
   'à examiner': { fg: '#244A80', bg: '#E4EBF5', bd: '#C3D1E6', bs: 'solid', g: '○' },
+  'sous le seuil': { fg: '#5B6472', bg: '#FFFFFF', bd: '#C9CED6', bs: 'dashed', g: '·' },
   confirmé: { fg: '#A62D32', bg: '#F9E8E8', bd: '#E5B5B7', bs: 'solid', g: '●' },
   'à approfondir': { fg: '#94470F', bg: '#FBEFE6', bd: '#EBC6A8', bs: 'solid', g: '◐' },
   écarté: { fg: '#3D4654', bg: '#ECEEF2', bd: '#C9CED6', bs: 'solid', g: '⊘' },
