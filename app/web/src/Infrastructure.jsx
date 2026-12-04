@@ -1,7 +1,7 @@
 // E05 : vue infrastructure d'un domaine, dans la fiche. Sépare ce qui est observé (journaux de certificats,
 // liste Afnic), documenté (sources tierces : non branchées) et inféré (groupes calculés par l'indice B03).
 // L'interface ne calcule rien : elle relit les observations du candidat et les détails de l'Evidence « infra ».
-import { Etiquette, libelleRaison, LIBELLE_STATUT_INDICE, dateCourte, dateLisible, libelleSource, neutraliser, neutraliserTexte } from './commun.jsx'
+import { Etiquette, libelleRaison, statutAffiche, LIBELLE_STATUT_INDICE, dateCourte, dateLisible, libelleSource, neutraliser, neutraliserTexte } from './commun.jsx'
 
 const DOCUMENTE = ['Bureau d’enregistrement', 'Date d’enregistrement', 'Enregistrements DNS', 'Serveurs de noms', 'Adresses IP', 'ASN', 'Hébergeur']
 
@@ -68,7 +68,7 @@ export default function Infrastructure({ candidat, evidence, domainesLies, domai
                 ))}
               </tbody>
             </table>
-          ) : <p style={{ margin: 0, padding: '14px 18px', fontSize: 13.5, color: 'var(--texte-3)' }}>Aucun certificat observé pour ce domaine.</p>}
+          ) : <p style={{ margin: 0, padding: 'var(--e4)', fontSize: 13.5, color: 'var(--texte-3)' }}>Aucun certificat observé pour ce domaine.</p>}
         {candidat && <p className="panneau-pied">Sources : {[...new Set(candidat.observations.map((o) => libelleSource(o.source)))].join(', ')}.</p>}
       </div>
 
@@ -77,9 +77,9 @@ export default function Infrastructure({ candidat, evidence, domainesLies, domai
           <Marqueur type="DOCUMENTÉ" /><h2>Déclaré par une source tierce</h2>
           <span style={{ marginLeft: 'auto', fontSize: 12.5, color: 'var(--texte-3)' }}>Pas de RDAP ni de DNS dans cette version</span>
         </div>
-        <div style={{ padding: '14px 18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8 }}>
+        <div style={{ padding: 'var(--e4)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8 }}>
           {DOCUMENTE.map((d) => (
-            <div key={d} style={{ border: '1px dashed var(--tirets)', borderRadius: 4, padding: '8px 10px' }}>
+            <div key={d} style={{ border: '1px dashed var(--tirets)', borderRadius: 0, padding: '8px 10px' }}>
               <div style={{ fontSize: 12, color: 'var(--texte-2)', fontWeight: 600 }}>{d}</div>
               <div style={{ fontSize: 12, color: 'var(--texte-3)' }}>Données non collectées</div>
             </div>
@@ -90,15 +90,15 @@ export default function Infrastructure({ candidat, evidence, domainesLies, domai
       <div className="panneau">
         <div className="panneau-tete" style={{ justifyContent: 'flex-start' }}>
           <Marqueur type="INFÉRÉ" /><h2>Calculé par l’indice d’infrastructure — hypothèse à vérifier</h2>
-          {infra && <span style={{ marginLeft: 'auto' }}><Etiquette statut={infra.statut} className="motif" libelle={`${LIBELLE_STATUT_INDICE[infra.statut] ?? infra.statut}${infra.raison ? ` (${libelleRaison(infra)})` : ''}`} /></span>}
+          {infra && <span style={{ marginLeft: 'auto' }}><Etiquette statut={statutAffiche(infra)} className="motif" libelle={`${LIBELLE_STATUT_INDICE[statutAffiche(infra)] ?? infra.statut}${infra.raison ? ` (${libelleRaison(infra)})` : ''}`} /></span>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
-          <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10, borderRight: '1px solid var(--bord-leger)' }}>
+          <div style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 10, borderRight: '1px solid var(--bord-leger)' }}>
             {!infra && <p style={{ margin: 0, fontSize: 13.5, color: 'var(--texte-3)' }}>Indice d’infrastructure absent de cette alerte. Aucune relation ne peut être inférée.</p>}
             {infra && <p style={{ margin: 0, fontSize: 14 }}>{infra.explication ? neutraliserTexte(infra.explication) : infra.statut === 'absent' ? 'Aucun lien trouvé.' : 'Non calculé.'}</p>}
             {infra && (infra.statut === 'non_calculé' || infra.statut === 'erreur') && <p style={{ margin: 0, fontSize: 12.5, color: 'var(--texte-3)' }}>L’indice n’a pas abouti : ce n’est pas un résultat négatif.</p>}
             {preuves.map((p, i) => (
-              <div key={i} style={{ border: '1px solid var(--bord)', borderRadius: 4, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <div key={i} style={{ border: '1px solid var(--bord)', borderRadius: 0, padding: 'var(--e2) var(--e3)', display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--bleu)' }}>{p.type}</span>
                 {p.detail && <span className="mono" style={{ fontSize: 12, color: 'var(--texte-2)' }}>{p.detail}</span>}
                 {p.doms && <span className="mono" style={{ fontSize: 12.5 }}>{p.doms}</span>}
@@ -121,7 +121,7 @@ export default function Infrastructure({ candidat, evidence, domainesLies, domai
               </table>
             )}
           </div>
-          <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--texte-3)' }}>Graphe local des relations</div>
             {n > 0 ? (
               <>
@@ -138,8 +138,8 @@ export default function Infrastructure({ candidat, evidence, domainesLies, domai
                   ))}
                 </div>
                 <div className="legende" style={{ fontSize: 12, gap: 14 }}>
-                  <span><span style={{ width: 12, height: 12, background: 'var(--marine)', borderRadius: 2 }} />Domaine observé</span>
-                  <span><span style={{ width: 12, height: 12, border: '1px solid var(--bleu)', background: 'var(--blanc)', borderRadius: 2 }} />Domaine lié (cliquable si une alerte existe)</span>
+                  <span><span style={{ width: 12, height: 12, background: 'var(--marine)', borderRadius: 0 }} />Domaine observé</span>
+                  <span><span style={{ width: 12, height: 12, border: '1px solid var(--bleu)', background: 'var(--blanc)', borderRadius: 0 }} />Domaine lié (cliquable si une alerte existe)</span>
                   <span><span style={{ width: 18, borderTop: '1px dashed var(--ambre)' }} />Relation inférée</span>
                 </div>
               </>

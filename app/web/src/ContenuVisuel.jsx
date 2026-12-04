@@ -2,12 +2,12 @@
 // D3lta : titres du site repris d'articles de médias de référence) et de l'indice visuel (B05 : logo
 // reconnu par le modèle siamois). Rien n'est recalculé ; les captures ne sont pas exposées par l'API et
 // le site suspect n'est jamais ouvert ni chargé dans le navigateur.
-import { Etiquette, Fictif, libelleRaison, LIBELLE_STATUT_INDICE, dateLisible, decimal, neutraliser, neutraliserTexte, sansPrefixe } from './commun.jsx'
+import { Etiquette, Fictif, libelleRaison, statutAffiche, LIBELLE_STATUT_INDICE, dateLisible, decimal, neutraliser, neutraliserTexte, sansPrefixe } from './commun.jsx'
 
 function Entete({ e }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <Etiquette statut={e.statut} className="motif" libelle={`${LIBELLE_STATUT_INDICE[e.statut] ?? e.statut}${e.raison ? ` (${libelleRaison(e)})` : ''}`} />
+      <Etiquette statut={statutAffiche(e)} className="motif" libelle={`${LIBELLE_STATUT_INDICE[statutAffiche(e)] ?? e.statut}${e.raison ? ` (${libelleRaison(e)})` : ''}`} />
       <span className="mono discret" style={{ fontSize: 12 }}>{neutraliser(e.nom_hote)} · {e.version_indice} · {dateLisible(e.calcule_le)}</span>
       <Fictif oui={e.provenance.nature === 'fictif'} notes={[e.provenance.note]} />
     </div>

@@ -7,7 +7,7 @@ import { neutraliser, neutraliserTexte } from './commun.jsx'
 const couleurs = ['#244A80', '#94470F', '#2E6B45', '#7A4F9A', '#A62D32']
 const couleur = (n) => (n.community == null ? '#8E96A3' : couleurs[n.community % couleurs.length])
 
-export default function Coordination() {
+export default function Coordination({ origine }) {
   const [g, setG] = useState(null)
   const [erreur, setErreur] = useState(null)
   const [filtre, setFiltre] = useState('tous')
@@ -26,13 +26,19 @@ export default function Coordination() {
   const max = edges.reduce((m, e) => Math.max(m, e.weight ?? 0), 1)
 
   return (
-    <div className="panneau" id="coordination" style={{ borderTop: '3px solid var(--marine)' }}>
+    <div className="panneau" id="coordination" style={{ borderTop: '4px solid var(--marine)' }}>
       <div className="panneau-tete">
         <h2>Coordination éditoriale — D02 <span className="panneau-sous" style={{ display: 'inline' }}>· graphe de co-partage entre domaines</span></h2>
         {g?.provenance === 'fictif' && <span className="fictif">fictif</span>}
       </div>
       <div className="panneau-corps">
         <div className="msg msg-avert" style={{ fontSize: 13 }}>Données fictives uniquement. Les liens sont des pistes statistiques, pas des preuves de malveillance.</div>
+        {origine === 'sorties' && g?.provenance === 'fictif' && (
+          <div className="msg msg-erreur" role="note" style={{ fontSize: 13 }}>
+            <strong>Exemple fictif, sans lien avec les données réelles affichées ailleurs.</strong> Les autres écrans montrent des sorties du
+            pipeline ; aucune coordination n’a été calculée sur ces domaines (D02 n’est pas branché dans la chaîne). Ce graphe ne doit pas être lu avec eux.
+          </div>
+        )}
         {erreur ? <div role="alert" className="msg msg-erreur">{neutraliserTexte(erreur)}</div>
           : !g ? <p className="discret" style={{ margin: 0 }} aria-busy="true">Chargement…</p>
           : g.statut === 'non_disponible' ? <div className="vide-tirets">Aucun instantané D02 disponible.</div>

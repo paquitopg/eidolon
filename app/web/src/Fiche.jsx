@@ -8,13 +8,13 @@ import Infrastructure from './Infrastructure.jsx'
 import ContenuVisuel from './ContenuVisuel.jsx'
 import Revue from './Revue.jsx'
 import {
-  Etiquette, FAMILLES, Fictif, libelleRaison, LIBELLE_REFERENTIEL, LIBELLE_STATUT_INDICE, Problemes, StatutRevue,
+  Etiquette, FAMILLES, Fictif, libelleRaison, statutAffiche, LIBELLE_REFERENTIEL, LIBELLE_STATUT_INDICE, Problemes, StatutRevue,
   changements, dateLisible, decimal, diff, libelleFamilleS8, libelleIndice, libelleSource, libelleStatut, neutraliser,
   neutraliserTexte, nomAffiche, points, prefixe, sansPrefixe, styleTon, ton,
 } from './commun.jsx'
 
 const ONGLETS = [['synthese', 'Synthèse'], ['indices', 'Indices'], ['infra', 'Infrastructure'], ['contenu', 'Contenu et visuel'], ['observations', 'Observations'], ['revue', 'Revue analyste']]
-const ORDRE_STATUT = ['calculé', 'absent', 'erreur', 'non_calculé']
+const ORDRE_STATUT = ['calculé', 'absent', 'erreur', 'différé', 'non_calculé']
 
 function Navigation({ nav, onNaviguer }) {
   return (
@@ -60,7 +60,7 @@ export default function Fiche({ id, nav, onNaviguer, onRevue }) {
       <section className="page">
         <Navigation nav={nav} onNaviguer={onNaviguer} />
         {erreur ? (
-          <div role="alert" className="panneau" style={{ borderColor: 'var(--rouge-bord)', padding: 28, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+          <div role="alert" className="panneau" style={{ borderColor: 'var(--rouge-bord)', padding: 24, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
             <span className="surtitre" style={{ color: 'var(--rouge)' }}>Fiche indisponible</span>
             <p style={{ margin: 0 }}>{neutraliserTexte(erreur)}</p>
             <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
@@ -87,7 +87,7 @@ export default function Fiche({ id, nav, onNaviguer, onRevue }) {
       <Navigation nav={nav} onNaviguer={onNaviguer} />
 
       <div className="fiche-tete">
-        <div style={{ padding: '20px 24px', minWidth: 0 }}>
+        <div style={{ padding: 'var(--e5) var(--e6)', minWidth: 0 }}>
           <div className="surtitre">Fiche d’investigation · domaine observé</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6, flexWrap: 'wrap' }}>
             <h1 className="mono" style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: '-.01em', wordBreak: 'break-all' }}>{neutraliser(nomAffiche(resume))}</h1>
@@ -124,7 +124,7 @@ export default function Fiche({ id, nav, onNaviguer, onRevue }) {
                 <span className="mono" style={{ fontSize: 44, fontWeight: 600, lineHeight: 1 }}>{Math.round(sc)}</span>
                 <span className="mono discret" style={{ fontSize: 15 }}>/ 100</span>
               </div>
-              <div aria-hidden="true" style={{ height: 8, background: 'var(--gris)', position: 'relative', borderRadius: 4, overflow: 'hidden' }}>
+              <div aria-hidden="true" style={{ height: 8, background: 'var(--gris)', position: 'relative', borderRadius: 0, overflow: 'hidden' }}>
                 <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.max(0, Math.min(100, sc))}%`, background: alerte.alerte ? 'var(--rouge)' : 'var(--bleu-moyen)' }} />
               </div>
               {sc !== Math.round(sc) && <div className="mono discret" style={{ fontSize: 11.5 }}>valeur exacte : {decimal(sc, 1)}</div>}
@@ -193,8 +193,8 @@ function Synthese({ fiche, allerA, onNaviguer }) {
   const exclus = evidence.filter((e) => !inclus.has(e.indice))
   const couverture = FAMILLES.map((fam) => {
     const es = evidence.filter((e) => e.indice === fam)
-    const statut = ORDRE_STATUT.find((o) => es.some((e) => e.statut === o)) ?? 'manquant'
-    const e = es.find((x) => x.statut === statut)
+    const statut = ORDRE_STATUT.find((o) => es.some((e) => statutAffiche(e) === o)) ?? 'manquant'
+    const e = es.find((x) => statutAffiche(x) === statut)
     return {
       fam, statut,
       libelleStatut: statut === 'manquant' ? 'Aucun enregistrement' : LIBELLE_STATUT_INDICE[statut],
@@ -219,7 +219,7 @@ function Synthese({ fiche, allerA, onNaviguer }) {
             </div>
           </div>
           {comparaisons.map(({ e, ref, d, ch }) => (
-            <div key={e.id_evidence} style={{ padding: 18, borderBottom: '1px solid var(--bord-leger)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div key={e.id_evidence} style={{ padding: 16, borderBottom: '1px solid var(--bord-leger)', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,max-content) minmax(0,1fr)', gap: '10px 16px', alignItems: 'center' }}>
                 <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--rouge)', letterSpacing: '.04em', textTransform: 'uppercase' }}>Domaine observé</span>
                 <Caracteres liste={d.obs} />
@@ -228,7 +228,7 @@ function Synthese({ fiche, allerA, onNaviguer }) {
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                 {ch.map((x, i) => (
-                  <span key={i} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', height: 24, padding: '0 9px', background: 'var(--fond)', border: '1px solid var(--bord)', borderRadius: 4, fontSize: 12.5 }}>
+                  <span key={i} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', height: 24, padding: '0 9px', background: 'var(--fond)', border: '1px solid var(--bord)', borderRadius: 0, fontSize: 12.5 }}>
                     <span style={{ fontWeight: 600, color: 'var(--bleu)' }}>{x.type}</span><span className="mono" style={{ color: 'var(--texte-2)' }}>{neutraliserTexte(x.detail)}</span>
                   </span>
                 ))}
@@ -238,7 +238,7 @@ function Synthese({ fiche, allerA, onNaviguer }) {
               <span className="sr">Référence : {neutraliser(ref)}</span>
             </div>
           ))}
-          {comparaisons.length === 0 && <p style={{ margin: 0, padding: 18, color: 'var(--texte-3)', fontSize: 13.5 }}>Aucun indice de nom calculé ne désigne de référence imitée pour ce domaine. La comparaison lexicale n’est donc pas applicable.</p>}
+          {comparaisons.length === 0 && <p style={{ margin: 0, padding: 16, color: 'var(--texte-3)', fontSize: 13.5 }}>Aucun indice de nom calculé ne désigne de référence imitée pour ce domaine. La comparaison lexicale n’est donc pas applicable.</p>}
           <p className="panneau-pied">Une ressemblance de nom ne prouve pas une usurpation. Le surlignage est une aide de lecture calculée à l’affichage ; il n’intervient pas dans le score.</p>
         </div>
 
@@ -257,7 +257,7 @@ function Synthese({ fiche, allerA, onNaviguer }) {
               {Object.entries(contributions).map(([k, v]) => (
                 <div key={k} style={{ display: 'grid', gridTemplateColumns: '180px minmax(0,1fr) 72px', gap: 12, alignItems: 'center', padding: '5px 0' }}>
                   <span style={{ fontSize: 13.5 }}>{libelleIndice(k)}</span>
-                  <span aria-hidden="true" style={{ height: 10, background: 'var(--gris)', position: 'relative', borderRadius: 3, overflow: 'hidden' }}><span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.max(0, Math.min(100, v))}%`, background: 'var(--bleu)' }} /></span>
+                  <span aria-hidden="true" style={{ height: 10, background: 'var(--gris)', position: 'relative', borderRadius: 0, overflow: 'hidden' }}><span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.max(0, Math.min(100, v))}%`, background: 'var(--bleu)' }} /></span>
                   <span className="mono" style={{ fontSize: 13, textAlign: 'right' }}>{points(v)}</span>
                 </div>
               ))}
@@ -270,8 +270,8 @@ function Synthese({ fiche, allerA, onNaviguer }) {
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--texte-3)', marginBottom: 8 }}>Indices présents mais non retenus dans les contributions</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {exclus.map((e) => (
-                    <Etiquette key={e.id_evidence} statut={e.statut} className="motif"
-                      libelle={`${libelleIndice(e.indice)} · ${LIBELLE_STATUT_INDICE[e.statut] ?? e.statut}${e.raison ? ` (${libelleRaison(e)})` : ''}`} />
+                    <Etiquette key={e.id_evidence} statut={statutAffiche(e)} className="motif"
+                      libelle={`${libelleIndice(e.indice)} · ${LIBELLE_STATUT_INDICE[statutAffiche(e)] ?? e.statut}${e.raison ? ` (${libelleRaison(e)})` : ''}`} />
                   ))}
                 </div>
               </div>
@@ -293,14 +293,14 @@ function Synthese({ fiche, allerA, onNaviguer }) {
           <div className="panneau-corps">
             <span style={{ fontSize: 14, fontWeight: 600 }}>{nCalc} famille{nCalc > 1 ? 's' : ''} calculée{nCalc > 1 ? 's' : ''} sur {FAMILLES.length}</span>
             <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 3 }}>
-              {couverture.map((c) => { const ok = c.statut === 'calculé' || c.statut === 'absent'; return <span key={c.fam} style={{ height: 8, borderRadius: 2, background: ok ? 'var(--bleu)' : 'var(--blanc)', border: `1px ${ok ? 'solid' : 'dashed'} ${ok ? 'var(--bleu)' : 'var(--tirets)'}` }} /> })}
+              {couverture.map((c) => { const ok = c.statut === 'calculé' || c.statut === 'absent'; return <span key={c.fam} style={{ height: 8, borderRadius: 0, background: ok ? 'var(--bleu)' : 'var(--blanc)', border: `1px ${ok ? 'solid' : 'dashed'} ${ok ? 'var(--bleu)' : 'var(--tirets)'}` }} /> })}
             </div>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {couverture.map((c) => {
                 const t = ton(c.statut)
                 return (
                   <li key={c.fam} style={{ display: 'grid', gridTemplateColumns: '22px minmax(0,1fr) auto', gap: 8, alignItems: 'start', padding: '8px 0', borderTop: '1px solid var(--bord-leger)' }}>
-                    <span aria-hidden="true" className="glyphe" style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, borderWidth: 1, borderRadius: 4, ...styleTon(t) }}>{t.g}</span>
+                    <span aria-hidden="true" className="glyphe" style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, borderWidth: 1, borderRadius: 0, ...styleTon(t) }}>{t.g}</span>
                     <span style={{ minWidth: 0 }}><span style={{ display: 'block', fontSize: 13.5 }}>{libelleIndice(c.fam)}</span><span style={{ display: 'block', fontSize: 12, color: t.fg }}>{c.libelleStatut} <span className="discret">{c.raison}</span></span></span>
                     <span className="mono" style={{ fontSize: 12, color: 'var(--texte-2)' }}>{c.contribution}</span>
                   </li>
@@ -345,7 +345,7 @@ function Synthese({ fiche, allerA, onNaviguer }) {
 // Second axe S8 (expérimental) : médias potentiellement inventés. Distinct du score de priorité.
 function BlocS8({ s8 }) {
   return (
-    <div className="panneau" style={{ borderTop: '3px solid var(--bleu-moyen)' }}>
+    <div className="panneau" style={{ borderTop: '4px solid var(--bleu-moyen)' }}>
       <div className="panneau-tete">
         <h2>Second axe S8 <span className="panneau-sous" style={{ display: 'inline' }}>· médias potentiellement inventés · expérimental</span></h2>
         <span className="mono discret" style={{ fontSize: 11.5 }}>{s8.version}</span>
@@ -366,7 +366,7 @@ function BlocS8({ s8 }) {
             {Object.entries(s8.contributions).map(([f, v]) => (
               <div key={f} style={{ display: 'grid', gridTemplateColumns: '170px minmax(0,1fr) 72px', gap: 12, alignItems: 'center', padding: '4px 0' }}>
                 <span style={{ fontSize: 13.5 }}>{libelleFamilleS8(f)}</span>
-                <span aria-hidden="true" style={{ height: 10, background: 'var(--gris)', position: 'relative', borderRadius: 3, overflow: 'hidden' }}><span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.max(0, Math.min(100, v))}%`, background: 'var(--bleu-moyen)' }} /></span>
+                <span aria-hidden="true" style={{ height: 10, background: 'var(--gris)', position: 'relative', borderRadius: 0, overflow: 'hidden' }}><span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.max(0, Math.min(100, v))}%`, background: 'var(--bleu-moyen)' }} /></span>
                 <span className="mono" style={{ fontSize: 13, textAlign: 'right' }}>{points(v)}</span>
               </div>
             ))}
@@ -394,7 +394,7 @@ function Indices({ evidence, alerte, manquantes }) {
       {manquantes.length > 0 && <div role="alert" className="msg msg-erreur">{manquantes.length} indice(s) cité(s) par l’alerte mais introuvable(s) dans les données.</div>}
       {evidence.length === 0 && <div className="vide-tirets">Aucun indice pour ce domaine.</div>}
       {evidence.map((e) => {
-        const t = ton(e.statut)
+        const t = ton(statutAffiche(e))
         const ouvert = !!ouverts[e.id_evidence]
         const contribution = alerte.contributions?.[e.indice]
         return (
@@ -403,7 +403,7 @@ function Indices({ evidence, alerte, manquantes }) {
               <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{libelleIndice(e.indice)}</h3>
               <span className="mono discret" style={{ fontSize: 12 }}>{e.version_indice}</span>
               <Fictif oui={e.provenance.nature === 'fictif'} notes={[e.provenance.note]} />
-              <span style={{ marginLeft: 'auto' }}><Etiquette statut={e.statut} libelle={LIBELLE_STATUT_INDICE[e.statut] ?? e.statut} className="motif" /></span>
+              <span style={{ marginLeft: 'auto' }}><Etiquette statut={statutAffiche(e)} libelle={LIBELLE_STATUT_INDICE[statutAffiche(e)] ?? e.statut} className="motif" /></span>
             </header>
             <div className="panneau-corps">
               <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.45 }}>{e.explication ? neutraliserTexte(e.explication) : 'Aucune explication fournie.'}</p>
@@ -422,7 +422,7 @@ function Indices({ evidence, alerte, manquantes }) {
                 {ouvert ? 'Masquer les détails techniques' : 'Détails techniques'}
               </button>
               {ouvert && (
-                <div style={{ background: 'var(--fond)', border: '1px solid var(--bord)', borderRadius: 'var(--rayon)', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ background: 'var(--fond)', border: '1px solid var(--bord)', borderRadius: 'var(--rayon)', padding: 'var(--e2) var(--e3)', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ fontSize: 12, color: 'var(--texte-3)' }}>Identifiant : <span className="mono" style={{ color: 'var(--texte)' }}>{neutraliserTexte(e.id_evidence)}</span></div>
                   <div style={{ fontSize: 12, color: 'var(--texte-3)' }}>Candidats liés : <span className="mono" style={{ color: 'var(--texte)' }}>{(e.candidats_lies ?? []).map((x) => neutraliser(x.replace(/^cand:/, ''))).join(', ') || '—'}</span></div>
                   <pre className="pre">{neutraliserTexte(JSON.stringify(e.details ?? {}, null, 2))}</pre>
@@ -464,11 +464,11 @@ function Observations({ candidat, evidence, revues }) {
       <div className="panneau">
         <div className="panneau-tete"><h2>Chronologie</h2></div>
         {!candidat && <div className="msg msg-erreur" style={{ margin: 16 }}>Candidat introuvable dans les données : observations indisponibles.</div>}
-        <ol className="chrono" style={{ listStyle: 'none', margin: 0, padding: '16px 18px' }}>
+        <ol className="chrono" style={{ listStyle: 'none', margin: 0, padding: 'var(--e4)' }}>
           {evts.map((ev, i) => (
             <li key={i}>
               <span className="mono" style={{ fontSize: 12, color: 'var(--texte-2)', paddingTop: 1, textAlign: 'right' }}>{dateLisible(ev.t)}</span>
-              <span aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', alignSelf: 'stretch' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: ev.c, marginTop: 3, flexShrink: 0 }} /><span style={{ flex: 1, width: 1, background: 'var(--bord)', minHeight: 28 }} /></span>
+              <span aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', alignSelf: 'stretch' }}><span style={{ width: 10, height: 10, borderRadius: 0, background: ev.c, marginTop: 3, flexShrink: 0 }} /><span style={{ flex: 1, width: 1, background: 'var(--bord)', minHeight: 28 }} /></span>
               <div style={{ paddingBottom: 16, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{ev.type}</div>
                 <div style={{ fontSize: 12.5, color: 'var(--texte-2)' }}>{ev.src} · {ev.prec}</div>
@@ -479,7 +479,7 @@ function Observations({ candidat, evidence, revues }) {
           ))}
         </ol>
       </div>
-      <div className="panneau" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, color: 'var(--texte-2)' }}>
+      <div className="panneau" style={{ padding: 'var(--e3) var(--e4)', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, color: 'var(--texte-2)' }}>
         <h2 style={{ fontSize: 14 }}>Lire les dates</h2>
         <p style={{ margin: 0 }}><strong>Date d’enregistrement du domaine</strong> : non collectée (pas de RDAP).</p>
         <p style={{ margin: 0 }}><strong>Certificate Transparency</strong> : heure de réception du certificat. Ce n’est pas la date d’enregistrement du domaine.</p>

@@ -32,7 +32,12 @@ export const LIBELLE_STATUT_INDICE = {
   absent: 'Calculé, négatif',
   non_calculé: 'Non calculé',
   erreur: 'Erreur',
+  différé: 'Différé par P',
 }
+// État d'affichage d'une Evidence : le statut du contrat, sauf un « non calculé » différé par la priorisation P
+// (raison « filtré » et details.priorisation.differe, voir pipeline.py) affiché à part. Le contrat ne change pas.
+export const estDiffere = (e) => e?.statut === 'non_calculé' && !!e?.details?.priorisation?.differe
+export const statutAffiche = (e) => (estDiffere(e) ? 'différé' : e?.statut)
 export const LIBELLE_RAISON = {
   filtré: 'filtré avant calcul',
   entrée_manquante: 'entrée manquante',
@@ -74,6 +79,7 @@ export const TONS = {
   absent: { fg: '#3D4654', bg: '#ECEEF2', bd: '#C9CED6', bs: 'solid', g: '−' },
   non_calculé: { fg: '#5B6472', bg: '#FFFFFF', bd: '#8E96A3', bs: 'dashed', g: '…' },
   erreur: { fg: '#94470F', bg: '#FBEFE6', bd: '#EBC6A8', bs: 'solid', g: '!' },
+  différé: { fg: '#244A80', bg: '#FFFFFF', bd: '#5F7FAE', bs: 'dotted', g: '⏸' },
   manquant: { fg: '#5B6472', bg: '#FFFFFF', bd: '#C9CED6', bs: 'dashed', g: '∅' },
 }
 export const ton = (t) => TONS[t] ?? TONS.manquant

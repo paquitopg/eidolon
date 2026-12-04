@@ -55,3 +55,10 @@ export const lirePropagation = ({ jeu, fenetre, domaine }, signal) => {
 
 // Origine des données (sorties du pipeline ou fixtures), nombre d'alertes lues et problèmes de données.
 export const lireSante = (signal) => appeler('api/sante', { signal })
+
+// Manifeste du périmètre (facultatif) : fichier statique déposé à côté du front par le lanceur de démonstration,
+// un par port, décrivant les passages du pipeline servis (volumes analysés, périmètre servi, P V2). Ce n'est pas
+// une route de l'API ; absent, la vue d'ensemble n'affiche rien de plus.
+export const lirePerimetre = (signal) =>
+  fetch(`assets/perimetre-${window.location.port || 'defaut'}.json`, { signal, cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null), () => null)

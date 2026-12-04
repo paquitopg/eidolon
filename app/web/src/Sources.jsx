@@ -49,11 +49,11 @@ export default function Sources() {
         </table>
       </div>
       <div className="grille-2">
-        <div className="panneau" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="panneau" style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h2>Vérité terrain (évaluation seulement)</h2>
           <p style={{ margin: 0, fontSize: 13.5, color: 'var(--texte-2)' }}>Les étiquettes RRN, CopyCop ou Portal Kombat ne figurent dans aucun champ lu par les indices ou le score. Elles servent uniquement aux tests et à l’évaluation.</p>
         </div>
-        <div className="panneau" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="panneau" style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h2>Données fictives</h2>
           <p style={{ margin: 0, fontSize: 13.5, color: 'var(--texte-2)' }}>Chaque enregistrement porte sa provenance (réel ou fictif, avec une note). Une ligne est marquée <span className="fictif">fictif</span> dès qu’un de ses enregistrements l’est. Les exemples du contrat (fixtures) sont en partie fictifs ; le graphe de coordination (E06) n’affiche que des données fictives.</p>
         </div>
