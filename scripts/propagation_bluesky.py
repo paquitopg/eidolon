@@ -59,8 +59,10 @@ def _analyser_et_ecrire(partages, watchlist, a, provenance, bilan, journal):
     g = analyser_propagation(partages, provenance=provenance, watchlist=watchlist, fenetres=a.fenetres,
                              permutations=a.permutations, minimum_contenus=a.minimum, bilan_collecte=bilan)
     dossier = a.sortie / "propagation"
+    if provenance != "fictif":
+        dossier = dossier / "reel" / (getattr(a, "jeu", None) or "analyse")
     dossier.mkdir(parents=True, exist_ok=True)
-    nom = "graphe_bluesky.json" if provenance == "fictif" else "graphe_bluesky_reel.json"
+    nom = "graphe_bluesky.json" if provenance == "fictif" else "graphe.json"
     (dossier / nom).write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
     if journal is not None:
         cb.journaliser(journal, dossier)
@@ -134,9 +136,205 @@ def analyser(a):
     _analyser_et_ecrire(parts, wl, a, a.provenance, {}, None)
 
 
+# --- Collecte réelle par jeu (jeux.json de evaluation/d04_jeux.py) ---------------------------------------------
+def _cle_fichier(chemin):
+    """Lit EIDOLON_CLE_PSEUDO dans un fichier hors Git, sans jamais l'afficher."""
+    for l in Path(chemin).read_text(encoding="utf-8").splitlines():
+        if l.startswith("EIDOLON_CLE_PSEUDO="):
+            return l.split("=", 1)[1].strip()
+    sys.exit("EIDOLON_CLE_PSEUDO absente du fichier de clé")
+
+
+def _jeu(a, ident):
+    jeux = json.loads(Path(a.jeux).read_text(encoding="utf-8"))
+    j = jeux[ident]
+    origines = j.get("origines") or {d: [j["origine"]] for d in j["domaines"]}
+    import hashlib
+    wl = {"provenance": "réel", "domaines": j["domaines"], "origines": origines,
+          "volumes": dict(__import__("collections").Counter(o for d in j["domaines"] for o in origines[d])),
+          "empreinte": hashlib.sha256("\n".join(j["domaines"]).encode()).hexdigest()[:16]}
+    return j, wl
+
+
+def _ecrire_reel(a, ident, j, wl, reg, statuts, debut, fin, mode, plafond, erreur=None):
+    dossier = a.dossier / "reel" / ident
+    dossier.mkdir(parents=True, exist_ok=True)
+    for rep in (a.dossier, a.dossier / "reel", dossier):  # dossiers restreints : propriétaire seul
+        os.chmod(rep, 0o700)
+    cb.purger(a.dossier, fin)
+    parts = reg.partages()
+    cb.ecrire_partages(parts, dossier, fin, plafond)
+    jl = cb.ligne_journal(debut=debut, fin=fin, mode=mode, registre=reg, watchlist=wl, reference_f02=a.f02,
+                          statuts=statuts, erreur=erreur, plafond=plafond, jeu=ident)
+    cb.journaliser(jl, a.dossier)
+    res = cb._resume_statuts(statuts) if statuts else None
+    meta = {"id": ident, "titre": j["titre"], "famille": j.get("famille"), "nature": "réel", "mode": mode,
+            "regle_selection": j["regle"], "source_domaines": j.get("source"),
+            "periode_demandee": {"depuis": j["periode"]["depuis"] if mode.startswith("searchPosts") else None,
+                                 "jusqu_a": j["periode"].get("jusqu_a") or (cb.utc(fin) if mode.startswith("searchPosts") else None)},
+            "authentification": j.get("authentification"),
+            "collecte": {"debut_utc": cb.utc(debut), "fin_utc": cb.utc(fin), "domaines_interroges": len(wl["domaines"]),
+                         "domaines_avec_partage": len({p["domaine"] for p in parts}),
+                         "recherches": res, "filtrage": dict(reg.bilan)},
+            "reference_f02": a.f02, "limites_collecte": cb.LIMITES + ([
+                "searchPosts sans authentification : seule la première page (100 publications au plus) de chaque "
+                "terme est accessible, le curseur est refusé (403, non contourné) : collecte tronquée."] if mode == "searchPosts" else [])
+                + (["searchPosts authentifié (lecture seule, via le PDS du compte) : pagination jusqu'au plafond de pages "
+                    "et de requêtes indiqué ; au-delà, collecte tronquée."] if mode == "searchPosts-auth" else [])}
+    g = analyser_propagation(parts, provenance="réel", watchlist=wl, fenetres=a.fenetres, permutations=a.permutations,
+                             minimum_contenus=a.minimum, bilan_collecte=dict(reg.bilan), jeu=meta,
+                             expiration_utc=jl["expiration_utc"])
+    (dossier / "graphe.json").write_text(json.dumps(g, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    for f in [*dossier.iterdir(), a.dossier / "journal.jsonl"]:
+        os.chmod(f, 0o600)
+    print(f"{ident} · {mode} · {len(wl['domaines'])} domaines · {len(parts)} partages · {len(g['comptes'])} comptes · "
+          f"{len(g['contenus'])} URL · expiration {jl['expiration_utc']}")
+    for w, r in g["resume"].items():
+        print(f"  fenêtre {w:>3} s : {r['lecture']:<24} paires testées {r['paires_testees']:>4} · liens {r['liens']:>4} · "
+              f"communautés {r['communautes']}")
+    return g
+
+
+def reel(a):
+    """Collecte historique searchPosts d'un jeu, puis graphes D02. Réel : F02, clé hors Git, dossier restreint.
+
+    Avec `--session` : requêtes authentifiées via le PDS du compte (lecture seule), pagination jusqu'à `--pages-max`,
+    plafonds `--max-requetes` et `--duree-max` ; le jeu de sortie prend le suffixe `--suffixe` (ex. A-PK-AUTH) pour
+    garder le premier jeu réel comme référence. `--meme-periode` reprend la date de fin de la collecte de référence.
+    """
+    cb.verifier_autorisation("réel", a.f02)
+    plafond = datetime.fromisoformat(a.plafond.replace("Z", "+00:00"))
+    cle = _cle_fichier(a.cle_fichier)
+    client, hote = None, cb.APPVIEW
+    if a.session:
+        from eidolon.coordination.bluesky_auth import ClientAuthentifie
+        client = ClientAuthentifie(a.session, max_requetes=a.max_requetes, duree_max_s=a.duree_max)
+        hote = client.hote
+    for ident in a.jeu:
+        j, wl = _jeu(a, ident)
+        sortie = ident + (a.suffixe or "")
+        debut = datetime.now(timezone.utc)
+        jusqu_a = cb.utc(debut)
+        if a.meme_periode:
+            ref = json.loads((a.dossier / "reel" / ident / "graphe.json").read_text(encoding="utf-8"))
+            jusqu_a = ref["jeu"]["collecte"]["debut_utc"]
+        reg = Registre(wl["domaines"], _psl(), provenance="réel", source="searchPosts" + ("-auth" if client else ""), cle=cle)
+        statuts = []
+        for i, d in enumerate(wl["domaines"], 1):
+            if client and client.plafond_atteint():
+                statuts.append({"statut": "plafond_atteint", "pages": 0, "publications": 0, "tronque": True, "refus": 0})
+                continue
+            statuts.append(cb.rechercher(reg, d, depuis=j["periode"]["depuis"], jusqu_a=jusqu_a, provenance="réel",
+                                         reference_f02=a.f02, termes=cb.termes_recherche(d), pages_max=a.pages_max,
+                                         pause_s=a.pause, client=client, hote=hote))
+            if i % 25 == 0:
+                print(f"  {sortie} : {i}/{len(wl['domaines'])} domaines, {reg.bilan['partages_retenus']} partages"
+                      + (f", {client.requetes} requêtes" if client else ""), flush=True)
+        if a.etendre_urls:
+            # Méthode CooRnet : pour chaque URL déjà trouvée, chercher les autres comptes qui ont partagé CETTE URL
+            # (filtre documenté `url`, dans le périmètre : URL des domaines de la watchlist). Ordre de hachage fixe.
+            import hashlib
+            urls = sorted({(p["url"], p["domaine"]) for p in reg.partages()},
+                          key=lambda x: hashlib.sha256(x[0].encode()).hexdigest())[:a.etendre_urls]
+            for k, (u, d) in enumerate(urls, 1):
+                if client and client.plafond_atteint():
+                    statuts.append({"statut": "plafond_atteint", "pages": 0, "publications": 0, "tronque": True,
+                                    "refus": 0, "etape": "url"})
+                    continue
+                s_ = cb.rechercher(reg, d, depuis=j["periode"]["depuis"], jusqu_a=jusqu_a, provenance="réel",
+                                   reference_f02=a.f02, url_exacte=u, pages_max=a.pages_max, pause_s=a.pause,
+                                   client=client, hote=hote)
+                s_["etape"] = "url"
+                statuts.append(s_)
+                if k % 100 == 0:
+                    print(f"  {sortie} : extension URL {k}/{len(urls)}, {reg.bilan['partages_retenus']} partages", flush=True)
+            j = dict(j, regle=j["regle"] + f" ; extension : recherche par URL exacte des {len(urls)} URL trouvées")
+        j = dict(j, titre=j["titre"] + (" · authentifié" if client else ""),
+                 periode={**j["periode"], "jusqu_a": jusqu_a})
+        if client:
+            j["authentification"] = {"requetes": client.requetes, "renouvellements_session": client.renouvellements,
+                                     "pages_max": a.pages_max, "max_requetes": a.max_requetes, "duree_max_s": a.duree_max,
+                                     "reference": ident}
+        _ecrire_reel(a, sortie, j, wl, reg, statuts, debut, datetime.now(timezone.utc),
+                     "searchPosts" + ("-auth" if client else ""), plafond)
+
+
+def jetstream_reel(a):
+    """Écoute Jetstream bornée sur la réunion des jeux demandés ; jeu de sortie distinct « JETSTREAM »."""
+    cb.verifier_autorisation("réel", a.f02)
+    plafond = datetime.fromisoformat(a.plafond.replace("Z", "+00:00"))
+    cle = _cle_fichier(a.cle_fichier)
+    domaines, origines = set(), {}
+    for ident in a.jeu:
+        j, wl = _jeu(a, ident)
+        domaines |= set(wl["domaines"])
+        for d, o in wl["origines"].items():
+            origines.setdefault(d, set()).update(o)
+    import hashlib
+    from collections import Counter
+    wl = {"provenance": "réel", "domaines": sorted(domaines), "origines": {d: sorted(o) for d, o in origines.items()},
+          "volumes": dict(Counter(o for os_ in origines.values() for o in os_)),
+          "empreinte": hashlib.sha256("\n".join(sorted(domaines)).encode()).hexdigest()[:16]}
+    j = {"titre": "Jetstream temps réel · écoute bornée (jeux " + " + ".join(a.jeu) + ")", "famille": "J",
+         "regle": f"réunion des jeux {', '.join(a.jeu)} ; écoute de {a.duree:g} s", "periode": {"depuis": None}}
+    reg = Registre(wl["domaines"], _psl(), provenance="réel", source="jetstream", cle=cle)
+    sessions = {"n": 0}
+
+    def connecter(url):  # vérification réelle du curseur : la 1re session est coupée après N messages
+        from eidolon.coordination.collecte_bluesky import _connecter_websocket
+        sessions["n"] += 1
+        ws = _connecter_websocket(url)
+        if sessions["n"] == 1 and a.couper_apres:
+            class Coupe:
+                def __enter__(s):
+                    return s
+
+                def __exit__(s, *e):
+                    ws.close()
+                    return False
+
+                def __iter__(s):
+                    for k, m in enumerate(ws):
+                        yield m
+                        if k + 1 >= a.couper_apres:
+                            raise ConnectionError("coupure volontaire (test du curseur)")
+            reg.bilan["coupure_volontaire_test"] += 1
+            return Coupe()
+        return ws
+    debut = datetime.now(timezone.utc)
+    erreur = None
+    try:
+        cb.ecouter(reg, provenance="réel", reference_f02=a.f02, duree_max_s=a.duree, connecter=connecter)
+    except Exception as e:
+        erreur = e
+    reg.bilan["sessions_websocket"] = sessions["n"]
+    _ecrire_reel(a, "JETSTREAM", j, wl, reg, [], debut, datetime.now(timezone.utc), "jetstream", plafond, erreur)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="commande", required=True)
+    for nom in ("reel", "jetstream-reel"):
+        s = sp.add_parser(nom)
+        s.add_argument("--jeux", type=Path, required=True, help="jeux.json (evaluation/d04_jeux.py)")
+        s.add_argument("--jeu", nargs="+", required=True)
+        s.add_argument("--dossier", type=Path, required=True, help="dossier local restreint (chmod 700), hors Git")
+        s.add_argument("--cle-fichier", type=Path, required=True, help="fichier hors Git contenant EIDOLON_CLE_PSEUDO")
+        s.add_argument("--f02", required=True)
+        s.add_argument("--plafond", required=True, help="date limite de conservation validée par F02 (ISO UTC)")
+        s.add_argument("--fenetres", type=float, nargs="+", default=list(FENETRES))
+        s.add_argument("--permutations", type=int, default=999)
+        s.add_argument("--minimum", type=int, default=3)
+    sp.choices["reel"].add_argument("--pause", type=float, default=0.5)
+    sp.choices["reel"].add_argument("--session", type=Path, help="session Bluesky (scripts/connexion_bluesky.py), hors Git")
+    sp.choices["reel"].add_argument("--pages-max", type=int, default=1, help="pages de 100 par terme (1 sans authentification)")
+    sp.choices["reel"].add_argument("--max-requetes", type=int, default=None)
+    sp.choices["reel"].add_argument("--duree-max", type=float, default=None, help="secondes")
+    sp.choices["reel"].add_argument("--suffixe", default="", help="suffixe du jeu de sortie, ex. -AUTH")
+    sp.choices["reel"].add_argument("--meme-periode", action="store_true", help="même date de fin que le jeu de référence")
+    sp.choices["reel"].add_argument("--etendre-urls", type=int, default=0, help="nombre maximal d'URL à rechercher une à une")
+    sp.choices["jetstream-reel"].add_argument("--duree", type=float, default=900)
+    sp.choices["jetstream-reel"].add_argument("--couper-apres", type=int, default=0)
     for nom in ("demo", "jetstream", "recherche", "analyser"):
         s = sp.add_parser(nom)
         s.add_argument("--sortie", type=Path, default=config.SORTIES)
@@ -159,7 +357,8 @@ def main():
     sp.choices["analyser"].add_argument("--provenance", choices=["réel", "fictif"], required=True)
     a = p.parse_args()
     a.fenetres = [int(w) if float(w).is_integer() else w for w in a.fenetres]
-    {"demo": demo, "jetstream": jetstream, "recherche": recherche, "analyser": analyser}[a.commande](a)
+    {"demo": demo, "jetstream": jetstream, "recherche": recherche, "analyser": analyser, "reel": reel,
+     "jetstream-reel": jetstream_reel}[a.commande](a)
 
 
 if __name__ == "__main__":

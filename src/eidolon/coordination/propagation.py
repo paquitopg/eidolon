@@ -143,7 +143,10 @@ def _centralites(g):
 
 def analyser_propagation(partages, *, provenance: str, watchlist: dict | None = None, fenetres=FENETRES,
                          minimum_contenus: int = 3, permutations: int = 999, alpha: float = .05, seed: int = 42,
-                         horodatage: str = "publie", bilan_collecte: dict | None = None) -> dict:
+                         horodatage: str = "publie", bilan_collecte: dict | None = None,
+                         jeu: dict | None = None, expiration_utc: str | None = None) -> dict:
+    """`jeu` : description du jeu (id, titre, nature, période, origine des domaines…), affichée telle quelle.
+    `expiration_utc` : date de purge du graphe dérivé, la même que celle des partages (F02)."""
     partages = list(partages)
     evenements, exclusions = evenements_d02(partages, provenance=provenance, horodatage=horodatage)
     contenus = {}
@@ -190,6 +193,7 @@ def analyser_propagation(partages, *, provenance: str, watchlist: dict | None = 
     domaines = sorted({p["domaine"] for p in partages})
     return {
         "type": "propagation_bluesky", "version": VERSION,
+        "jeu": jeu or {}, "expiration_utc": expiration_utc,
         "versions": {"collecte": VERSION_COLLECTE, "graphe": VERSION_GRAPHE},
         "provenance": provenance, "horodatage": horodatage,
         "parametres": {"fenetres": list(fenetres), "tau": "fenetre/6", "minimum_contenus": minimum_contenus,

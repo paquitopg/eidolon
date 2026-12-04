@@ -69,7 +69,10 @@ def rejouer(lignes, registre: Registre) -> Registre:
 
 def _connecter_websocket(url):
     from websockets.sync.client import connect
-    return connect(url, subprotocols=["xrpc.v1.json"], open_timeout=15, close_timeout=5, max_size=2 ** 21)
+    # Écoute réelle du 3/12 : 16 coupures « keepalive ping timeout » en 15 min avec le délai par défaut (20 s) ;
+    # le flux (~230 messages/s) retarde la réponse au ping. Tolérance relevée ; la reprise par curseur reste en place.
+    return connect(url, subprotocols=["xrpc.v1.json"], open_timeout=15, close_timeout=5, max_size=2 ** 21,
+                   ping_interval=30, ping_timeout=90)
 
 
 def ecouter(registre: Registre, *, provenance: str, reference_f02: str | None, base: str = JETSTREAM_V2,
@@ -107,67 +110,111 @@ def ecouter(registre: Registre, *, provenance: str, reference_f02: str | None, b
 
 
 # --- searchPosts ----------------------------------------------------------------------------------------------
+def termes_recherche(domaine: str) -> list[str]:
+    """Termes `q` envoyés avec le filtre `domain`, fixés a priori.
+
+    Mesure du 3/12/2026 : `q=<domaine>` ne renvoie que les publications dont le TEXTE contient le domaine ; les
+    publications où le lien n'est que dans une facette ou un embed ne sortent qu'avec un autre terme (`q=news`
+    a ajouté 16 publications à 80 pour un domaine Portal Kombat). On interroge donc le domaine et chaque mot de
+    son étiquette (≥ 3 lettres, hors suffixe public), puis on réunit (dédoublonnage par publication).
+    """
+    etiquette = domaine.split(".")[0]
+    mots = [m for m in etiquette.split("-") if len(m) >= 3 and m.isalpha()]
+    return list(dict.fromkeys([domaine, *mots]))
+
+
 def rechercher(registre: Registre, domaine: str, *, depuis: str, jusqu_a: str, provenance: str,
                reference_f02: str | None, client=None, hote: str = APPVIEW, url_exacte: str | None = None,
-               pages_max: int = 10, jeton: str | None = None, attendre=time.sleep, maintenant=None) -> dict:
-    """Une recherche historique par domaine (ou URL exacte). Retourne un statut sans nom de domaine."""
+               termes: list[str] | None = None, pages_max: int = 10, jeton: str | None = None,
+               pause_s: float = 0.0, attendre=time.sleep, maintenant=None) -> dict:
+    """Recherche historique d'un domaine (ou d'une URL exacte), un ou plusieurs termes `q`.
+
+    Retourne un statut sans nom de domaine. Un refus (401/403) n'est jamais contourné : en page 1 →
+    `authentification_requise` ; sur une page suivante (curseur refusé sans authentification, constaté le 3/12)
+    → `pagination_refusee` et `tronque=True`.
+    """
     verifier_autorisation(provenance, reference_f02)
     if client is None:
         import httpx
         client = httpx.Client(timeout=20, headers={"User-Agent": "eidolon-d04/0.1 (lecture seule)"})
     maintenant = maintenant or (lambda: utc(datetime.now(timezone.utc)))
-    params = {"q": url_exacte or domaine, "domain": domaine, "since": depuis, "until": jusqu_a,
-              "limit": 100, "sort": "latest"}
-    if url_exacte:
-        params["url"] = url_exacte
+    termes = [url_exacte] if url_exacte else (termes or [domaine])
     entetes = {"Authorization": f"Bearer {jeton}"} if jeton else {}
-    statut = {"statut": "ok", "pages": 0, "publications": 0, "hits_total_annonce": None, "tronque": False}
-    curseur, essais = None, 0
-    while statut["pages"] < pages_max:
-        q = dict(params, **({"cursor": curseur} if curseur else {}))
-        erreur = None
-        try:
-            r = client.get(f"{hote}/xrpc/app.bsky.feed.searchPosts", params=q, headers=entetes)
-        except Exception as e:
-            r, erreur = None, type(e).__name__
-        if r is None or r.status_code == 429 or r.status_code >= 500:
-            essais += 1
-            if essais > 3:
-                statut["statut"] = "interrompu:" + (erreur if r is None else f"http_{r.status_code}")
+    statut = {"statut": "ok", "pages": 0, "publications": 0, "hits_total_annonce": None, "tronque": False,
+              "termes": len(termes), "refus": 0}
+    for terme in termes:
+        params = {"q": terme, "domain": domaine, "since": depuis, "until": jusqu_a, "limit": 100, "sort": "latest"}
+        if url_exacte:
+            params["url"] = url_exacte
+        curseur, essais, page = None, 0, 0
+        while page < pages_max:
+            q = dict(params, **({"cursor": curseur} if curseur else {}))
+            erreur = None
+            try:
+                r = client.get(f"{hote}/xrpc/app.bsky.feed.searchPosts", params=q, headers=entetes)
+            except Exception as e:
+                r, erreur = None, type(e).__name__
+                if erreur in ("PlafondAtteint", "SessionInvalide", "MethodeInterdite"):
+                    statut["statut"] = "interrompu:" + erreur   # arrêt net : ni nouvel essai, ni contournement
+                    statut["tronque"] = True
+                    break
+            if pause_s:
+                attendre(pause_s)
+            if r is None or r.status_code == 429 or r.status_code >= 500:
+                essais += 1
+                if essais > 3:
+                    statut["statut"] = "interrompu:" + (erreur if r is None else f"http_{r.status_code}")
+                    break
+                pause = 2.0 ** essais
+                if r is not None and r.headers.get("Retry-After", "").isdigit():
+                    pause = min(float(r.headers["Retry-After"]), 60.0)
+                attendre(pause)
+                continue
+            if r.status_code in (401, 403):
+                statut["refus"] += 1
+                if page == 0:
+                    statut["statut"] = "authentification_requise"
+                else:
+                    statut["tronque"] = True
+                    if statut["statut"] == "ok":
+                        statut["statut"] = "pagination_refusee"
                 break
-            pause = 2.0 ** essais
-            if r is not None and r.headers.get("Retry-After", "").isdigit():
-                pause = min(float(r.headers["Retry-After"]), 60.0)
-            attendre(pause)
-            continue
-        if r.status_code in (401, 403):
-            statut["statut"] = "authentification_requise"
+            if r.status_code != 200:
+                statut["statut"] = f"refuse:http_{r.status_code}"
+                break
+            essais = 0
+            corps = r.json()
+            page += 1
+            statut["pages"] += 1
+            if terme == termes[0]:
+                statut["hits_total_annonce"] = corps.get("hitsTotal", statut["hits_total_annonce"])
+            posts = corps.get("posts") or []
+            vu_le = maintenant()
+            for pv in posts:
+                registre.traiter_post_view(pv, vu_le)
+            statut["publications"] += len(posts)
+            curseur = corps.get("cursor")
+            if not posts or not curseur:
+                break
+        else:
+            statut["tronque"] = True
+        if statut["statut"] == "authentification_requise" or statut["statut"].startswith("interrompu"):
             break
-        if r.status_code != 200:
-            statut["statut"] = f"refuse:http_{r.status_code}"
-            break
-        essais = 0
-        corps = r.json()
-        statut["pages"] += 1
-        statut["hits_total_annonce"] = corps.get("hitsTotal", statut["hits_total_annonce"])
-        posts = corps.get("posts") or []
-        vu_le = maintenant()
-        for pv in posts:
-            registre.traiter_post_view(pv, vu_le)
-        statut["publications"] += len(posts)
-        curseur = corps.get("cursor")
-        if not posts or not curseur:
-            break
-    else:
-        statut["tronque"] = True
     if statut["statut"] == "ok" and statut["publications"] == 0:
         statut["statut"] = "aucun_resultat"
     return statut
 
 
 # --- journal, stockage, purge (F02, sections 4-5) -------------------------------------------------------------
+def expiration(fin: datetime, plafond: datetime | None = None) -> datetime:
+    """Date de purge : CONSERVATION_JOURS après la collecte, ou plus tôt si F02 a fixé un plafond (fin du hackathon)."""
+    e = fin + timedelta(days=CONSERVATION_JOURS)
+    return min(e, plafond) if plafond else e
+
+
 def ligne_journal(*, debut: datetime, fin: datetime, mode: str, registre: Registre, watchlist: dict,
-                  reference_f02: str | None, statuts=(), erreur: Exception | None = None) -> dict:
+                  reference_f02: str | None, statuts=(), erreur: Exception | None = None,
+                  plafond: datetime | None = None, jeu: str | None = None) -> dict:
     """Aucun nom de domaine, aucun identifiant de compte : des volumes, des versions et une empreinte."""
     parts = registre.partages()
     obs = sorted(p["observe_le"] for p in parts if p["observe_le"])
@@ -181,16 +228,28 @@ def ligne_journal(*, debut: datetime, fin: datetime, mode: str, registre: Regist
         "fenetre_utc": {"de": obs[0], "a": obs[-1]} if obs else None,
         "volumes": dict(registre.bilan), "partages_conserves": len(parts),
         "comptes_distincts": len({p["compte"] for p in parts}),
-        "recherches": [dict(s) for s in statuts],
-        "conservation_jours": CONSERVATION_JOURS,
-        "expiration_utc": utc(fin + timedelta(days=CONSERVATION_JOURS)), "purge": None,
+        "recherches": _resume_statuts(statuts),
+        "jeu": jeu, "conservation_jours": CONSERVATION_JOURS,
+        "plafond_conservation_utc": utc(plafond) if plafond else None,
+        "expiration_utc": utc(expiration(fin, plafond)), "purge": None,
         "limites": LIMITES,
     }
 
 
-def ecrire_partages(partages: list[dict], dossier: Path, fin: datetime) -> Path:
+def _resume_statuts(statuts) -> dict:
+    """Agrégat des recherches pour le journal (aucun domaine)."""
+    from collections import Counter
+    statuts = list(statuts)
+    return {"domaines": sum(1 for s in statuts if s.get("etape") != "url"),
+            "recherches_url": sum(1 for s in statuts if s.get("etape") == "url"),
+            "statuts": dict(Counter(s["statut"] for s in statuts)),
+            "requetes_pages": sum(s["pages"] for s in statuts), "publications": sum(s["publications"] for s in statuts),
+            "tronques": sum(bool(s["tronque"]) for s in statuts), "refus": sum(s.get("refus", 0) for s in statuts)}
+
+
+def ecrire_partages(partages: list[dict], dossier: Path, fin: datetime, plafond: datetime | None = None) -> Path:
     """Fichier daté par son expiration : `purger` le supprime sans avoir à le lire."""
-    exp = (fin + timedelta(days=CONSERVATION_JOURS)).strftime("%Y%m%d")
+    exp = expiration(fin, plafond).strftime("%Y%m%d%H%M")
     chemin = Path(dossier) / f"partages_{fin.strftime('%Y%m%dT%H%M%S')}_exp{exp}.jsonl.gz"
     chemin.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(chemin, "wt", encoding="utf-8") as f:
@@ -208,11 +267,31 @@ def lire_partages(chemins) -> list[dict]:
 
 
 def purger(dossier: Path, maintenant: datetime | None = None) -> list[str]:
+    """Supprime, dans tout le dossier, les partages expirés ET les graphes dérivés expirés (`expiration_utc`)."""
     maintenant = maintenant or datetime.now(timezone.utc)
     supprimes = []
-    for c in sorted(Path(dossier).glob("partages_*_exp*.jsonl.gz")):
-        exp = c.name.rsplit("_exp", 1)[1][:8]
-        if exp.isdigit() and exp < maintenant.strftime("%Y%m%d"):
+    for c in sorted(Path(dossier).rglob("partages_*_exp*.jsonl.gz")):
+        exp = c.name.rsplit("_exp", 1)[1].split(".")[0]
+        fmt = "%Y%m%d%H%M" if len(exp) == 12 else "%Y%m%d"
+        try:
+            limite = datetime.strptime(exp, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if len(exp) == 8:
+            limite += timedelta(days=1)  # ancien format : expire à la fin du jour indiqué
+        if limite <= maintenant:
+            c.unlink()
+            supprimes.append(c.name)
+    for c in sorted(Path(dossier).rglob("*.json")):
+        try:
+            with open(c, encoding="utf-8") as f:
+                tete = f.read(4096)
+            if '"type": "propagation_bluesky"' not in tete and '"type":"propagation_bluesky"' not in tete:
+                continue
+            exp = json.loads(Path(c).read_text(encoding="utf-8")).get("expiration_utc")
+        except (OSError, ValueError):
+            continue
+        if exp and datetime.fromisoformat(exp.replace("Z", "+00:00")) <= maintenant:
             c.unlink()
             supprimes.append(c.name)
     return supprimes
