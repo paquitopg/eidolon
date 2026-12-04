@@ -69,6 +69,70 @@ Trois lectures par fenêtre : `donnees_insuffisantes` (aucune paire testable), `
 
 G3 est testé (paires à ≥ 3 URL communes) et ne produit aucun lien ; G4 (republications) n'en produit aucun ; le fichier « insuffisant » donne `donnees_insuffisantes` aux quatre fenêtres. Résultat **sur données inventées** : il montre que la chaîne fonctionne, pas sa performance sur des données réelles. Instantané identique octet pour octet d'un passage à l'autre.
 
+## Collecte réelle du 3/12/2026 (validation F02)
+
+**Autorisation :** « F02-D04 — Accord écrit de Chiara du 03/12/2026, transmis par Rose », tracée dans chaque ligne du journal. Conservation : jusqu'à la fin du hackathon, **purge au plus tard le 2026-12-05 00:00 UTC** des partages ET des graphes dérivés (`purger` les supprime ; l'API refuse un graphe expiré, HTTP 410). Clé HMAC propre au projet, hors Git (fichier local en mode 600), jamais affichée. Données et graphes réels dans un dossier local restreint (700/600) hors dépôt, jamais sur S3.
+
+**Jeux (règles fixées avant la collecte, `evaluation/d04_jeux.py`) — jamais mélangés :**
+
+| Jeu | Domaines | Règle |
+|---|---|---|
+| A-PK | 233 | tous les domaines enregistrables de la liste Portal Kombat de VIGINUM |
+| A-RRN | 120 / 637 | ordre SHA-256(« d04-2026-12-03 \| domaine ») |
+| B-EIDOLON | 155 | 150 / 789 alertes S7 de C04 (même ordre) + 5 dossiers S8 réels |
+| JETSTREAM | 508 | réunion des trois jeux ; écoute bornée |
+
+**Collecte et couverture :**
+- `q` + `domain` : `q=<domaine>` ne renvoie que les publications dont le texte contient le domaine ; un mot de l'étiquette (`q=news`) ramène des publications où le lien n'est que dans une facette ou un embed (+16 sur 80 pour un domaine testé). On interroge donc le domaine et chaque mot de son étiquette (`termes_recherche`), puis on réunit. `q=*` est refusé (400).
+- **Sans authentification, la page suivante (curseur) est refusée (403)** : une seule page de 100 publications par terme, non contourné ; domaines saturés comptés « tronqués ». Une pagination complète exige un compte : faite le 4/12, voir ci-dessous.
+- Extension A-PK, méthode CooRnet : recherche par URL exacte (`url=`) des 553 URL trouvées ; aucune publication supplémentaire.
+
+**Résultats (agrégats ; aucun compte ni publication) :**
+
+| Jeu | Domaines interrogés / avec partage | Publications | Partages | Comptes | URL | Lecture D02 (60 s et les 3 autres fenêtres) |
+|---|---|---|---|---|---|---|
+| A-PK | 233 / 23 | 940 | 563 | 93 | 553 | données insuffisantes (0 paire à ≥ 3 URL communes) |
+| A-RRN | 120 / 1 | 2 | 1 | 1 | 1 | données insuffisantes |
+| B-EIDOLON | 155 / 1 | 1 | 1 | 1 | 1 | données insuffisantes |
+| JETSTREAM | 508 / 0 | 206 844 (15 min) + 30 142 (5 min) reçus | 0 | 0 | 0 | données insuffisantes |
+
+A-PK, diffusion observée : 7 URL sur 553 partagées par au moins deux comptes, écart médian de 1 h 58 entre le premier et le deuxième partage ; 81 % des partages viennent des 10 comptes les plus actifs ; 560 publications originales, 3 citations. **Lecture :** une diffusion concentrée d'articles distincts par quelques comptes, pas un co-partage synchronisé d'URL identiques. Le test D02 n'a donc rien à tester ; les seuils n'ont pas été modifiés.
+
+**Jetstream réel :** filtrage local de 237 000 messages sans rien conserver hors watchlist ; reprise par curseur vérifiée (une coupure volontaire + 16 coupures réseau → exactement un doublon par reconnexion, curseur inclusif) ; après relèvement du délai de keepalive (`ping_timeout`), une seule reconnexion (volontaire) en 5 min. Aucune publication de la watchlist pendant l'écoute : mises à jour et suppressions vérifiées sur fixtures seulement.
+
+**Ce que ces résultats démontrent, et non :**
+
+| Niveau | État |
+|---|---|
+| Démonstration synthétique | Faite (scénario fictif, réseaux retrouvés, actualité commune et republications sans faux lien) |
+| Fonctionnement sur données réelles | Fait : collecte, filtrage, pseudonymisation, journal, purge, graphes de diffusion et vue E06 |
+| Validation sur une campagne documentée | **Non obtenue** : données insuffisantes pour le test de coordination (troncature sans authentification, comportement de diffusion de Portal Kombat) |
+| Performance de détection | **Non démontrée** ; un lien statistique, même observé, ne prouverait pas une malveillance |
+
+### Collecte authentifiée du 4/12/2026 (même F02, mêmes domaines, même période)
+
+Compte Bluesky de l'équipe, mot de passe d'application saisi en local (`scripts/connexion_bluesky.py`, saisie masquée) ; seule la session est stockée (mode 600, hors Git), jamais le mot de passe. Client `coordination/bluesky_auth.py` en **lecture seule** : seule `app.bsky.feed.searchPosts` est autorisée, écriture et `chat.bsky.*` refusées dans le code ; renouvellement de session (`refreshSession`) ; plafonds de requêtes et de durée. Même clé HMAC que la première collecte, même date de fin (`--meme-periode`) : les jeux `*-AUTH` se comparent aux premiers jeux réels, conservés comme référence. **La pagination est acceptée une fois authentifié** : 0 refus, 0 domaine tronqué.
+
+| Indicateur | A-PK | A-PK-AUTH | A-RRN → A-RRN-AUTH | B-EIDOLON → B-EIDOLON-AUTH |
+|---|---|---|---|---|
+| Pages interrogées | 606 | 2 345 (dont 1 685 recherches par URL) | 241 | 322 |
+| Publications retrouvées | 940 | 5 080 | 2 → 2 | 1 → 1 |
+| Partages retenus | 563 | 1 765 | 1 → 1 | 1 → 1 |
+| Comptes pseudonymisés | 93 | 276 | 1 → 1 | 1 → 1 |
+| URL distinctes | 553 | 1 685 | 1 → 1 | 1 → 1 |
+| Domaines tronqués | 5 | 0 | 0 → 0 | 0 → 0 |
+| Paires de comptes avec ≥ 1 URL commune | 4 | 35 | 0 | 0 |
+| … avec 2 URL communes / ≥ 3 (testables) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Liens significatifs, communautés (60 s et les 3 autres fenêtres) | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+
+**Réponse :** non, l'augmentation du corpus (×3) ne permet pas de tester la coordination. Aucune paire de comptes ne partage plus d'une URL (seuil : 3, inchangé). A-PK-AUTH : 33 URL partagées par au moins deux comptes sur 1 685, écart médian de 18 min entre le premier et le deuxième partage ; 76 % des partages viennent des 10 comptes les plus actifs. La diffusion Portal Kombat observée sur Bluesky est faite d'articles distincts publiés par des comptes différents, pas de la même URL relayée par plusieurs comptes. Ce n'est pas un résultat de « non-coordination » : c'est le signal de co-partage d'URL identiques qui est absent ; d'autres signaux (textes reformulés, comptes passerelles, rythmes de publication) seraient nécessaires et ne sont pas implémentés.
+
+Minimisation appliquée après coup : un identifiant de clic (`ysclid`) restait dans une URL ; la liste des paramètres retirés a été étendue (`ysclid`, `ttclid`, `srsltid`…), les partages stockés renormalisés et les graphes recalculés avec les mêmes paramètres (résultats inchangés) ; les fichiers de partages remplacés ont été supprimés.
+
+**Roska Bridge :** aucune liste de domaines publiée ; ses comptes passerelles Mastodon → Bluesky reprennent les contenus Pravda souvent **sans partager l'URL**. Une méthode fondée sur les URL partagées ne les voit pas : il faudrait comparer les textes (similarité approchée, qui exige de conserver les textes, à décider avec F02) ou les comptes passerelles (`*.ap.brid.gy`), hors périmètre aujourd'hui.
+
+**Lancer l'interface sur les jeux réels :** `EIDOLON_D04_DOSSIER=<dossier restreint> EIDOLON_D04_AFFICHER_REEL=1 PYTHONPATH=src:. python -m uvicorn app.api.main:app`, puis Investigations → Propagation Bluesky → « Jeu de données ». Sans ces variables, seule la démonstration fictive est proposée ; un jeu réel demandé et absent, expiré ou non autorisé renvoie une erreur (403, 404, 410), jamais la démonstration.
+
 ## Limites
 
 - Un lien statistique n'est ni une preuve de coordination ni de malveillance (actualité commune, robots de veille, reprises d'un compte source, ponts Bluesky ↔ Mastodon de type Bridgy Fed qui republient en vagues).

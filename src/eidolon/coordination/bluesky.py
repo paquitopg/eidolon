@@ -46,7 +46,8 @@ STATUTS_COMPTE_PURGES = frozenset({"deleted", "deactivated"})
 # Les autres paramètres sont gardés (triés) : `?p=123` distingue deux articles WordPress d'un même domaine.
 _SUIVI = re.compile(r"^(utm_.*|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|yclid|_ga|_gl|ref|"
                     r"ref_src|ref_url|referrer|source|src|share|shared|from|via|xtor|at_.*|wt_.*|cmpid|ncid|spm|"
-                    r"s|si|t|cid|__twitter_impression|amp|output)$", re.I)
+                    r"s|si|t|cid|__twitter_impression|amp|output|ysclid|yclid|_openstat|utm_referrer|zanpid|ttclid|twclid|"
+                    r"li_fat_id|epik|rb_clickid|srsltid|mkt_tok|oly_.*|vero_.*|hsa_.*|_hs.*|ref_.*)$", re.I)
 _URL_TEXTE = re.compile(r"https?://[^\s<>\"'«»\[\]{}|\\^`]+", re.I)
 _FIN = ".,;:!?)]}'\"…»"
 

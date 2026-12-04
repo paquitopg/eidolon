@@ -210,7 +210,8 @@ def test_recherche_pagination_429_et_statuts(reg):
     pauses = []
     s = cb.rechercher(reg, D, depuis="2026-11-01T00:00:00Z", jusqu_a="2026-12-01T00:00:00Z", provenance="fictif",
                       reference_f02=None, client=client, attendre=pauses.append, maintenant=lambda: "2026-12-03T00:00:00Z")
-    assert s == {"statut": "ok", "pages": 2, "publications": 2, "hits_total_annonce": 2, "tronque": False}
+    assert s == {"statut": "ok", "pages": 2, "publications": 2, "hits_total_annonce": 2, "tronque": False,
+                 "termes": 1, "refus": 0}
     assert pauses == [1.0] and vus[0]["domain"] == D and vus[-1]["cursor"] == "p2"
     assert {p["source"] for p in reg.partages()} == {"test"} and len(reg.partages()) == 2
     assert "x.test" not in json.dumps(reg.partages())
@@ -233,6 +234,47 @@ def test_journal_sans_domaine_ni_identifiant_et_purge(reg, tmp_path):
     chemin = cb.ecrire_partages(reg.partages(), tmp_path, t)
     assert cb.purger(tmp_path, t + timedelta(days=6)) == []
     assert cb.purger(tmp_path, t + timedelta(days=8)) == [chemin.name] and not chemin.exists()
+
+
+def test_plafond_f02_et_purge_des_graphes_derives(reg, tmp_path):
+    from eidolon.coordination.propagation import analyser_propagation
+    reg.traiter_brut(msg(DID_A, "r1", post(f"https://{D}/x")))
+    fin = datetime(2026, 12, 3, 22, tzinfo=timezone.utc)
+    plafond = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    assert cb.expiration(fin, plafond) == plafond                      # fin du hackathon avant J+7
+    j = cb.ligne_journal(debut=fin, fin=fin, mode="searchPosts", registre=reg, watchlist={"domaines": [D], "empreinte": "x"},
+                         reference_f02="F02-D04 — test", plafond=plafond, jeu="A-PK")
+    assert j["expiration_utc"] == "2026-12-05T00:00:00.000Z" and j["reference_f02"] == "F02-D04 — test"
+    dossier = tmp_path / "reel" / "A-PK"
+    dossier.mkdir(parents=True)
+    parts = cb.ecrire_partages(reg.partages(), dossier, fin, plafond)
+    g = analyser_propagation(reg.partages(), provenance="fictif", permutations=9, expiration_utc=j["expiration_utc"])
+    (dossier / "graphe.json").write_text(json.dumps(g))
+    assert cb.purger(tmp_path, plafond - timedelta(minutes=1)) == []
+    supprimes = cb.purger(tmp_path, plafond)
+    assert sorted(supprimes) == sorted([parts.name, "graphe.json"]) and not any(dossier.iterdir())
+
+
+def test_termes_et_pagination_refusee(reg):
+    httpx = pytest.importorskip("httpx")
+    assert cb.termes_recherche("news-pravda.com") == ["news-pravda.com", "news", "pravda"]
+    assert cb.termes_recherche("rt.com") == ["rt.com"]
+    pv = lambda rk: {"uri": f"at://{DID_A}/app.bsky.feed.post/{rk}", "cid": "c", "author": {"did": DID_A},
+                     "record": post(f"https://{D}/{rk}")}
+    vus = []
+
+    def gerer(r):
+        vus.append(dict(r.url.params))
+        if "cursor" in r.url.params:
+            return httpx.Response(403)  # curseur refusé sans authentification (constaté le 3/12)
+        return httpx.Response(200, json={"posts": [pv(r.url.params["q"].replace(".", ""))], "cursor": "p2"})
+    s = cb.rechercher(reg, D, depuis="a", jusqu_a="b", provenance="fictif", reference_f02=None,
+                      client=httpx.Client(transport=httpx.MockTransport(gerer)), termes=[D, "veille"], pages_max=3)
+    assert s["statut"] == "pagination_refusee" and s["tronque"] and s["refus"] == 2 and s["publications"] == 2
+    assert [v["q"] for v in vus] == [D, D, "veille", "veille"] and all(v["domain"] == D for v in vus)
+    s1 = cb.rechercher(reg, D, depuis="a", jusqu_a="b", provenance="fictif", reference_f02=None,
+                       client=httpx.Client(transport=httpx.MockTransport(gerer)), termes=[D], pages_max=1)
+    assert s1["tronque"] and s1["refus"] == 0  # une seule page demandée, curseur présent : tronqué, sans refus
 
 
 # --- D02 sur le scénario fictif -----------------------------------------------------------------------------------
@@ -304,25 +346,151 @@ def test_provenances_et_pseudonymes_controles():
 
 
 # --- E06 : API ------------------------------------------------------------------------------------------------------
-def test_api_propagation(tmp_path, monkeypatch):
+def _client(tmp_path, monkeypatch, reel=False):
     pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
-    from eidolon import config
-    from app.api import propagation
     from app.api.main import app
-    monkeypatch.setattr(config, "SORTIES", tmp_path)
-    client = TestClient(app)
-    r = client.get("/api/propagation").json()   # exemple fictif versionné, servi par défaut
-    assert r["provenance"] == "fictif" and set(r["fenetres"]) == {"10", "30", "60", "300"}
-    assert "did:" not in json.dumps(r)
+    monkeypatch.setenv("EIDOLON_D04_DOSSIER", str(tmp_path))
+    if reel:
+        monkeypatch.setenv("EIDOLON_D04_AFFICHER_REEL", "1")
+    else:
+        monkeypatch.delenv("EIDOLON_D04_AFFICHER_REEL", raising=False)
+    return TestClient(app)
+
+
+def _graphe_reel(tmp_path, jeu="A-PK", **champs):
+    from app.api import propagation
     g = json.loads(propagation.EXEMPLE_FICTIF.read_text(encoding="utf-8"))
-    chemin = tmp_path / "propagation" / "graphe_bluesky.json"
-    chemin.parent.mkdir()
-    g["provenance"] = "réel"
+    g.update({"provenance": "réel", "jeu": {"id": jeu, "titre": "Jeu de test"}, "expiration_utc": "2999-01-01T00:00:00Z", **champs})
+    chemin = tmp_path / "reel" / jeu / "graphe.json"
+    chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_text(json.dumps(g))
-    monkeypatch.delenv("EIDOLON_D04_AFFICHER_REEL", raising=False)
-    assert client.get("/api/propagation").status_code == 422
-    g["provenance"] = "fictif"
+    return g, chemin
+
+
+def test_api_demo_fictive_par_defaut(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    r = client.get("/api/propagation").json()   # exemple fictif versionné
+    assert r["provenance"] == "fictif" and r["jeu"] == "demo" and r["fenetre"] == r["fenetre_principale"] == "60"
+    assert set(r["resume"]) == {"10", "30", "60", "300"} and r["graphe"]["edges"]
+    assert client.get("/api/propagation?fenetre=10").json()["graphe"]["lecture"] == "liens_significatifs"
+    assert client.get("/api/propagation?fenetre=7").status_code == 400
+    assert client.get("/api/propagation/jeux").json() == {"jeux": [{"id": "demo", "titre": "Démonstration fictive (scénario inventé)", "nature": "fictif"}], "reel_autorise": False}
+    assert "did:" not in json.dumps(r)
+
+
+def test_api_filtre_domaine(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    r = client.get("/api/propagation", params={"domaine": "fictif-quotidien-patriote.fr", "fenetre": "300"}).json()
+    assert {l["domaine"] for l in r["biparti"]["liens"]} == {"fictif-quotidien-patriote.fr"}
+    assert {c["domaine"] for c in r["chronologie"]} == {"fictif-quotidien-patriote.fr"}
+    assert all(any(c["domaine"] == "fictif-quotidien-patriote.fr" for c in e["contenus_communs"]) for e in r["graphe"]["edges"])
+    assert client.get("/api/propagation", params={"domaine": "inconnu.fr"}).status_code == 400
+
+
+def test_api_reel_jamais_de_repli_fictif(tmp_path, monkeypatch):
+    _graphe_reel(tmp_path)
+    client = _client(tmp_path, monkeypatch)
+    assert client.get("/api/propagation?jeu=A-PK").status_code == 403          # non autorisé : refus, pas la démo
+    client = _client(tmp_path, monkeypatch, reel=True)
+    assert [j["id"] for j in client.get("/api/propagation/jeux").json()["jeux"]] == ["demo", "A-PK"]
+    r = client.get("/api/propagation?jeu=A-PK")
+    assert r.status_code == 200 and r.json()["provenance"] == "réel"
+    assert client.get("/api/propagation?jeu=B-EIDOLON").status_code == 404      # absent : erreur explicite
+    assert client.get("/api/propagation?jeu=../x").status_code in (400, 404)
+    _graphe_reel(tmp_path, "VIEUX", expiration_utc="2026-01-01T00:00:00Z")
+    assert client.get("/api/propagation?jeu=VIEUX").status_code == 410         # expiré (purge F02)
+    assert "VIEUX" not in [j["id"] for j in client.get("/api/propagation/jeux").json()["jeux"]]
+
+
+def test_api_refuse_identifiants_bruts(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch, reel=True)
+    g, chemin = _graphe_reel(tmp_path)
     g["comptes"][0] = DID_A
     chemin.write_text(json.dumps(g))
-    assert client.get("/api/propagation").status_code == 422
+    assert client.get("/api/propagation?jeu=A-PK").status_code == 422
+    g, chemin = _graphe_reel(tmp_path)
+    g["limites"] = g["limites"] + [f"fuite at://{DID_A}/app.bsky.feed.post/x"]
+    chemin.write_text(json.dumps(g))
+    assert client.get("/api/propagation?jeu=A-PK").status_code == 422
+    g, chemin = _graphe_reel(tmp_path, provenance="fictif")
+    assert client.get("/api/propagation?jeu=A-PK").status_code == 422          # jeu réel non réel : refusé
+
+
+# --- Authentification AT Protocol (lecture seule) --------------------------------------------------------------------
+def _serveur_auth(httpx, etat):
+    """Faux PDS : createSession, refreshSession, searchPosts paginé (le curseur exige un jeton valide)."""
+    def gerer(r):
+        chemin = r.url.path
+        if chemin.endswith("createSession"):
+            corps = json.loads(r.content)
+            if corps["password"] != "mot-de-passe-app-test":
+                return httpx.Response(401, json={"error": "AuthenticationRequired"})
+            return httpx.Response(200, json={"accessJwt": "acces-1", "refreshJwt": "rafraichi-1", "did": "did:plc:compteequipe",
+                                             "handle": "equipe.test", "didDoc": {"service": [{"id": "#atproto_pds",
+                                             "serviceEndpoint": "https://pds.exemple.test"}]}})
+        if chemin.endswith("refreshSession"):
+            assert r.headers["Authorization"] == "Bearer rafraichi-1"
+            etat["refresh"] += 1
+            return httpx.Response(200, json={"accessJwt": "acces-2", "refreshJwt": "rafraichi-2", "did": "did:plc:compteequipe"})
+        if chemin.endswith("app.bsky.feed.searchPosts"):
+            assert r.headers["atproto-proxy"] == "did:web:api.bsky.app#bsky_appview"
+            if r.headers["Authorization"] == "Bearer acces-1" and etat["expirer"]:
+                etat["expirer"] = False
+                return httpx.Response(400, json={"error": "ExpiredToken"})
+            page = int(r.url.params.get("cursor", "0"))
+            posts = [{"uri": f"at://{DID_A}/app.bsky.feed.post/p{page}", "cid": "c", "author": {"did": DID_A},
+                      "record": post(f"https://{D}/article-{page}")}]
+            return httpx.Response(200, json={"posts": posts, **({"cursor": str(page + 1)} if page < 2 else {})})
+        return httpx.Response(404)
+    return gerer
+
+
+def test_session_sans_mot_de_passe_et_mode_600(tmp_path):
+    httpx = pytest.importorskip("httpx")
+    from eidolon.coordination import bluesky_auth as ba
+    etat = {"refresh": 0, "expirer": False}
+    client = httpx.Client(transport=httpx.MockTransport(_serveur_auth(httpx, etat)))
+    with pytest.raises(ba.SessionInvalide) as e:
+        ba.creer_session("equipe.test", "mauvais", client=client)
+    assert "mauvais" not in str(e.value)
+    s = ba.creer_session("@equipe.test", "mot-de-passe-app-test", client=client)
+    chemin = tmp_path / "secrets" / "session.json"
+    ba.ecrire_session(s, chemin)
+    assert oct(chemin.stat().st_mode & 0o777) == "0o600" and oct(chemin.parent.stat().st_mode & 0o777) == "0o700"
+    assert "mot-de-passe-app-test" not in chemin.read_text() and s["pds"] == "https://pds.exemple.test"
+    chemin.chmod(0o644)
+    with pytest.raises(ba.SessionInvalide):
+        ba.lire_session(chemin)
+
+
+def test_client_authentifie_lecture_seule_renouvellement_pagination(tmp_path, reg):
+    httpx = pytest.importorskip("httpx")
+    from eidolon.coordination import bluesky_auth as ba
+    etat = {"refresh": 0, "expirer": True}
+    http = httpx.Client(transport=httpx.MockTransport(_serveur_auth(httpx, etat)))
+    chemin = tmp_path / "session.json"
+    ba.ecrire_session(ba.creer_session("equipe.test", "mot-de-passe-app-test", client=http), chemin)
+    c = ba.ClientAuthentifie(chemin, client=http, max_requetes=50)
+    with pytest.raises(ba.MethodeInterdite):
+        c.get(f"{c.hote}/xrpc/com.atproto.repo.createRecord")
+    with pytest.raises(ba.MethodeInterdite):
+        c.get(f"{c.hote}/xrpc/chat.bsky.convo.listConvos")
+    with pytest.raises(ba.MethodeInterdite):
+        c.post(f"{c.hote}/xrpc/com.atproto.repo.createRecord")
+    s = cb.rechercher(reg, D, depuis="a", jusqu_a="b", provenance="fictif", reference_f02=None, client=c, hote=c.hote,
+                      termes=[D], pages_max=10)
+    assert s["statut"] == "ok" and s["pages"] == 3 and not s["tronque"] and len(reg.partages()) == 3  # pages suivantes
+    assert etat["refresh"] == 1 and c.renouvellements == 1                        # jeton expiré → renouvelé une fois
+    assert json.loads(chemin.read_text())["accessJwt"] == "acces-2"
+    texte = json.dumps(reg.partages()) + json.dumps(s)
+    assert "acces-" not in texte and "rafraichi" not in texte and "compteequipe" not in texte
+    c2 = ba.ClientAuthentifie(chemin, client=http, max_requetes=1)
+    s2 = cb.rechercher(reg, D, depuis="a", jusqu_a="b", provenance="fictif", reference_f02=None, client=c2, hote=c2.hote,
+                       termes=[D], pages_max=10, attendre=lambda x: None)
+    assert c2.plafond_atteint() and c2.requetes == 1 and s2["statut"].startswith("interrompu")  # plafond respecté
+
+
+def test_identifiants_de_clic_retires(psl):
+    u = normaliser_url(f"https://{D}/a.html?ysclid=ly0m8766f712234536&p=3&ttclid=x&srsltid=y", psl)["url"]
+    assert u == f"https://{D}/a.html?p=3"
