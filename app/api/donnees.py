@@ -32,8 +32,10 @@ FIXTURES = config.RACINE / "tests" / "fixtures" / "contract"
 REVUES_FIXTURES = config.SORTIES / "revues_fixtures.jsonl"
 
 A_EXAMINER = "à examiner"  # statut d'un domaine sans revue (pas une valeur du contrat : l'absence de Revue ; mot de la maquette E01)
+# Sans revue et sous le seuil (ni alerte S7 levée, ni dossier S8) : affiché, mais rien ne demande de l'examiner.
+SOUS_LE_SEUIL = "sous le seuil"
 DECISIONS = [d.value for d in Decision]
-STATUTS_REVUE = [A_EXAMINER, *DECISIONS]
+STATUTS_REVUE = [A_EXAMINER, SOUS_LE_SEUIL, *DECISIONS]
 A_APPROFONDIR = Decision.A_APPROFONDIR.value  # repris pour les cartes KPI de la file (E03)
 
 # Second axe S8 (score/second_axe.py, expérimental) : fichier À CÔTÉ des alertes, hors contrat T01,

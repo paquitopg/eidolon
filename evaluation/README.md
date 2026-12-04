@@ -21,19 +21,19 @@
 
 Jeu d'exemples pour répéter la présentation : 6 faux sites **inventés** (provenance « fictif ») qui imitent de vrais médias, scorés par toute la chaîne (B01-B05, S7, S8, juge Haiku), puis mêlés à une vraie journée de créations. Les sites restent des pages locales, jamais en ligne ; ils ne sont pas des mesures de détection (écrits en connaissant les indices).
 
-**Pour ajouter un faux site : éditer [`demo_sites.json`](demo_sites.json)** (domaine, média imité, contenu, certificat, logo), puis relancer la chaîne ci-dessous. C'est le seul fichier à modifier.
+**Pour ajouter un faux site : éditer `data/evaluation/demo_sites.json`** (domaine en `.fr`, média imité, contenu, certificat, logo), puis relancer la chaîne ci-dessous. C'est le seul fichier à modifier. Il contient des titres de presse : hors Git, sur le préfixe S3 privé (`make demo-faux-donnees` le copie, avec le jeu déjà scoré ; `make demo-faux-envoyer` renvoie les deux).
 
 | Fichier | Rôle |
 |---|---|
-| `demo_sites.json` | **définition éditable des faux sites** : domaine, `imite`, `nom_affiche`, `logo`, `certificat`, `titres`. Un bloc par site. |
+| `data/evaluation/demo_sites.json` | **définition éditable des faux sites** (hors Git) : domaine, `imite`, `nom_affiche`, `logo`, `certificat`, `titres`. Un bloc par site. |
 | `demo_jury.py` | lit `demo_sites.json` et génère pages, logos, candidats et clé → `data/evaluation/demo_dec1/` |
 | `demo_certificats.py` | émet de vrais certificats X.509 (autorité fictive) et en tire les observations certstream. Nécessite `cryptography`. |
 | `demo_score.py <jeu>` | scoring complet (B01-B05, S7, S8, juge Haiku) → `<jeu>/sortie/` et `resultats.csv` (`.env` requis pour le juge) |
-| `demo_montage.py` | mêle les 6 faux à une vraie journée Afnic déjà scorée (`data/out_reel/`, hors Git) → `demo_dec1/front/`, à servir avec `EIDOLON_SORTIES` |
+| `demo_montage.py` | mêle les 6 faux à 400 vrais domaines `.fr` sans alerte de l'instantané de démo (`data/demo/out`, Afnic et certstream, écrit par `make demo-preparer`) → `demo_dec1/front/` |
 
-Enchaînement : `demo_jury.py` → `demo_certificats.py data/evaluation/demo_dec1` → `demo_score.py data/evaluation/demo_dec1` → `demo_montage.py`.
+Enchaînement : `demo_jury.py` → `demo_certificats.py data/evaluation/demo_dec1` → `demo_score.py data/evaluation/demo_dec1` (une dizaine de minutes, réseau pour le juge) → `demo_montage.py`, puis `make demo-jury SORTIES=data/evaluation/demo_dec1/front`.
 
-Sorties : `data/evaluation/` (hors Git). Seule la **définition** `demo_sites.json` est versionnée ; les pages, logos et certificats se régénèrent. Le fond réel du 1er décembre vient du S3/pipeline et n'est pas versionné.
+Sorties : `data/evaluation/` (hors Git). Rien de la démo n'est versionné : la définition et le jeu scoré sont sur le préfixe S3 privé ; les pages, logos et certificats se régénèrent.
 
 
 Responsables et statuts : [TODO.md](../TODO.md). Carte complète du dépôt : [docs/architecture-repo.md](../docs/architecture-repo.md).

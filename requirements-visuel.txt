@@ -6,3 +6,4 @@
 pillow==13.0.0                     # lecture des images (PNG, JPEG, ICO) et pHash
 playwright==1.65.3                 # capture de l'en-tête dans un Chromium isolé
 torch==2.15.0                      # modèle siamois (ResNetV2, poids de Phishpedia), sur CPU
+cryptography==51.0.0               # certificats X.509 des faux sites de démo (evaluation/demo_certificats.py)

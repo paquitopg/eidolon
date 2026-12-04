@@ -1,5 +1,5 @@
-"""Génère les faux sites de démonstration à partir de evaluation/demo_sites.json (le seul fichier à éditer pour en
-ajouter). Écrit data/evaluation/demo_dec1/ (hors Git) : pages locales, logos, candidats du contrat, clé de vérité.
+"""Génère les faux sites de démonstration à partir de data/evaluation/demo_sites.json (le seul fichier à éditer pour
+en ajouter ; hors Git car il contient des titres de presse : make demo-faux-donnees le copie du préfixe S3 privé). Écrit data/evaluation/demo_dec1/ (hors Git) : pages locales, logos, candidats du contrat, clé de vérité.
 
     .venv/bin/python -I evaluation/demo_jury.py
 
@@ -19,11 +19,13 @@ from eidolon.contract import Candidate, Observation, Provenance, ecrire_jsonl
 from eidolon.indices import visuel
 
 RACINE = Path(__file__).resolve().parents[1]
-DEF = RACINE / "evaluation" / "demo_sites.json"
+DEF = RACINE / "data" / "evaluation" / "demo_sites.json"
 DEST = RACINE / "data" / "evaluation" / "demo_dec1"
 NOTE = ("Démo (galop d'essai) : faux site d'une campagne d'imitation, page locale jamais en ligne ; "
-        "logo et titres repris d'un vrai média. Défini dans evaluation/demo_sites.json. Provenance fictive.")
+        "logo et titres repris d'un vrai média. Défini dans data/evaluation/demo_sites.json. Provenance fictive.")
 
+if not DEF.exists():
+    raise SystemExit(f"{DEF.relative_to(RACINE)} absent : make demo-faux-donnees (identifiants S3 du service)")
 cfg = json.loads(DEF.read_text(encoding="utf-8"))
 JOUR, sites = cfg["jour"], cfg["sites"]
 banque = {b.domaine: b for b in visuel.charger_banque(visuel.LOGOS, encodeur=None, cache=False)}

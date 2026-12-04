@@ -207,9 +207,10 @@ def preparer(a) -> dict:
 
 
 # ------------------------------------------------------------------ lancer (le jour J)
-def controler(port: int, host: str) -> None:
-    if not any((DEMO / "out" / "alerts").glob("*.jsonl.gz")):
-        raise Arret("aucune alerte de démo dans data/demo/out/alerts/ : lancer d'abord make demo-preparer (avec le réseau)")
+def controler(port: int, host: str, sorties: Path = DEMO / "out") -> None:
+    if not any((sorties / "alerts").glob("*.jsonl.gz")):
+        raise Arret(f"aucune alerte de démo dans {sorties}/alerts/ : lancer d'abord make demo-preparer (avec le réseau)"
+                    " ou, pour le jeu de faux sites, la chaîne de evaluation/README.md")
     if not DIST.exists():
         raise Arret("front non construit (app/web/dist/index.html absent) : le construire avec le réseau,"
                     " par make demo-preparer ou make app")
@@ -229,10 +230,10 @@ def lancer(a) -> None:
     mot_de_passe = mot_de_passe_jury()
     if a.host not in ("127.0.0.1", "localhost", "::1") and not mot_de_passe:
         raise Arret(f"--host {a.host} ouvre la démo hors du service : EIDOLON_DEMO_MOT_DE_PASSE=… dans .env d'abord")
-    controler(a.port, a.host)
+    controler(a.port, a.host, a.sorties)
     revues = DEMO / "revues.jsonl"
     revues.write_text("", encoding="utf-8")
-    os.environ.update({"EIDOLON_SORTIES": str(DEMO / "out"), "EIDOLON_DONNEES": "sorties",
+    os.environ.update({"EIDOLON_SORTIES": str(a.sorties), "EIDOLON_DONNEES": "sorties",
                        "EIDOLON_REVUES": str(revues), "HF_HUB_OFFLINE": "1"})
     servir(a.host, a.port, mot_de_passe)
 
@@ -269,6 +270,8 @@ def main(argv=None) -> int:
     l = sous.add_parser("lancer", help="sert l'instantané dans l'interface (le jour J, sans réseau)")
     l.add_argument("--port", type=int, default=PORT)
     l.add_argument("--host", default="127.0.0.1")
+    l.add_argument("--sorties", type=lambda x: Path(x).resolve(), default=DEMO / "out",
+                   help="sorties à servir (défaut : data/demo/out ; faux sites : data/evaluation/demo_dec1/front)")
     l.set_defaults(action=lancer)
     a = ap.parse_args(argv)
     try:

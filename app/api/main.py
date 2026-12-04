@@ -62,6 +62,8 @@ def _resume(d: D.Donnees, alerte, revue) -> dict:
     cand = d.candidats.get(alerte.id_candidat)
     evs = [d.evidence[i] for i in alerte.ids_evidence if i in d.evidence]
     provenances = [alerte.provenance, *([cand.provenance] if cand else []), *(e.provenance for e in evs)]
+    s8 = _s8_court(d.second_axe.get(alerte.id_alerte))
+    au_dessus = alerte.alerte or bool(s8 and s8["dossier"])
     return {
         "id_alerte": alerte.id_alerte,
         "id_candidat": alerte.id_candidat,
@@ -78,12 +80,12 @@ def _resume(d: D.Donnees, alerte, revue) -> dict:
         "explication": alerte.explication,
         "indices": sorted({e.indice for e in evs if e.statut == "calculé"}),
         "sources": sorted({o.source for o in cand.observations}) if cand else [],
-        "statut_revue": revue.decision if revue else D.A_EXAMINER,
+        "statut_revue": revue.decision if revue else D.A_EXAMINER if au_dessus else D.SOUS_LE_SEUIL,
         # Fictif dès qu'un des enregistrements affichés l'est (alerte, candidat ou un indice) : règle de CLAUDE.md.
         "fictif": any(p.nature == "fictif" for p in provenances),
         "notes_provenance": sorted({p.note for p in provenances if p.nature == "fictif" and p.note}),
         # Second axe S8 (expérimental, distinct de l'indice d'usurpation) : None sans fichier second_axe/.
-        "second_axe": _s8_court(d.second_axe.get(alerte.id_alerte)),
+        "second_axe": s8,
     }
 
 
