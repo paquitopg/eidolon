@@ -149,7 +149,10 @@ export default function File({ filtres, setFiltres, saisie, setSaisie, reinitial
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, color: 'var(--texte-2)', fontSize: 13 }} aria-live="polite">
           <span className="mono" style={{ fontSize: 20, fontWeight: 600, color: 'var(--texte)' }}>{nombre(total)}</span>
-          <span>domaine(s) {filtreActif ? 'correspondant aux filtres' : 'analysé(s)'}</span>
+          <span>
+            {total > 1 ? 'domaines' : 'domaine'} {filtreActif ? 'correspondant aux filtres' : total > 1 ? 'analysés' : 'analysé'}
+            {!filtreActif && donnees?.kpi && <>, dont <strong style={{ color: 'var(--texte)' }}>{nombre(donnees.kpi.a_examiner)}</strong> à examiner</>}
+          </span>
           {chargement && donnees && <span style={{ color: 'var(--bleu)' }}>· mise à jour…</span>}
         </div>
       </div>
