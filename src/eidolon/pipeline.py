@@ -1,24 +1,21 @@
-"""T02 : chaîne de bout en bout (voir TODO.md, T02). MVP.
+"""Chaîne de bout en bout.
 
     sources/  →  Candidate  →  indices/  →  Evidence  →  score/  →  Alert  →  data/out/
 
-Calcul échelonné, score parallèle (docs/architecture.md, décidé en équipe le 2/12) :
+Calcul échelonné, score parallèle :
   1. les indices peu coûteux tournent sur tout le flux : B01 (nom), B02 (commune + presse), B03 (infra) ;
-  2. un candidat passe à l'indice coûteux (B04 contenu) si au moins un indice
-     peu coûteux le signale (OU, pas le nom seul). Pour les autres, ces indices sont « non calculé »
-     (raison « filtré »), jamais « absent » ;
+  2. un candidat passe à l'indice coûteux (B04 contenu) si au moins un indice peu coûteux le signale
+     (OU, pas le nom seul). Pour les autres, il est « non calculé » (raison « filtré »), jamais « absent » ;
   3. le score combine en parallèle tous les indices calculés (score/regles_corroboration.py).
 B03 calcule ses groupes sur la fenêtre : contexte["fenetre"] = tous les candidats du passage.
 
-Règles (contrat T01, docs/data/contrat.md) :
-- Un indice dont le fichier existe mais n'a pas encore `evaluer_lot` donne « non_calculé : pas_construit ».
+Règles (contrat, src/eidolon/contract.py) :
 - Un indice qui plante donne « erreur » avec son message, et la chaîne continue. Si tout un lot plante,
   l'indice est relancé domaine par domaine : seuls les domaines fautifs sont en erreur.
 - Aucun score n'est inventé : sans indice pondéré calculé, l'alerte reste sans indice d'usurpation.
 """
 from __future__ import annotations
 
-import importlib
 import shutil
 import tempfile
 import time
@@ -29,12 +26,13 @@ from pathlib import Path
 
 from eidolon import config
 from eidolon.contract import Alert, Candidate, Evidence, Raison, Statut, ecrire_jsonl, jour_alerte
+from eidolon.indices import commune_presse, contenu, infra, nom
 from eidolon.score.regles_corroboration import scorer
 from eidolon.sources import construire_candidats
 
-# Ordre de passage. Ajouter un indice = ajouter son nom ici (et son fichier dans indices/).
-RAPIDES = ("nom", "commune_presse", "infra")   # peu coûteux : sur tout le flux
-COUTEUX = ("contenu",)                         # coûteux : seulement sur les candidats retenus
+# Ordre de passage, nom → module. Ajouter un indice = ajouter son module ici (convention : indices/__init__.py).
+RAPIDES = {"nom": nom, "commune_presse": commune_presse, "infra": infra}   # peu coûteux : sur tout le flux
+COUTEUX = {"contenu": contenu}                                            # coûteux : sur les candidats retenus
 
 
 @dataclass
@@ -52,12 +50,6 @@ def maintenant_utc() -> str:
 
 
 # ------------------------------------------------------------------ les indices, avec leurs protections
-def _module(nom: str):
-    """Le module de l'indice, ou None s'il n'est pas encore construit (pas de evaluer_lot)."""
-    m = importlib.import_module(f"eidolon.indices.{nom}")
-    return m if hasattr(m, "evaluer_lot") else None
-
-
 def _sans_calcul(nom: str, version: str, candidats, statut: str, calcule_le: str,
                  raison: str | None = None, explication: str | None = None) -> list[Evidence]:
     """Une Evidence « non_calculé » ou « erreur » par nom d'hôte, sans force ni valeur (contrat)."""
@@ -72,15 +64,8 @@ def _erreur(nom, version, candidats, calcule_le, exc: Exception) -> list[Evidenc
     return _sans_calcul(nom, version, candidats, Statut.ERREUR.value, calcule_le, explication=message)
 
 
-def lancer_indice(nom: str, candidats: list[Candidate], contexte: dict) -> list[Evidence]:
+def lancer_indice(module, candidats: list[Candidate], contexte: dict) -> list[Evidence]:
     """Fait tourner un indice sur un lot, sans jamais laisser une erreur arrêter la chaîne."""
-    calcule_le = contexte["calcule_le"]
-    module = _module(nom)
-    if module is None:
-        return _sans_calcul(nom, "pas-construit", candidats, Statut.NON_CALCULE.value, calcule_le,
-                            raison=Raison.PAS_CONSTRUIT.value,
-                            explication=f"L'indice « {nom} » n'est pas encore construit.")
-    version = getattr(module, "VERSION", "inconnue")
     try:
         return module.evaluer_lot(candidats, contexte)
     except Exception:
@@ -90,7 +75,7 @@ def lancer_indice(nom: str, candidats: list[Candidate], contexte: dict) -> list[
             try:
                 evidences += module.evaluer_lot([c], contexte)
             except Exception as exc:
-                evidences += _erreur(nom, version, [c], calcule_le, exc)
+                evidences += _erreur(module.NOM, module.VERSION, [c], contexte["calcule_le"], exc)
         return evidences
 
 
@@ -125,19 +110,15 @@ def contexte_par_defaut(calcule_le: str | None = None, corpus_rss_dossier: Path 
     `calcule_le` et `corpus_rss_dossier` figent un passage pour le rejouer à l'identique (évaluation) :
     par défaut, l'heure courante et data/rss/.
 
-    - « ressources » : commune + presse (B02), noms de lieux, lexique de presse v1 et stoplist des lieux v1 (A04) ;
     - « b01 » : références de l'indice de nom (B01), avec les institutions (A05) et les médias étrangers (A06) ;
     - « corpus » : titres des médias de référence des 7 derniers jours (A08), pour le contenu (B04) ;
     - « fenetre » : ajoutée par analyser() (tous les candidats du passage, pour les groupes de B03).
+    B02 (commune_presse) charge lui-même ses ressources, une fois par processus.
     """
-    from cppap_lib.local_press_index import load_resources
-    from eidolon.indices import nom
     from eidolon.reference.charger import corpus_rss
     ici = Path(__file__).resolve().parent / "reference"
     calcule_le = calcule_le or maintenant_utc()
-    ressources = load_resources(lexicon=str(ici / "lexique_presse_v1.csv"),        # A04 (Arthur, Chiara)
-                                geo_stoplist=str(ici / "stoplist_lieux_v1.csv"))
-    contexte = {"calcule_le": calcule_le, "ressources": ressources,
+    contexte = {"calcule_le": calcule_le,
                 "corpus": corpus_rss(calcule_le, dossier=corpus_rss_dossier),
                 "b01": nom.construire_contexte(config.RACINE, csv_complementaires={
                     "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"}),
@@ -150,21 +131,18 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     # ② INDICES : peu coûteux sur tous, coûteux sur les retenus
     contexte = {**contexte, "fenetre": candidats}  # B03 : groupes calculés sur tout le passage
     evidences, durees = [], {}
-    for nom in RAPIDES:
+    for indice, module in RAPIDES.items():
         debut = time.time()
-        evidences += lancer_indice(nom, candidats, contexte)
-        durees[nom] = time.time() - debut
+        evidences += lancer_indice(module, candidats, contexte)
+        durees[indice] = time.time() - debut
     retenus = retenir(candidats, evidences)
     ids_retenus = {c.id_candidat for c in retenus}
     ecartes = [c for c in candidats if c.id_candidat not in ids_retenus]
-    for nom in COUTEUX:
-        evidences += lancer_indice(nom, retenus, contexte)
-        if _module(nom) is not None:  # pas construit : déjà « pas_construit » pour tous, rien de filtré
-            evidences += _sans_calcul(nom, _module(nom).VERSION, ecartes, Statut.NON_CALCULE.value,
-                                      contexte["calcule_le"], raison=Raison.FILTRE.value,
-                                      explication="Écarté par les indices rapides : indice coûteux non lancé.")
-        else:
-            evidences += lancer_indice(nom, ecartes, contexte)
+    for indice, module in COUTEUX.items():
+        evidences += lancer_indice(module, retenus, contexte)
+        evidences += _sans_calcul(indice, module.VERSION, ecartes, Statut.NON_CALCULE.value,
+                                  contexte["calcule_le"], raison=Raison.FILTRE.value,
+                                  explication="Écarté par les indices rapides : indice coûteux non lancé.")
 
     # ③ SCORE (B06) : les Evidence d'un candidat → une Alert
     alertes = scorer(evidences, candidats)
@@ -173,9 +151,9 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     bilan["avertissements"] = list(contexte.get("avertissements", []))
     bilan["durees"] = durees  # secondes par indice peu coûteux (le TODO demande de chronométrer B01)
     bilan["retenus"] = len(retenus)
-    for nom in RAPIDES + COUTEUX:
-        for statut, n in Counter(e.statut for e in evidences if e.indice == nom).items():
-            bilan[f"{nom} : {statut}"] = n
+    for indice in [*RAPIDES, *COUTEUX]:
+        for statut, n in Counter(e.statut for e in evidences if e.indice == indice).items():
+            bilan[f"{indice} : {statut}"] = n
     return Resultat(candidats, evidences, alertes, bilan)
 
 
@@ -231,11 +209,11 @@ def afficher_bilan(resultat: Resultat, duree: float) -> None:
     print(f"{len(resultat.candidats)} candidats, {len(resultat.evidences)} Evidence, {len(a)} alertes en {duree:.1f} s")
     print(f"  sources : {b.get('vues', 0)} noms lus" + "".join(
         f", {n} {k}" for k, n in sorted(b.items()) if k.startswith(("rejet", "écarté", "doublon"))))
-    for nom in RAPIDES + COUTEUX:
-        detail = ", ".join(f"{n} {k.split(' : ')[1]}" for k, n in sorted(b.items()) if k.startswith(f"{nom} : "))
-        duree = b.get("durees", {}).get(nom)
-        print(f"  {nom:<15} {detail}" + (f"  ({duree:.1f} s)" if duree is not None else ""))
-        if nom == RAPIDES[-1]:
+    for indice in [*RAPIDES, *COUTEUX]:
+        detail = ", ".join(f"{n} {k.split(' : ')[1]}" for k, n in sorted(b.items()) if k.startswith(f"{indice} : "))
+        duree = b.get("durees", {}).get(indice)
+        print(f"  {indice:<15} {detail}" + (f"  ({duree:.1f} s)" if duree is not None else ""))
+        if indice == list(RAPIDES)[-1]:
             print(f"  → {b.get('retenus', 0)} candidats signalés par au moins un indice peu coûteux (passent aux coûteux)")
     notees = sum(x.indice_usurpation is not None for x in a)
     print(f"  alertes : {notees} notées, {sum(x.alerte for x in a)} levées (seuil franchi)")

@@ -6,7 +6,7 @@
 | **Rôle** | Chaque indice dit ce qu'il observe sur un candidat, avec une explication. |
 | **Lit** | des `Candidate` et les référentiels |
 | **Écrit** | des `Evidence` |
-| **Règle** | Un fichier = un indice = une personne. Convention commune : [base.py](base.py). Un indice ne lit jamais la vérité terrain. |
+| **Règle** | Un fichier = un indice = une personne. Convention commune : [__init__.py](__init__.py) ; liste des indices : `pipeline.RAPIDES` et `pipeline.COUTEUX`. Un indice ne lit jamais la vérité terrain. |
 
 | Fichier | Tâche |
 |---|---|

@@ -14,7 +14,6 @@
 | `afnic.py` | lecture des listes Afnic : `observe_le` = date du fichier à minuit, précision « jour » |
 | `certstream.py` | lecture des archives certstream : `observe_le` = réception, certificat gardé (émetteur, série, début de validité) pour B03 |
 | `normalisation.py` | nettoyage d'un nom (`cppap_lib.urls.parse_url`, avec un raccourci vérifié identique pour les noms ASCII ordinaires), regroupement par domaine, écart des domaines officiels |
-| `__main__.py` | `python -m eidolon.sources --afnic … --certstream … [--sortie dossier]` : bilan, et Candidate écrits par jour si demandé |
 
 **Ce qui est écarté, et compté dans le bilan, jamais dans un champ :** noms invalides (IP, suffixe inconnu, accents illisibles), et domaines officiels (`reference/charger.domaines_officiels()` : médias de référence CPPAP, institutions de `institutions.csv`).
 

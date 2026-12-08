@@ -4,7 +4,7 @@ STATUT : indice de présélection. Une ressemblance n'est jamais une preuve d'us
 probabilité de malveillance. `valeur` (0 à 1) mesure la force du RAPPROCHEMENT avec une référence.
 Ne lit aucune vérité terrain (RRN, CopyCop, PROPAGIA). Cible dans le dépôt : src/eidolon/indices/nom.py.
 
-Évolutions depuis v0.2.0 (gelée dans scripts/b01/nom.py, inchangée) — chacune activable via `Options` :
+Évolutions depuis v0.2.0, toutes actives :
   A. `ambigus_edition`  : la distance d'édition revient pour les marques ambiguës de ≥ 5 lettres (mots du
                           dictionnaire, lieux, termes de presse) : l'ambiguïté devient un drapeau et baisse
                           la valeur (×0,5), au lieu d'exclure (libreation.fr ~ liberation.fr).
@@ -113,19 +113,6 @@ def replier(texte: str) -> tuple[str, bool]:
     return compact(folded_title(m)), m != t
 
 
-@dataclass(frozen=True)
-class Options:
-    ambigus_edition: bool = True
-    alias: bool = True
-    affixes: bool = True
-    homoglyphes: bool = True
-
-    @classmethod
-    def v020(cls) -> "Options":
-        """Approximation de v0.2.0 (sans ambigus en édition, alias, affixes ni homoglyphes)."""
-        return cls(False, False, False, False)
-
-
 def max_edit(n: int) -> int:
     return 0 if n < MIN_EDIT_LABEL else (1 if n <= 8 else 2)
 
@@ -149,7 +136,6 @@ class Reference:
 class Contexte:
     psl: PublicSuffixList
     references: list
-    options: Options
     officiels: frozenset
     par_label: dict
     par_label_ext: dict
@@ -283,13 +269,13 @@ def est_mot(label: str, mots: frozenset) -> bool:
     return label in mots or (len(label) > 3 and label.endswith("s") and label[:-1] in mots)
 
 
-def indexer(references: Iterable[Reference], psl: PublicSuffixList, options: Options = Options(),
+def indexer(references: Iterable[Reference], psl: PublicSuffixList,
             mots_ambigus: Iterable[str] = (), lieux: Iterable[str] = (), termes_presse: Iterable[str] = (),
             dictionnaire: Iterable[str] = (), version: Mapping | None = None) -> Contexte:
     lieux, presse = frozenset(lieux), frozenset(termes_presse)
     ambigus = frozenset(compact(m) for m in mots_ambigus)
     dico = frozenset(compact(m.lower()) for m in dictionnaire)
-    raw = [r for r in references if len(r.label) >= MIN_LABEL and (options.alias or not r.alias)]
+    raw = [r for r in references if len(r.label) >= MIN_LABEL]
     lab_media = defaultdict(set)
     for r in raw:
         lab_media[r.label].add(r.ref_id)
@@ -318,11 +304,10 @@ def indexer(references: Iterable[Reference], psl: PublicSuffixList, options: Opt
             par_label[r.label].append(i)
             if not r.alias:
                 par_ext[r.label + compact(r.suffixe)].append(i)
-            if options.homoglyphes:
-                par_sq[squelette_ascii(r.label)].append(i)
-            if len(r.label) >= MIN_EDIT_LABEL and (options.ambigus_edition or not (r.drapeaux & AMBIGU)):
+            par_sq[squelette_ascii(r.label)].append(i)
+            if len(r.label) >= MIN_EDIT_LABEL:
                 edit[r.label].append(i)
-            if options.affixes and len(r.label) >= MIN_MARQUE_AFFIXE and not ({"court", "terme_presse"} & r.drapeaux):
+            if len(r.label) >= MIN_MARQUE_AFFIXE and not ({"court", "terme_presse"} & r.drapeaux):
                 par_marque[r.label].append(i)
         else:
             par_titre[r.label].append(i)
@@ -333,7 +318,7 @@ def indexer(references: Iterable[Reference], psl: PublicSuffixList, options: Opt
             titre_del[t[:k] + t[k + 1:]].add(t)
     labels = sorted(edit)
     affixes = frozenset(AFFIXES_GENERIQUES | presse | {l for l in lieux if len(l) >= 4} | FUNCTION_WORDS)
-    return Contexte(psl=psl, references=refs, options=options,
+    return Contexte(psl=psl, references=refs,
                     officiels=frozenset(r.domaine for r in refs if r.domaine),
                     par_label=dict(par_label), par_label_ext=dict(par_ext), par_titre=dict(par_titre),
                     par_squelette=dict(par_sq), par_marque=dict(par_marque),
@@ -344,7 +329,7 @@ def indexer(references: Iterable[Reference], psl: PublicSuffixList, options: Opt
                     par_domaine={r.domaine: i for i, r in reversed(list(enumerate(refs))) if r.domaine and not r.alias},
                     par_sans_tld={r.domaine.rsplit(".", 1)[0]: i for i, r in reversed(list(enumerate(refs)))
                                   if r.domaine and r.suffixe and "." in r.suffixe and not r.alias},
-                    version={**(version or {}), "indice_version": VERSION, "options": options.__dict__,
+                    version={**(version or {}), "indice_version": VERSION,
                              "n_references": len(refs), "n_alias": sum(r.alias for r in refs),
                              "n_officiels": len({r.domaine for r in refs if r.domaine}),
                              "n_labels_edition": len(labels), "n_marques_affixes": len(par_marque),
@@ -353,7 +338,7 @@ def indexer(references: Iterable[Reference], psl: PublicSuffixList, options: Opt
                                                      for s in {r.source for r in refs}}.items()))})
 
 
-def construire_contexte(racine: Path, options: Options = Options(),
+def construire_contexte(racine: Path,
                         csv_complementaires: Mapping[str, Path] | None = None, mots_ambigus: Iterable[str] = (),
                         lexique: str = "seed", dictionnaire=True) -> Contexte:
     import pandas as pd
@@ -365,12 +350,12 @@ def construire_contexte(racine: Path, options: Options = Options(),
     psl_dir = sorted((data / "reference" / "psl").iterdir())[-1]
     psl = PublicSuffixList(psl_dir / "public_suffix_list.dat")
     cppap_dir = sorted(p for p in (data / "processed" / "cppap").iterdir() if p.is_dir())[-1]
-    refs = charger_cppap(cppap_dir, psl, alias=options.alias)
+    refs = charger_cppap(cppap_dir, psl)
     version = {"psl": psl_dir.name, "cppap": cppap_dir.name}
     for src, p in (csv_complementaires or {}).items():
         p = Path(p)
         if p.exists():
-            refs += charger_csv(p, src, psl, alias=options.alias)
+            refs += charger_csv(p, src, psl)
             version[src] = _sha(p)
     gv = pd.read_parquet(data / "processed" / "cog" / "2026" / "geo_variants.parquet", columns=["variant", "hyphenated"])
     lieux = set(gv.loc[~gv["hyphenated"], "variant"])
@@ -391,7 +376,7 @@ def construire_contexte(racine: Path, options: Options = Options(),
             absents.append(str(dp))
     if absents and not defaut:  # chemins explicites (les chemins par défaut sont déjà contrôlés)
         warnings.warn(f"B01 : dictionnaire(s) absent(s) {absents}", RuntimeWarning, stacklevel=2)
-    return indexer(refs, psl, options, mots_ambigus=mots_ambigus, lieux=lieux, termes_presse=presse,
+    return indexer(refs, psl, mots_ambigus=mots_ambigus, lieux=lieux, termes_presse=presse,
                    dictionnaire=dico, version=version)
 
 
@@ -564,25 +549,24 @@ def _affixes(cand: dict, label: str, ctx: Contexte) -> list[dict]:
 
 
 def _correspondances_exactes(cand: dict, ctx: Contexte) -> list[dict]:
-    refs, out, opt = ctx.references, [], ctx.options
+    refs, out = ctx.references, []
     lab, rd = cand["label"], cand["domaine_enregistrable"]
     homo = ["homoglyphes"] if "homoglyphes" in cand["drapeaux"] else []
     for i in ctx.par_label.get(lab, ()):
         r = refs[i]
         if r.domaine == rd:
             continue
-        if homo and opt.homoglyphes:
+        if homo:
             out.append(_match("homoglyphe", r, cand, extra=homo, detail="confusables Unicode"))
         elif r.suffixe != cand["suffixe"] or r.alias:
             out.append(_match("meme_nom_autre_extension", r, cand))
         else:
             out.append(_match("meme_nom_autre_graphie", r, cand))
-    if opt.homoglyphes:
-        for i in ctx.par_squelette.get(squelette_ascii(lab), ()):   # symétrique : même squelette, labels différents
-            r = refs[i]
-            if r.domaine != rd and r.label != lab:
-                out.append(_match("homoglyphe", r, cand, extra=["homoglyphes_ascii"],
-                                  detail="lettres ou chiffres ressemblants (rn/m, vv/w, 0/o, 1/l)"))
+    for i in ctx.par_squelette.get(squelette_ascii(lab), ()):   # symétrique : même squelette, labels différents
+        r = refs[i]
+        if r.domaine != rd and r.label != lab:
+            out.append(_match("homoglyphe", r, cand, extra=["homoglyphes_ascii"],
+                              detail="lettres ou chiffres ressemblants (rn/m, vv/w, 0/o, 1/l)"))
     h = cand["hote"][4:] if cand["hote"].startswith("www.") else cand["hote"]
     i = ctx.par_sans_tld.get(h.rsplit(".", 1)[0])
     if i is not None and refs[i].domaine != rd:
@@ -606,8 +590,7 @@ def _correspondances_exactes(cand: dict, ctx: Contexte) -> list[dict]:
             lc, _ = replier(l)
             for i in ctx.par_label.get(lc, ()):
                 r = refs[i]
-                if r.domaine not in seen and r.domaine != rd and "court" not in r.drapeaux \
-                        and (opt.ambigus_edition or not (r.drapeaux & AMBIGU)):
+                if r.domaine not in seen and r.domaine != rd and "court" not in r.drapeaux:
                     out.append(_match("nom_en_sous_domaine", r, {**cand, "label": lc}))
     for i in ctx.par_titre.get(lab, ()):
         out.append(_match("titre_identique", refs[i], cand))
@@ -619,7 +602,7 @@ def _correspondances_exactes(cand: dict, ctx: Contexte) -> list[dict]:
             if t != lab and t != "l" + lab and lab != "l" + t and DamerauLevenshtein.distance(lab, t) == 1:
                 for i in ctx.par_titre[t]:
                     out.append(_match("titre_distance_edition", refs[i], cand))
-    if opt.affixes and lab not in ctx.par_label:
+    if lab not in ctx.par_label:
         out += _affixes(cand, lab, ctx)
     return out
 
@@ -749,13 +732,10 @@ def vers_evidence(r: dict, candidat, calcule_le: str):
     return Evidence(statut=Statut.ERREUR, explication=r["explication"] or "Erreur B01", **base)
 
 
-def evaluer_lot(candidats, contexte, workers: int = -1, exclure_officiels: bool = True):
-    """Convention indices/base.py : `candidats` = list[contract.Candidate], `contexte` = dict avec
+def evaluer_lot(candidats, contexte, workers: int = -1):
+    """Convention indices/__init__.py : `candidats` = list[contract.Candidate], `contexte` = dict avec
     `calcule_le` (ISO 8601 UTC) et `b01` (Contexte construit une fois par construire_contexte).
-    Une Evidence par nom d'hôte observé. Compatibilité lab : list[str] + Contexte → résultats du moteur."""
-    candidats = list(candidats)
-    if isinstance(contexte, Contexte):
-        return evaluer_noms(candidats, contexte, workers, exclure_officiels)
+    Une Evidence par nom d'hôte observé."""
     ctx, quand = contexte["b01"], contexte["calcule_le"]
     paires = [(c, h) for c in candidats for h in c.noms_hote]
     res = evaluer_noms([h for _, h in paires], ctx, workers)

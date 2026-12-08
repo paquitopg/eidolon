@@ -175,15 +175,6 @@ def test_erreur_de_chargement_isolee(res, contrat, monkeypatch):
     assert all("COG absent" in e.explication for e in lot)
 
 
-def test_contexte_chaine_t02_ressources_v0_ignorees(res, contrat, monkeypatch):
-    """La chaîne T02 passe encore les ressources v0 (cppap_lib) sous « ressources » : B02 ne les utilise pas."""
-    monkeypatch.setattr(B, "ressources_par_defaut", lambda: res)
-    c = cand(contrat, "lejournaldemontreuil.fr")
-    v0 = object()   # tient lieu de cppap_lib.local_press_index.Resources
-    lot = B.evaluer_lot([c], {"ressources": v0, "calcule_le": QUAND})
-    assert lot[0].statut == "calculé" and lot[0].force == "forte"
-
-
 def test_option_ml_explicite(res, contrat):
     import copy
     r2 = copy.copy(res)

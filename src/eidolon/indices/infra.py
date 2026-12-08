@@ -1,6 +1,6 @@
 """B03 : infrastructure. Relie un candidat aux autres domaines de la même fenêtre.
 
-Périmètre : MVP (P0). Convention : indices/base.py ; contrat : docs/data/contrat.md.
+Périmètre : MVP (P0). Convention : indices/__init__.py.
 
 Deux faits de groupe, tirés des certificats déjà collectés (A01, A07) :
 - **certificat partagé** : un même certificat (même émetteur, même numéro de série) couvre plusieurs

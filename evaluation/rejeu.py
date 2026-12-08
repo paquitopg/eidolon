@@ -47,7 +47,7 @@ from eidolon.sources.normalisation import regrouper  # noqa: E402
 DATA = RACINE / "data"
 SORTIE = DATA / "evaluation" / "rejeu"
 NEUTRE = Provenance(nature="réel", note="Rejeu historique : observations reconstituées (évaluation).")
-PEU_COUTEUX = pipeline.RAPIDES
+PEU_COUTEUX = tuple(pipeline.RAPIDES)
 
 
 def contexte_rejeu() -> dict:

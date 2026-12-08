@@ -1,10 +1,9 @@
-"""T02 : la chaîne de bout en bout (src/eidolon/pipeline.py).
+"""La chaîne de bout en bout (src/eidolon/pipeline.py).
 
-Les indices sont remplacés par de faux indices (un qui marche, un qui plante, un vide) pour tester
+Les indices sont remplacés par de faux indices (un qui marche, un qui plante) pour tester
 les règles de la chaîne sans dépendre des indices réels. Entrée : les candidats d'exemple du contrat.
 Le dernier test passe une vraie journée Afnic, s'il y en a une dans data/.
 """
-import sys
 import types
 from pathlib import Path
 
@@ -18,13 +17,9 @@ CANDIDATS = lire_jsonl(LAB / "tests" / "fixtures" / "contract" / "candidats.json
 CONTEXTE = {"calcule_le": "2026-12-02T12:00:00Z"}
 
 
-def _faux_indice(nom, evaluer=None):
-    """Enregistre un faux module eidolon.indices.<nom> ; sans `evaluer`, il est « pas construit »."""
-    m = types.ModuleType(f"eidolon.indices.{nom}")
-    if evaluer is not None:
-        m.NOM, m.VERSION = nom, "test-1"
-        m.evaluer_lot = evaluer
-    sys.modules[m.__name__] = m
+def _faux_indice(nom, evaluer):
+    m = types.ModuleType(f"faux.{nom}")
+    m.NOM, m.VERSION, m.evaluer_lot = nom, "test-1", evaluer
     return m
 
 
@@ -40,17 +35,11 @@ def _ok(nom):
 
 @pytest.fixture
 def indices(monkeypatch):
-    """Remplace la liste des indices de la chaîne par des faux indices, nettoyés après le test."""
-    crees = []
-
+    """Remplace le registre des indices de la chaîne par des faux indices."""
     def installer(rapides, couteux=()):
-        for nom, evaluer in [*rapides, *couteux]:
-            crees.append(_faux_indice(nom, evaluer).__name__)
-        monkeypatch.setattr(pipeline, "RAPIDES", tuple(n for n, _ in rapides))
-        monkeypatch.setattr(pipeline, "COUTEUX", tuple(n for n, _ in couteux))
-    yield installer
-    for nom in crees:
-        sys.modules.pop(nom, None)
+        monkeypatch.setattr(pipeline, "RAPIDES", {n: _faux_indice(n, e) for n, e in rapides})
+        monkeypatch.setattr(pipeline, "COUTEUX", {n: _faux_indice(n, e) for n, e in couteux})
+    return installer
 
 
 def _par(evidences, indice):
@@ -58,18 +47,11 @@ def _par(evidences, indice):
 
 
 def test_tout_est_valide_et_complet(indices):
-    indices([("t_ok", _ok("t_ok")), ("t_vide", None)])
+    indices([("t_ok", _ok("t_ok"))])
     r = pipeline.analyser(CANDIDATS, CONTEXTE)
     assert all(x.erreurs() == [] for x in [*r.evidences, *r.alertes])
-    nb_hotes = sum(len(c.noms_hote) for c in CANDIDATS)
-    assert len(_par(r.evidences, "t_ok")) == len(_par(r.evidences, "t_vide")) == nb_hotes  # un par nom d'hôte
+    assert len(_par(r.evidences, "t_ok")) == sum(len(c.noms_hote) for c in CANDIDATS)  # un par nom d'hôte
     assert len(r.alertes) == len(CANDIDATS)  # une alerte par candidat
-
-
-def test_indice_pas_construit_donne_non_calcule_jamais_absent(indices):
-    indices([("t_vide", None)])
-    r = pipeline.analyser(CANDIDATS, CONTEXTE)
-    assert {(e.statut, e.raison) for e in r.evidences} == {("non_calculé", "pas_construit")}
 
 
 def test_une_panne_isolee_ne_touche_que_son_domaine(indices):
@@ -98,15 +80,13 @@ def test_une_panne_totale_n_arrete_pas_la_chaine(indices):
 
 
 def test_filtrage_sequentiel(indices, monkeypatch):
-    indices([("t_ok", _ok("t_ok"))], couteux=[("t_cher", _ok("t_cher")), ("t_cher_vide", None)])
+    indices([("t_ok", _ok("t_ok"))], couteux=[("t_cher", _ok("t_cher"))])
     monkeypatch.setattr(pipeline, "retenir", lambda candidats, evidences: candidats[:3])
     r = pipeline.analyser(CANDIDATS, CONTEXTE)
     retenus = {c.id_candidat for c in CANDIDATS[:3]}
     cher = _par(r.evidences, "t_cher")
     assert {e.statut for e in cher if e.id_candidat in retenus} == {"calculé"}
     assert {(e.statut, e.raison) for e in cher if e.id_candidat not in retenus} == {("non_calculé", "filtré")}
-    # un indice coûteux pas construit reste « pas_construit » pour tous, même les écartés
-    assert {e.raison for e in _par(r.evidences, "t_cher_vide")} == {"pas_construit"}
 
 
 def test_aucun_score_invente(indices):
