@@ -338,7 +338,6 @@ export default function File({ filtres, setFiltres, saisie, setSaisie, reinitial
         <span><span className="motif" style={{ color: 'var(--rouge)', background: 'var(--rouge-fond)', borderColor: 'var(--rouge-bord)', borderStyle: 'solid' }}><span className="glyphe">+</span></span>indice calculé</span>
         <span><span className="motif" style={{ color: 'var(--texte-3)', borderColor: 'var(--tirets)', borderStyle: 'dashed' }}><span className="glyphe">…</span></span>non calculé (ce n’est pas un résultat négatif)</span>
         <span><span className="motif" style={{ color: 'var(--ambre)', background: 'var(--ambre-fond)', borderColor: 'var(--ambre-bord)', borderStyle: 'solid' }}><span className="glyphe">!</span></span>erreur de calcul</span>
-        <span><span className="motif" style={{ color: 'var(--bleu)', borderColor: 'var(--bleu-moyen)', borderStyle: 'dotted' }}><span className="glyphe">⏸</span></span>différé par la priorisation P (dans la fiche)</span>
         <span style={{ marginLeft: 'auto' }}>Le score mesure une priorité d’examen, pas une probabilité validée d’ingérence. Domaines neutralisés <span className="mono">[.]</span>, jamais cliquables.</span>
       </div>
     </section>

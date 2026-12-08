@@ -4,13 +4,11 @@
 
 Calcul échelonné, score parallèle (docs/architecture.md, décidé en équipe le 2/12) :
   1. les indices peu coûteux tournent sur tout le flux : B01 (nom), B02 (commune + presse), B03 (infra) ;
-  2. un candidat passe aux indices coûteux (B04 contenu, B05 visuel, hors MVP) si au moins un indice
+  2. un candidat passe à l'indice coûteux (B04 contenu) si au moins un indice
      peu coûteux le signale (OU, pas le nom seul). Pour les autres, ces indices sont « non calculé »
      (raison « filtré »), jamais « absent » ;
   3. le score combine en parallèle tous les indices calculés (score/regles_corroboration.py).
 B03 calcule ses groupes sur la fenêtre : contexte["fenetre"] = tous les candidats du passage.
-Priorisation P (priorisation.py, désactivée par défaut, EIDOLON_PRIORISATION=1) : B04 et B05 ont chacun un budget
-par heure ; les retenus au-delà sont différés (« non calculé », raison « filtré », rang dans details["priorisation"]).
 
 Règles (contrat T01, docs/data/contrat.md) :
 - Un indice dont le fichier existe mais n'a pas encore `evaluer_lot` donne « non_calculé : pas_construit ».
@@ -27,18 +25,18 @@ import shutil
 import tempfile
 import time
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eidolon import config, priorisation
+from eidolon import config
 from eidolon.contract import Alert, Candidate, Evidence, Raison, Statut, ecrire_jsonl, jour_alerte, lire_jsonl
 from eidolon.score.regles_corroboration import scorer
 from eidolon.sources import construire_candidats
 
 # Ordre de passage. Ajouter un indice = ajouter son nom ici (et son fichier dans indices/).
 RAPIDES = ("nom", "commune_presse", "infra")   # peu coûteux : sur tout le flux
-COUTEUX = ("contenu", "visuel")                # coûteux : seulement sur les candidats retenus (hors MVP)
+COUTEUX = ("contenu",)                         # coûteux : seulement sur les candidats retenus
 
 
 @dataclass
@@ -70,18 +68,6 @@ def _sans_calcul(nom: str, version: str, candidats, statut: str, calcule_le: str
                      version_indice=version, statut=statut, calcule_le=calcule_le, provenance=c.provenance,
                      raison=raison, explication=explication)
             for c in candidats for h in c.noms_hote]
-
-
-def _differes(nom: str, version: str, differes, decisions: dict, cfg_p: dict, calcule_le: str) -> list[Evidence]:
-    """Candidats retenus mais différés par P : « non calculé » (raison « filtré »), jamais « absent », avec leur
-    rang dans la file d'attente (details["priorisation"])."""
-    out = []
-    for c in differes:
-        d = decisions[c.id_candidat]
-        out += [replace(e, details=priorisation.details(d, cfg_p, nom)) for e in _sans_calcul(
-            nom, version, [c], Statut.NON_CALCULE.value, calcule_le, raison=Raison.FILTRE.value,
-            explication=priorisation.explication_differe(d, cfg_p, nom))]
-    return out
 
 
 def _erreur(nom, version, candidats, calcule_le, exc: Exception) -> list[Evidence]:
@@ -159,72 +145,7 @@ def contexte_par_defaut(calcule_le: str | None = None, corpus_rss_dossier: Path 
                 "b01": nom.construire_contexte(config.RACINE, csv_complementaires={
                     "institutions": ici / "institutions.csv", "medias_etrangers": ici / "medias_etrangers.csv"}),
                 "avertissements": ressources_manquantes()}
-    visuel, avertissements = contexte_visuel()
-    if visuel is not None:  # B05 construit : sinon rien ne change (« pas_construit » comme avant)
-        contexte["visuel"] = visuel
-    contexte["avertissements"] += avertissements
     return contexte
-
-
-# ------------------------------------------------------------------ B05 : contexte visuel, sans réseau par défaut
-class _CaptureRefusee:
-    """Capteur par défaut : AUCUNE visite. Les captures en direct de sites candidats exigent l'autorisation F02
-    (EIDOLON_VISUEL_EN_DIRECT=1) ; sans elle, l'indice visuel est « non calculé » avec cette raison."""
-
-    def __init__(self, exc):
-        self.exc = exc
-
-    def __call__(self, hote: str):
-        raise self.exc(f"Captures en direct désactivées : autorisation F02 requise (EIDOLON_VISUEL_EN_DIRECT=1), "
-                       f"ou captures locales (EIDOLON_VISUEL_CAPTURES)")
-
-
-def captures_locales(dossier: Path, visuel):
-    """Capteur hors ligne sur des images locales AUTORISÉES : <dossier>/<nom_hote>/en_tete.png (obligatoire),
-    zone_*.png (zones de logo ; à défaut, l'en-tête entier est la seule zone), favicon.ico (facultatif).
-    Un nom d'hôte sans dossier → CaptureImpossible : l'indice est « non calculé », jamais « absent »."""
-    dossier = Path(dossier)
-
-    def capturer(hote: str):
-        d = dossier / hote
-        if not (d / "en_tete.png").is_file():
-            raise visuel.CaptureImpossible(f"Aucune capture locale pour {hote} ({d})")
-        en_tete = visuel.vers_rgb((d / "en_tete.png").read_bytes())
-        zones = [visuel.vers_rgb(f.read_bytes()) for f in sorted(d.glob("zone_*.png"))] or [en_tete]
-        fav = d / "favicon.ico"
-        return visuel.Capture(url=f"file://{d}/", en_tete=en_tete, logos=zones,
-                              favicon=fav.read_bytes() if fav.is_file() else None, source_en_tete="capture_locale")
-    return capturer
-
-
-def contexte_visuel(environ=None) -> tuple[object | None, list[str]]:
-    """Contexte de B05 (indices/visuel.py) : banque de logos A09, modèle siamois, et capteur.
-    (None, []) si B05 n'est pas construit. Variables d'environnement :
-      EIDOLON_VISUEL_CAPTURES=<dossier>  captures locales autorisées (voir captures_locales) ;
-      EIDOLON_VISUEL_EN_DIRECT=1         navigateur réel (bac à sable, autorisation F02 obligatoire) ;
-      EIDOLON_VISUEL_JUGE=1              juge et OCR (appels à des modèles distants, selon .env) ; défaut : non.
-    Sans référentiel A09 ou sans poids du modèle, B05 dit lui-même « non calculé » ; la chaîne l'annonce ici."""
-    import os
-    environ = os.environ if environ is None else environ
-    visuel = _module("visuel")
-    if visuel is None or not hasattr(visuel, "construire_contexte"):
-        return None, []
-    juge = environ.get("EIDOLON_VISUEL_JUGE") == "1"
-    try:
-        ctx = visuel.construire_contexte(ocr=juge, juge=juge)
-    except Exception as exc:  # référentiel illisible, poids corrompus… : B05 restera « non calculé »
-        return None, [f"B05 : contexte visuel non chargé ({type(exc).__name__} : {exc})"[:300]]
-    avertissements = []
-    if not ctx.banque:
-        avertissements.append("B05 sans référentiel de logos (data/reference/logos/ : make logos) : visuel non calculé")
-    if ctx.encodeur is None:
-        avertissements.append("B05 sans modèle siamois (python -m eidolon.indices.visuel --telecharger-poids) : "
-                              "visuel non calculé")
-    if environ.get("EIDOLON_VISUEL_CAPTURES"):
-        ctx.capturer = captures_locales(Path(environ["EIDOLON_VISUEL_CAPTURES"]), visuel)
-    elif environ.get("EIDOLON_VISUEL_EN_DIRECT") != "1":
-        ctx.capturer = _CaptureRefusee(visuel.CaptureImpossible)
-    return ctx, avertissements
 
 
 def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = None) -> Resultat:
@@ -239,27 +160,14 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     retenus = retenir(candidats, evidences)
     ids_retenus = {c.id_candidat for c in retenus}
     ecartes = [c for c in candidats if c.id_candidat not in ids_retenus]
-    # P (priorisation.py) : désactivée par défaut, la chaîne reste alors « union des signalés → indices coûteux »
-    cfg_p = priorisation.charger_config()
-    p_active = priorisation.active(cfg_p)
-    valeurs = priorisation.valeurs_rapides(evidences) if p_active else {}
-    bilan_p = {}
     for nom in COUTEUX:
-        servis, differes, decisions = retenus, [], {}
-        if p_active and nom in cfg_p["voies"]:
-            decisions = priorisation.selectionner(nom, retenus, valeurs, cfg_p)
-            servis = [c for c in retenus if decisions[c.id_candidat].choisi]
-            differes = [c for c in retenus if not decisions[c.id_candidat].choisi]
-            bilan_p[nom] = {"servis": len(servis), "differes": len(differes),
-                            "budget_par_heure": cfg_p["budget_par_heure"][nom]}
-        evidences += lancer_indice(nom, servis, contexte)
+        evidences += lancer_indice(nom, retenus, contexte)
         if _module(nom) is not None:  # pas construit : déjà « pas_construit » pour tous, rien de filtré
             evidences += _sans_calcul(nom, _module(nom).VERSION, ecartes, Statut.NON_CALCULE.value,
                                       contexte["calcule_le"], raison=Raison.FILTRE.value,
                                       explication="Écarté par les indices rapides : indice coûteux non lancé.")
-            evidences += _differes(nom, _module(nom).VERSION, differes, decisions, cfg_p, contexte["calcule_le"])
         else:
-            evidences += lancer_indice(nom, ecartes + differes, contexte)
+            evidences += lancer_indice(nom, ecartes, contexte)
 
     # ③ SCORE (B06) : les Evidence d'un candidat → une Alert
     alertes = scorer(evidences, candidats)
@@ -276,8 +184,6 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     bilan["avertissements"] = list(contexte.get("avertissements", []))
     bilan["durees"] = durees  # secondes par indice peu coûteux (le TODO demande de chronométrer B01)
     bilan["retenus"] = len(retenus)
-    if p_active:
-        bilan["priorisation"] = {"version": cfg_p["version"], **bilan_p}
     for nom in RAPIDES + COUTEUX:
         for statut, n in Counter(e.statut for e in evidences if e.indice == nom).items():
             bilan[f"{nom} : {statut}"] = n

@@ -2,7 +2,7 @@
 // analyste), repris tels quels du dépôt (le scénario de démo F05 les cite). Aucun calcul de score ici :
 // la comparaison lexicale sert seulement à surligner, à l'affichage, les caractères qui diffèrent.
 
-export const FAMILLES = ['nom', 'commune_presse', 'infra', 'contenu', 'visuel']
+export const FAMILLES = ['nom', 'commune_presse', 'infra', 'contenu']
 export const DECISIONS = ['confirmé', 'à approfondir', 'écarté', 'indéterminé']
 
 export const LIBELLE_INDICE = {
@@ -10,10 +10,9 @@ export const LIBELLE_INDICE = {
   commune_presse: 'Commune et presse',
   infra: 'Infrastructure',
   contenu: 'Contenu (D3lta)',
-  visuel: 'Ressemblance visuelle',
 }
 export const libelleIndice = (i) => LIBELLE_INDICE[i] ?? i
-export const COURT_INDICE = { nom: 'Nom', commune_presse: 'Commune + presse', infra: 'Infra', contenu: 'Contenu', visuel: 'Visuel' }
+export const COURT_INDICE = { nom: 'Nom', commune_presse: 'Commune + presse', infra: 'Infra', contenu: 'Contenu' }
 
 export const LIBELLE_SOURCE = {
   afnic_quotidien: 'Afnic',
@@ -32,23 +31,14 @@ export const LIBELLE_STATUT_INDICE = {
   absent: 'Calculé, négatif',
   non_calculé: 'Non calculé',
   erreur: 'Erreur',
-  différé: 'Différé par P',
 }
-// État d'affichage d'une Evidence : le statut du contrat, sauf un « non calculé » différé par la priorisation P
-// (raison « filtré » et details.priorisation.differe, voir pipeline.py) affiché à part. Le contrat ne change pas.
-export const estDiffere = (e) => e?.statut === 'non_calculé' && !!e?.details?.priorisation?.differe
-export const statutAffiche = (e) => (estDiffere(e) ? 'différé' : e?.statut)
 export const LIBELLE_RAISON = {
   filtré: 'filtré avant calcul',
   entrée_manquante: 'entrée manquante',
   entrée_invalide: 'entrée invalide',
   pas_construit: 'module non disponible',
 }
-// Raison d'un « non calculé » : un candidat différé par la priorisation P porte la raison « filtré » et
-// details.priorisation.differe (pipeline.py) ; il n'a pas été écarté par un filtre de nom.
-export const libelleRaison = (e) => (!e?.raison ? ''
-  : e.raison === 'filtré' && e.details?.priorisation?.differe ? 'différé par la priorisation (P)'
-  : LIBELLE_RAISON[e.raison] ?? e.raison)
+export const libelleRaison = (e) => (!e?.raison ? '' : LIBELLE_RAISON[e.raison] ?? e.raison)
 export const LIBELLE_REFERENTIEL = { dom: 'Média de référence', inst: 'Institution publique' }
 
 // Second axe S8 : familles d'indices nommées par docs/second_axe.md (b02, infra, contenu, d02).
@@ -80,7 +70,6 @@ export const TONS = {
   absent: { fg: '#3D4654', bg: '#ECEEF2', bd: '#C9CED6', bs: 'solid', g: '−' },
   non_calculé: { fg: '#5B6472', bg: '#FFFFFF', bd: '#8E96A3', bs: 'dashed', g: '…' },
   erreur: { fg: '#94470F', bg: '#FBEFE6', bd: '#EBC6A8', bs: 'solid', g: '!' },
-  différé: { fg: '#244A80', bg: '#FFFFFF', bd: '#5F7FAE', bs: 'dotted', g: '⏸' },
   manquant: { fg: '#5B6472', bg: '#FFFFFF', bd: '#C9CED6', bs: 'dashed', g: '∅' },
 }
 export const ton = (t) => TONS[t] ?? TONS.manquant

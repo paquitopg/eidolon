@@ -10,16 +10,16 @@ qu'un dossier où tous les indices sont parfaits (100).
 Trois choses distinctes, pour chaque candidat :
 
 1. l'indice d'usurpation (0-100) résume les preuves OBSERVÉES, sans renormalisation :
-       M = le plus fort des indices principaux (nom B01, visuel B05) ; m = l'autre
-       C = 1 − (1 − 0,5·infra)(1 − 0,8·contenu)(1 − 0,8·m)
+       M = l'indice principal (nom, B01)
+       C = 1 − (1 − 0,5·infra)(1 − 0,8·contenu)
        indice_usurpation = 100 × [ 0,7 · M + 0,3 · C ]
    Une preuve positive le fait toujours monter ; une preuve principale seule plafonne à 70 ; le maximum atteignable
-   est 99,16 (B03 ne dépasse pas 0,6). « absent », « non calculé » et « erreur » n'y apportent rien ;
-2. la cohérence des identités : nom et visuel ne se corroborent que s'ils visent la même identité (Evidence.cible,
-   ramenée au domaine ; un logo partagé par un groupe vaut pour chacun de ses membres). L'indice est le maximum de la
-   formule sur les identités possibles ; une divergence (nom → Le Monde, visuel → France 24) n'est pas comptée comme
-   corroboration, mais elle est écrite dans l'explication. Plusieurs noms d'hôte d'un même candidat : un indice compte
-   une fois par identité (sa plus forte valeur), jamais deux ;
+   est 95,8 (B03 ne dépasse pas 0,6). « absent », « non calculé » et « erreur » n'y apportent rien ;
+2. la cohérence des identités : les Evidence de nom ne se corroborent que si elles visent la même identité
+   (Evidence.cible, ramenée au domaine). L'indice est le maximum de la formule sur les identités possibles ; une
+   divergence (nom → Le Monde sur un nom d'hôte, nom → France 24 sur un autre) n'est pas comptée, mais elle est écrite
+   dans l'explication. Plusieurs noms d'hôte d'un même candidat : un indice compte une fois par identité (sa plus
+   forte valeur), jamais deux ;
 3. la couverture (analyses réalisées, indices inconnus, borne haute si les inconnus trouvaient leur maximum), écrite
    dans l'explication : le contrat T01 n'a pas de champ pour elle ;
 4. la décision d'investigation (Alert.alerte), qui n'est ni « indice ≥ 90 », ni une usurpation démontrée :
@@ -43,7 +43,7 @@ import math
 import tomllib
 from collections import defaultdict
 from pathlib import Path
-from typing import Iterable, NamedTuple
+from typing import NamedTuple
 
 from eidolon.contract import Alert, Candidate, Evidence, Provenance, Statut, jour_alerte
 
@@ -171,18 +171,14 @@ def cle_identite(cible: str | None) -> str | None:
     return cible.strip().lower()
 
 
-def _identites(o: Observation, groupes: dict[str, Iterable[str]], inconnue: str) -> frozenset[str] | None:
-    """Identités que vise une observation ; None = joker (cible inconnue, politique « compatible »).
-    Un logo partagé (cible présente dans `groupes`) vise chacun des membres du groupe."""
+def _identites(o: Observation, inconnue: str) -> frozenset[str] | None:
+    """Identités que vise une observation ; None = joker (cible inconnue, politique « compatible »)."""
     if not o.cible:
         return None if inconnue == "compatible" else frozenset({f"?{o.indice}:{o.nom_hote}"})
-    membres = groupes.get(o.cible)
-    if membres:
-        return frozenset(filter(None, (cle_identite(m) for m in membres)))
     return frozenset({cle_identite(o.cible)})
 
 
-def _par_identite(x: dict[str, float], obs: list[Observation], cfg: dict, groupes) -> tuple[str | None, dict, list]:
+def _par_identite(x: dict[str, float], obs: list[Observation], cfg: dict) -> tuple[str | None, dict, list]:
     """Hypothèse d'identité qui donne l'indice le plus fort. Renvoie (identité, valeurs retenues, divergences).
     Les indices non « liés » comptent pour toutes les identités (B03 : infrastructure ; pas de cible)."""
     ide = cfg["identite"]
@@ -190,7 +186,7 @@ def _par_identite(x: dict[str, float], obs: list[Observation], cfg: dict, groupe
     obs = [o for o in obs if o.indice in lies and o.valeur > 0]
     if not obs:
         return None, x, []
-    vise = [(o, _identites(o, groupes, ide["cible_inconnue"])) for o in obs]
+    vise = [(o, _identites(o, ide["cible_inconnue"])) for o in obs]
     hypotheses = sorted({h for _, ids in vise if ids for h in ids}) or [None]
     meilleure = None
     for h in hypotheses:
@@ -209,7 +205,7 @@ def _par_identite(x: dict[str, float], obs: list[Observation], cfg: dict, groupe
 
 # ---------------------------------------------------------------- cœur du calcul
 def calculer(etats: dict[str, tuple[str, float | None]], cfg: dict | None = None,
-             observations: list[Observation] | None = None, groupes: dict[str, Iterable[str]] | None = None) -> dict:
+             observations: list[Observation] | None = None) -> dict:
     """Cœur du score, sans le contrat. `etats` : par indice, (statut, valeur) retenus (règle de V0 : calculé le plus
     fort, puis absent, erreur, non calculé) ; un indice sans Evidence est omis. `observations` : les Evidence
     « calculé » avec leur cible, pour la cohérence des identités (None : pas d'information de cible, un seul dossier).
@@ -236,7 +232,7 @@ def calculer(etats: dict[str, tuple[str, float | None]], cfg: dict | None = None
             non_calc.append(k)
         else:
             sans.append(k)
-    identite, xr, divergences = _par_identite(x, list(observations or []), cfg, groupes or {})
+    identite, xr, divergences = _par_identite(x, list(observations or []), cfg)
     haut = {**xr, **{k: cfg["valeur_max"][k] for k in non_calc + erreurs + sans}}
     res = {"evalues": evalues, "non_calcules": non_calc, "erreurs": erreurs, "sans_evidence": sans,
            "borne_haute": round(100 * _fusion(haut, cfg), 1), "seuil": cfg["decision"]["seuil_investigation"],
@@ -348,10 +344,8 @@ def _provenance(candidat: Candidate, evidences: list[Evidence], cfg: dict) -> Pr
                                 f"Evidence fictifs.")
 
 
-def scorer(evidences: list[Evidence], candidats: list[Candidate], cfg: dict | None = None,
-           groupes: dict[str, Iterable[str]] | None = None) -> list[Alert]:
-    """Une Alert par Candidate, dans l'ordre de `candidats`.
-    `groupes` (facultatif) : cible d'un logo partagé → cibles de ses membres (A09, attribution_level=group)."""
+def scorer(evidences: list[Evidence], candidats: list[Candidate], cfg: dict | None = None) -> list[Alert]:
+    """Une Alert par Candidate, dans l'ordre de `candidats`."""
     cfg = _cfg(cfg)
     par_candidat: dict[str, list[Evidence]] = defaultdict(list)
     for e in evidences:
@@ -364,7 +358,7 @@ def scorer(evidences: list[Evidence], candidats: list[Candidate], cfg: dict | No
     for c in candidats:
         evs = par_candidat.get(c.id_candidat, [])
         choix = _par_indice(evs)
-        res = calculer({k: _etat(e) for k, e in choix.items()}, cfg, _observations(evs, cfg), groupes)
+        res = calculer({k: _etat(e) for k, e in choix.items()}, cfg, _observations(evs, cfg))
         domaine = c.id_candidat.removeprefix("cand:")
         alertes.append(Alert(
             id_alerte=f"alert:{domaine}:{cfg['version']}",

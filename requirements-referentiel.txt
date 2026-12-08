@@ -4,4 +4,3 @@ pandas==2.2.3
 pyarrow==18.1.0
 idna==3.10
 pytest==8.3.4
-pillow==13.0.0  # A09 : référentiel visuel (empreintes, contrôle qualité, chargeur des logos)
