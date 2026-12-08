@@ -6,8 +6,7 @@
     python -I scripts/recuperer_ressources_b01.py --depuis CHEMIN/wordlists   # paquet local au lieu du S3
 
 Dictionnaires installés dans data/reference/wordlists/ :
-- lexique383/mots_courants_fr.txt (CC BY-SA 4.0) : depuis le S3 de l'équipe (anonyme), ou reconstruit à
-  partir de lexique.org avec --reconstruire-fr ;
+- lexique383/mots_courants_fr.txt (CC BY-SA 4.0) : depuis le S3 de l'équipe (anonyme) ;
 - web2/words.txt (non republié, statut de droit non établi) : /usr/share/dict/web2 s'il est identique
   (macOS), sinon FreeBSD au commit figé + correctif publié avec le paquet.
 Chaque fichier est vérifié par SHA-256 contre les empreintes écrites ci-dessous (pas contre le S3).
@@ -22,9 +21,7 @@ import argparse
 import hashlib
 import json
 import shutil
-import subprocess
 import sys
-import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -32,8 +29,6 @@ RACINE = Path(__file__).resolve().parents[1]
 DATA = RACINE / "data"
 WL = DATA / "reference" / "wordlists"
 S3 = "https://minio.lab.sspcloud.fr/paquitop/eidolon/reference/wordlists"
-LEXIQUE_URL = "http://www.lexique.org/databases/Lexique383/Lexique383.tsv"
-LEXIQUE_SHA = "637ba37a767a66679c48371d673ece50cbf541b49a4e40e598963d4f3fbce52b"
 FREEBSD_COMMIT = "4a65e12dfbaba7193e37fcd2e14fbc20776a78b9"
 FREEBSD_URL = f"https://raw.githubusercontent.com/freebsd/freebsd-src/{FREEBSD_COMMIT}/share/dict/web2"
 FREEBSD_SHA = "92165d95d72a67377e80052b1b9c3d63a4ac402ccd71690c89d949e809738238"
@@ -87,25 +82,11 @@ def _ecrire(cible: Path, contenu: bytes, attendu: str, origine: str) -> None:
     print(f"  {cible.relative_to(RACINE)} ← {origine}")
 
 
-def dictionnaire_fr(depuis: Path | None, reconstruire: bool) -> None:
+def dictionnaire_fr(depuis: Path | None) -> None:
     cible = WL / "lexique383" / "mots_courants_fr.txt"
     attendu = CONFIG["data/reference/wordlists/lexique383/mots_courants_fr.txt"]
     if cible.exists() and sha(cible) == attendu:
         print(f"  {cible.relative_to(RACINE)} : déjà conforme")
-        return
-    if reconstruire:
-        with tempfile.TemporaryDirectory() as d:
-            src = Path(d) / "Lexique383.tsv"
-            contenu = _lire(LEXIQUE_URL)
-            if hashlib.sha256(contenu).hexdigest() != LEXIQUE_SHA:
-                raise RuntimeError("Lexique383.tsv de lexique.org a changé : reconstruction impossible à l'identique")
-            src.write_bytes(contenu)
-            script = Path(__file__).resolve().parent / "construire_mots_courants_fr.py"
-            subprocess.run([sys.executable, "-I", str(script), str(src), str(Path(d) / "fr.txt")], check=True)
-            _ecrire(cible, (Path(d) / "fr.txt").read_bytes(), attendu, "lexique.org (reconstruit)")
-        for nom in ("LICENCE.txt", "ATTRIBUTION.md"):
-            if depuis and (depuis / "lexique383" / nom).exists():
-                shutil.copyfile(depuis / "lexique383" / nom, cible.parent / nom)
         return
     for nom in ("mots_courants_fr.txt", "LICENCE.txt", "ATTRIBUTION.md"):
         contenu = (depuis / "lexique383" / nom).read_bytes() if depuis else _lire(f"{S3}/lexique383/{nom}")
@@ -181,11 +162,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--verifier", action="store_true", help="vérifier seulement, ne rien écrire")
     ap.add_argument("--depuis", type=Path, help="paquet wordlists local (copie de reference/wordlists/)")
-    ap.add_argument("--reconstruire-fr", action="store_true", help="reconstruire la liste française depuis lexique.org")
     a = ap.parse_args()
     if not a.verifier:
         print("Dictionnaires B01 :")
-        for etape in (lambda: dictionnaire_fr(a.depuis, a.reconstruire_fr), lambda: dictionnaire_en(a.depuis)):
+        for etape in (lambda: dictionnaire_fr(a.depuis), lambda: dictionnaire_en(a.depuis)):
             try:
                 etape()
             except Exception as exc:  # réseau, S3 pas encore publié, empreinte fausse : on le dit et on vérifie

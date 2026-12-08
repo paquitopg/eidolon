@@ -134,7 +134,9 @@ def analyser(a):
     _analyser_et_ecrire(parts, wl, a, a.provenance, {}, None)
 
 
-# --- Collecte réelle par jeu (jeux.json de evaluation/d04_jeux.py) ---------------------------------------------
+# --- Collecte réelle par jeu ---------------------------------------------------------------------------------
+# jeux.json : {"<jeu>": {"titre", "regle", "domaines": [...], "origine" (ou "origines": {domaine: [...]}),
+#              "periode": {"depuis", "jusqu_a"?}, "famille"?, "source"?, "authentification"?}}
 def _cle_fichier(chemin):
     """Lit EIDOLON_CLE_PSEUDO dans un fichier hors Git, sans jamais l'afficher."""
     for l in Path(chemin).read_text(encoding="utf-8").splitlines():
@@ -349,7 +351,7 @@ def main():
     sp = p.add_subparsers(dest="commande", required=True)
     for nom in ("reel", "jetstream-reel"):
         s = sp.add_parser(nom)
-        s.add_argument("--jeux", type=Path, required=True, help="jeux.json (evaluation/d04_jeux.py)")
+        s.add_argument("--jeux", type=Path, required=True, help="jeux.json (format : voir « Collecte réelle par jeu »)")
         s.add_argument("--jeu", nargs="+", required=True)
         s.add_argument("--dossier", type=Path, required=True, help="dossier local restreint (chmod 700), hors Git")
         s.add_argument("--cle-fichier", type=Path, required=True, help="fichier hors Git contenant EIDOLON_CLE_PSEUDO")

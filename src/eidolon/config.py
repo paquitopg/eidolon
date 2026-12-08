@@ -16,9 +16,9 @@ DATA = RACINE / "data"
 AFNIC_QUOTIDIEN = DATA / "afnic" / "quotidien"   # scripts/archiver_afnic.py
 CERTSTREAM = DATA / "certstream"                  # scripts/enregistrer_certstream.py
 RSS = DATA / "rss"                                # scripts/archiver_rss.py : corpus de B04, 7 jours glissants
-CRTSH = DATA / "crtsh"                            # scripts/premiers_certificats.py
+CRTSH = DATA / "crtsh"                            # historique crt.sh, téléchargé par make donnees
 RRN_CERTIFICATS = DATA / "rrn_certificats.csv"    # idem ; vérité terrain : evaluation/ uniquement
-PROCESSED = DATA / "processed"                    # scripts/02_build_cppap.py, 11_build_geo_names.py
+PROCESSED = DATA / "processed"                    # CPPAP et COG, téléchargés par make donnees
 PSL = DATA / "reference" / "psl"                  # scripts/01_acquire_cppap.py (un dossier par commit)
 
 # Sorties du produit, écrites par src/eidolon/pipeline.py. EIDOLON_SORTIES les déplace.

@@ -16,7 +16,6 @@ aide:
 	@echo "make infra JOUR=2026-12-02  score infra (B03) de tous les domaines certstream du jour → data/infra/"
 	@echo "                option : JOUR=2026-11-30 (défaut : la dernière journée téléchargée)"
 	@echo "make test       lance tous les tests (pytest dans tests/, unittest dans scripts/)"
-	@echo "make refs       reconstruit les référentiels hors ligne (scripts/run_cppap.sh)"
 	@echo "make app        construit le front et lance l'interface analyste sur http://127.0.0.1:8000"
 	@echo "                sur les sorties du pipeline (data/out/) : lancer make pipeline d'abord"
 
@@ -58,19 +57,9 @@ pipeline:
 	@test -n "$(JOUR)" || { echo "Aucune journée Afnic dans data/ : lancer d'abord make donnees"; exit 1; }
 	$(PY) -m eidolon.pipeline --jour $(JOUR)
 
-# Score infra (B03) de tous les domaines d'une journée de certstream → data/infra/<jour>.csv.gz (scripts/infra_jour.py)
-.PHONY: infra
-infra:
-	@test -n "$(JOUR)" || { echo "Préciser la journée : make infra JOUR=2026-12-02"; exit 1; }
-	$(PY) -I scripts/telecharger_donnees.py --certstream $(JOUR)
-	$(PY) -I scripts/infra_jour.py --jour $(JOUR)
-
 test:
 	$(PY) -m pytest tests -q -p no:cacheprovider
-	cd scripts && ../$(PY) -m unittest -q test_archiver_afnic test_enregistrer_certstream test_premiers_certificats test_archiver_rss
-
-refs:
-	./scripts/run_cppap.sh
+	cd scripts && ../$(PY) -m unittest -q test_archiver_afnic test_enregistrer_certstream test_archiver_rss
 
 # Interface analyste (E02) : API FastAPI (app/api/) qui sert aussi le front React construit (app/web/dist/).
 # Le front est (re)construit seulement si ses sources ont changé. Il faut Node.js 18 ou plus ; sans Node (services

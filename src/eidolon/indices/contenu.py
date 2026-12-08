@@ -41,7 +41,7 @@ NOM = "contenu"
 VERSION = "0.1.0"
 
 MODELE = "intfloat/multilingual-e5-base"
-# Seuils réglés sur les médias de référence eux-mêmes (evaluation/b04_seuils.md), jamais sur RRN ou CopyCop.
+# Seuils réglés sur les médias de référence eux-mêmes, jamais sur RRN ou CopyCop.
 SEUIL_GRAPHEME = 0.90
 SEUIL_SEMANTIQUE = 0.92   # au-dessus, les paires lues sont le même événement ; 7 reformulations sur 9 retrouvées
 FENETRE_JOURS = 7

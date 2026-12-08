@@ -1,6 +1,5 @@
-"""Tests : variantes de noms de lieux (COG), indice « commune + presse », accord inter-annotateurs.
+"""Tests : variantes de noms de lieux (COG), indice « commune + presse » de cppap_lib.
 Domaines d'exemple fictifs (sauf noms de communes, qui viennent du COG)."""
-import importlib.util
 from pathlib import Path
 
 import pandas as pd
@@ -9,13 +8,6 @@ import pytest
 from cppap_lib.geo import name_variants
 
 LAB = Path(__file__).resolve().parents[1]
-
-
-def _load(name, file):
-    spec = importlib.util.spec_from_file_location(name, LAB / "scripts" / file)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
 
 
 # ---------- variantes COG ----------
@@ -34,7 +26,7 @@ def test_variants_deterministic():
 def geo():
     p = LAB / "data" / "processed" / "cog" / "2026"
     if not (p / "geo_names.parquet").exists():
-        pytest.skip("lancer scripts/11_build_geo_names.py")
+        pytest.skip("référentiel COG absent : make donnees")
     return pd.read_parquet(p / "geo_names.parquet"), pd.read_parquet(p / "geo_variants.parquet")
 
 
@@ -109,49 +101,3 @@ def test_stoplist(res):
     assert assess_domain("union-info.fr", res)["place_match"] == "union"
     r2 = replace(res, geo_stoplist=frozenset({"union"}))
     assert assess_domain("union-info.fr", r2)["signal"] is False
-
-
-# ---------- accord inter-annotateurs ----------
-def test_agreement_and_lists():
-    m = _load("agree", "13_lexicon_agreement.py")
-    df = pd.DataFrame({
-        "item_id": ["u1", "u2", "u3", "u4", "u5"], "item": ["journal", "union", "loire", "sante", "mag"],
-        "kind": ["unigram"] * 5, "df_titles": ["9"] * 5, "is_geo_name": ["False", "True", "True", "False", "False"],
-        "geo_types": ["", "commune", "departement", "", ""],
-        "annotator_1_category": ["press_genre", "organisation", "place", "topic", "press_genre"],
-        "annotator_2_category": ["press_genre", "organisation", "place", "topic", "generic"],
-        "adjudicated_category": ["", "", "", "", ""],
-    })
-    out = m.build(df)
-    assert out["report"]["raw_agreement"] == 0.8 and out["report"]["disagreements"] == 1
-    final = out["df"].set_index("item")["final_category"]
-    assert final["journal"] == "press_genre" and final["mag"] == ""  # désaccord non arbitré → exclu
-    assert m.cohen_kappa(["a", "b"], ["a", "b"]) == 1.0
-
-
-def test_agreement_rejects_unknown_category():
-    m = _load("agree2", "13_lexicon_agreement.py")
-    df = pd.DataFrame({"item_id": ["u1"], "item": ["x"], "kind": ["unigram"], "df_titles": ["1"], "is_geo_name": ["False"],
-                       "geo_types": [""], "annotator_1_category": ["malveillant"], "annotator_2_category": [""],
-                       "adjudicated_category": [""]})
-    with pytest.raises(ValueError):
-        m.build(df)
-
-
-# ---------- déterminisme du vocabulaire entre processus ----------
-def test_vocabulary_independent_of_hash_seed(tmp_path):
-    """L'ordre des termes à égalité ne doit pas dépendre de PYTHONHASHSEED."""
-    import os
-    import subprocess
-    import sys as _sys
-    vdir = sorted((LAB / "data" / "interim" / "cppap").iterdir())[-1] / "vocabulary" \
-        if (LAB / "data" / "interim" / "cppap").is_dir() else None
-    if vdir is None or not (LAB / "reports").is_dir():
-        pytest.skip("données absentes : lancer scripts/02_build_cppap.py")
-    digests = []
-    for seed in ("1", "2"):
-        env = {**os.environ, "PYTHONHASHSEED": seed}
-        subprocess.run([_sys.executable, str(LAB / "scripts" / "03_eda_vocab_cppap.py")], env=env, check=True,
-                       capture_output=True)
-        digests.append((vdir / "title_unigrams.csv").read_bytes())
-    assert digests[0] == digests[1]
