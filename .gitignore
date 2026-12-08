@@ -1,7 +1,5 @@
 # Données (téléchargées ou collectées) : ne jamais versionner
 data/
-# Exception : docs/data/ contient de la documentation sur les données, pas des données
-!docs/data/
 *.sqlite
 *.parquet
 
@@ -16,7 +14,7 @@ __pycache__/
 *.egg-info/
 build/
 
-# Préférences Claude Code personnelles (les règles d'équipe sont dans CLAUDE.md)
+# Préférences Claude Code personnelles
 CLAUDE.local.md
 
 # Binaire certstream-server-go (téléchargé par scripts/certstream.sh)
@@ -24,7 +22,7 @@ tools/certstream/certstream-server-go_*
 
 .DS_Store
 
-# Front de l'interface (E02) : dépendances et build, regénérés par make app
+# Front : dépendances et build, regénérés par make app
 app/web/node_modules/
 app/web/dist/
 .node/

@@ -1,4 +1,4 @@
-# B06 : règles par corroboration (méthode S7 de l'audit), preuve principale plafonnée + bonus de corroboration. Doc : docs/score.md (section « Règles par corroboration »).
+# B06 : règles par corroboration (méthode S7 de l'audit), preuve principale plafonnée + bonus de corroboration. Doc : docs/methode.md.
 # Lecture : src/eidolon/score/regles_corroboration.py (charger_config). Seule méthode de score de la chaîne.
 # Changer une valeur = changer la version : elle part dans Alert.versions["score"] et Alert.id_alerte.
 # Paramètres posés a priori (2026-12-03), heuristiques, sans réglage sur une vérité terrain. Ce ne sont pas des probabilités.

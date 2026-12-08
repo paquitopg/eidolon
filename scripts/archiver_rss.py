@@ -5,7 +5,7 @@ Usage :
 
 Pour chaque flux de la liste : URL, titre, chapô (HTML retiré, 500 caractères au plus), date de
 publication (UTC), domaine et langue de chaque article. Jamais l'article entier, jamais de contournement
-de paywall (docs/conformite-cnil.md). Un fichier par jour de publication, data/rss/AAAA-MM-JJ.jsonl.gz,
+de paywall (docs/methode.md). Un fichier par jour de publication, data/rss/AAAA-MM-JJ.jsonl.gz,
 dédoublonné par URL ; les articles et fichiers de plus de CONSERVATION_JOURS sont supprimés.
 Un flux en échec est signalé et n'arrête rien. Bibliothèque standard uniquement.
 """
@@ -26,7 +26,7 @@ from pathlib import Path
 
 LISTE = Path("src/eidolon/reference/flux_rss.csv")
 DOSSIER = Path("data/rss")
-CONSERVATION_JOURS = 7   # délai d'une reprise ; nécessité documentée dans docs/conformite-cnil.md
+CONSERVATION_JOURS = 7   # délai d'une reprise ; nécessité documentée dans docs/methode.md
 CHAPO_MAX = 500
 TAILLE_MAX = 5_000_000   # octets : un flux plus gros est une erreur, pas un flux
 ATOM = "{http://www.w3.org/2005/Atom}"

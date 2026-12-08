@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copie des données collectées vers le S3 SSPCloud, toutes les 15 min (jamais de suppression côté S3,
-# sauf pour le corpus RSS, purgé après 7 jours : voir docs/conformite-cnil.md).
+# sauf pour le corpus RSS, purgé après 7 jours : voir docs/methode.md).
 # Les heures certstream fermées sont DÉPLACÉES (supprimées en local après envoi réussi) : ~1-3 Go/jour.
 # Usage : setsid nohup scripts/sync_s3.sh > data/sync_s3.log 2>&1 < /dev/null &
 # Identifiants : ceux du service Onyxia (AWS_*), à renouveler quand ils expirent.

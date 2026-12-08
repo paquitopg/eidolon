@@ -1,4 +1,4 @@
-"""T01 : contrat commun entre toutes les briques. Documentation : docs/data/contrat.md.
+"""Contrat commun entre toutes les briques. Documentation : docs/contrat.md.
 
 Toutes les briques échangent ces enregistrements, et seulement eux :
 

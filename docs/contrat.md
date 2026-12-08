@@ -1,10 +1,10 @@
 # Contrat de données de l'étage 1 : Candidate → Evidence → Alert, et Revue (v0.5.0)
 
-Le format commun à toutes les briques de l'étage 1 : indices, score, chaîne de bout en bout, interface et évaluation. Chaque équipe produit ou lit ces enregistrements, et peut tester son travail sur les fixtures communes sans attendre les autres.
+Le format commun à toutes les briques de l'étage 1 : indices, score, chaîne de bout en bout, interface et évaluation. Chaque brique produit ou lit ces enregistrements, et se teste sur les fixtures communes.
 
 **Rien dans ce contrat n'est un verdict.** Une Evidence est un indice, une Alert est une piste pour un analyste, qui décide.
 
-Code : [`src/eidolon/contract.py`](../../src/eidolon/contract.py) (bibliothèque standard uniquement). Fixtures : [`tests/fixtures/contract/`](../../tests/fixtures/contract/). Convention des indices : [`src/eidolon/indices/base.py`](../../src/eidolon/indices/base.py).
+Code : [`src/eidolon/contract.py`](../src/eidolon/contract.py) (bibliothèque standard uniquement). Fixtures : [`tests/fixtures/contract/`](../tests/fixtures/contract/). Convention des indices : [`src/eidolon/indices/__init__.py`](../src/eidolon/indices/__init__.py).
 
 ## 1. Les enregistrements
 
@@ -88,7 +88,7 @@ L'interface écrit les revues dans un fichier séparé, `data/out/revues.jsonl` 
 | `note` | justification courte ; **sans mention de vérité terrain** |
 | `elements_manquants` | facultatif (0.5) : ce qu'il manque pour trancher, surtout avec `à approfondir` |
 
-**L'analyste juge un domaine, pas une version du score.** Un candidat sans revue n'a pas été revu : l'interface l'affiche « à examiner » (maquette E01), qui n'est pas une valeur de `decision`. S'il a plusieurs revues, la plus récente (`revu_le`) fait foi, quelle que soit l'alerte : `revues_courantes(revues)` renvoie cette décision pour chaque `id_candidat`. Une décision prise sur une alerte du score V0 reste donc valable après le passage au V1 ; l'interface peut signaler qu'elle porte sur une version précédente du score (`id_alerte`).
+**L'analyste juge un domaine, pas une version du score.** Un candidat sans revue n'a pas été revu : l'interface l'affiche « à examiner » (maquette E01), qui n'est pas une valeur de `decision`. S'il a plusieurs revues, la plus récente (`revu_le`) fait foi, quelle que soit l'alerte : `revues_courantes(revues)` renvoie cette décision pour chaque `id_candidat`. Une décision reste donc valable quand la version du score change ; l'interface peut signaler qu'elle porte sur une version précédente (`id_alerte`).
 
 ## 2. Où vont les sorties
 
@@ -124,11 +124,11 @@ lire_jsonl("data/out/evidence.jsonl.gz", Evidence)          # erreur avec numér
 
 `enregistrement.erreurs()` renvoie la liste des problèmes d'un enregistrement. Les champs inconnus sont refusés à la lecture : un lecteur doit être au moins aussi récent que la `version_contrat` des fichiers qu'il lit.
 
-Un indice suit [`indices/base.py`](../../src/eidolon/indices/base.py). L'indice commune + presse est le premier :
+Un indice suit [`indices/__init__.py`](../src/eidolon/indices/__init__.py). Exemple avec l'indice commune + presse :
 
 ```python
 from eidolon.indices import commune_presse
-lot = commune_presse.evaluer_lot(candidats, {"ressources": ressources, "calcule_le": "2026-12-02T10:00:00Z"})
+lot = commune_presse.evaluer_lot(candidats, {"calcule_le": "2026-12-02T10:00:00Z"})
 ```
 
 ## 7. Fixtures communes

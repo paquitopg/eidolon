@@ -1,6 +1,6 @@
-"""E02 : API de l'interface analyste (FastAPI). Lancement : `make app` (voir app/README.md).
+"""E02 : API de l'interface analyste (FastAPI). Lancement : `make app`.
 
-Routes (format des objets : le contrat T01, docs/data/contrat.md) :
+Routes (format des objets : docs/contrat.md) :
     GET  /api/sante                      état des données lues (data/out/)
     GET  /api/alertes                    file d'alertes, filtrable (E03)
     GET  /api/alertes/{id_alerte}        fiche domaine : alerte, candidat, indices, revues (E04)

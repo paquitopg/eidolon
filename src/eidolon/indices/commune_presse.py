@@ -37,7 +37,7 @@ Méthode déterministe (explicable signal par signal)
    « la france ») ; la valeur est alors plafonnée à 0,55 (moyenne au plus). Lieu seul : jamais.
 5. Force : forte ≥ 0,75 ; moyenne ≥ 0,50 ; faible ≥ 0,25 ; en dessous : « absent ».
 
-Branche ML (`modele_ml.json`, produit par scripts/b02_analyse/ml.py, carte : MODELE_ML.md) : n-grammes de
+Branche ML (`modele_ml.json`, produit hors de ce dépôt, carte : b02_ressources/MODELE_ML.md) : n-grammes de
 caractères TF-IDF + régression logistique, recalculés ici en Python pur (pas de scikit-learn à l'inférence).
 Elle sert de candidat supplémentaire (union) ; elle ne modifie pas la valeur déterministe. Option EXPLICITE :
 charger_ressources(ml=False), contexte["b02_ml"] = False ou EIDOLON_B02_ML=0 ; un modèle demandé mais absent est
@@ -45,7 +45,7 @@ une erreur. Ressources absentes ou différentes de l'évaluation : jamais silenc
 `ressources_incompletes`, versions dans `details`).
 
 Révision d'intégration (2026-12-03) : seuls le chargement, le contexte et les avertissements changent ; le moteur
-est celui du gel 2e0dea8d… (résultats identiques sur 6,9 millions de noms : scripts/80_b02_verifier_identite.py).
+est celui du gel 2e0dea8d… (résultats identiques sur 6,9 millions de noms, vérifié hors de ce dépôt).
 
 Convention de `valeur` (fixée a priori, non calibrée) : voir ci-dessus ; union avec le ML : si seul le ML
 retient le nom, valeur = 0,25 + 0,24 × (score_ml − seuil) / (1 − seuil), force « faible » ;
@@ -132,7 +132,7 @@ def charger_lexique(path: Path) -> dict:
 # Clé de version B02 → dictionnaire partagé avec B01 (chemins et empreintes : reference/dictionnaires.py)
 DICTIONNAIRES = {"dict_fr": "lexique383", "dict_en": "web2"}
 VARIABLE_ML = "EIDOLON_B02_ML"   # « 0 » : branche ML désactivée (option explicite, pour la chaîne T02)
-ML_PAR_DEFAUT = True             # MVP : branche ML active. Variante « modèle non publié » : False (voir MODELE_ML.md)
+ML_PAR_DEFAUT = True             # MVP : branche ML active. Variante « modèle non publié » : False (voir b02_ressources/MODELE_ML.md)
 MODELE_LOCAL = ("data", "reference", "b02", "modele_ml.json")   # modèle hors Git, non publié (racine du dépôt)
 def _ml_demande(ml) -> tuple[bool | Path, str | None]:
     """None → EIDOLON_B02_ML s'il est défini (« 1 » active, « 0 » désactive), sinon ML_PAR_DEFAUT."""

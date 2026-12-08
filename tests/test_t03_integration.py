@@ -1,4 +1,4 @@
-"""T03 : tests d'intégration transverses (TODO.md) — provenance, erreurs, aucune vérité terrain
+"""Tests d'intégration transverses — provenance, erreurs, aucune vérité terrain
 utilisée comme indice.
 
 Chaque brique a déjà largement testé sa propre tranche (tests/test_sources.py, test_chaine_t02.py,
@@ -35,7 +35,7 @@ def _modules_produit():
 
 
 def test_aucun_module_produit_n_importe_evaluation():
-    """docs/architecture-repo.md : « evaluation/ importe eidolon, jamais l'inverse » — la vérité
+    """« evaluation/ importe eidolon, jamais l'inverse » — la vérité
     terrain (RRN, CopyCop, Portal Kombat) n'est lue que dans evaluation/. Garde statique (AST, pas une
     recherche de texte qui se tromperait sur un commentaire expliquant la règle). Couvre aussi app/."""
     fautifs = []
@@ -100,7 +100,7 @@ def _sans_docstrings(source: str, arbre: ast.AST) -> str:
 
 
 def test_etiquettes_jsonl_lu_seulement_par_les_tests_et_evaluation():
-    """docs/data/contrat.md : les étiquettes RRN vivent dans etiquettes.jsonl, « lu seulement par les
+    """docs/contrat.md : les étiquettes RRN vivent dans etiquettes.jsonl, « lu seulement par les
     tests et evaluation/ ». Aucune référence au nom de ce fichier dans du vrai code (hors docstrings
     qui expliquent la règle) ailleurs dans le produit."""
     fautifs = []

@@ -1,6 +1,6 @@
 """B06, règles par corroboration (score-c1.0.0) : preuve principale plafonnée + bonus de corroboration. Evidence → Alert.
 
-Seule méthode de score de la chaîne (pipeline.py). Doc : docs/score.md. Configuration : regles_corroboration.toml.
+Seule méthode de score de la chaîne (pipeline.py). Doc : docs/methode.md. Configuration : regles_corroboration.toml.
 Méthode S7 de l'audit EID-SCORING-AUDIT-01, qui a remplacé V0.
 
 Pourquoi : V0 calcule une MOYENNE renormalisée sur les indices disponibles. Un indice d'appoint qui trouve quelque
@@ -111,7 +111,7 @@ def _cfg(cfg: dict | None) -> dict:
 
 
 def maximum_atteignable(cfg: dict | None = None) -> float:
-    """Indice (0-100) quand chaque indice noté vaut sa valeur maximale atteignable : 99,16 avec B03 ≤ 0,6."""
+    """Indice (0-100) quand chaque indice noté vaut sa valeur maximale atteignable : 95,8 avec B03 ≤ 0,6."""
     cfg = _cfg(cfg)
     return 100 * _fusion(dict(cfg["valeur_max"]), cfg)
 
