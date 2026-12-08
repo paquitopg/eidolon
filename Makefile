@@ -15,7 +15,7 @@ aide:
 	@echo "make pipeline   produit les alertes d'une journée Afnic dans data/out/ (T02)"
 	@echo "make infra JOUR=2026-12-02  score infra (B03) de tous les domaines certstream du jour → data/infra/"
 	@echo "                option : JOUR=2026-11-30 (défaut : la dernière journée téléchargée)"
-	@echo "make test       lance tous les tests (pytest dans tests/, unittest dans scripts/)"
+	@echo "make test       lance tous les tests (pytest dans tests/)"
 	@echo "make app        construit le front et lance l'interface analyste sur http://127.0.0.1:8000"
 	@echo "                sur les sorties du pipeline (data/out/) : lancer make pipeline d'abord"
 
@@ -59,7 +59,6 @@ pipeline:
 
 test:
 	$(PY) -m pytest tests -q -p no:cacheprovider
-	cd scripts && ../$(PY) -m unittest -q test_archiver_afnic test_enregistrer_certstream test_archiver_rss
 
 # Interface analyste (E02) : API FastAPI (app/api/) qui sert aussi le front React construit (app/web/dist/).
 # Le front est (re)construit seulement si ses sources ont changé. Il faut Node.js 18 ou plus ; sans Node (services

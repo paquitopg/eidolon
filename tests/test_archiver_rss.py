@@ -1,13 +1,11 @@
 import gzip
 import json
-import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-import archiver_rss as ar  # noqa: E402
+import archiver_rss as ar
 
 MAINTENANT = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
 

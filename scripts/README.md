@@ -15,4 +15,4 @@
 | `archiver_afnic.py`, `enregistrer_certstream.py`, `certstream.sh`, `archiver_rss.py`, `sync_s3.sh` | collecteurs (Afnic, certstream, corpus RSS) et envoi au S3 |
 | `propagation_bluesky.py`, `connexion_bluesky.py`, `analyser_coordination.py`, `collecter_coordination.py` | coordination et propagation sur Bluesky |
 | `cppap_lib/` | PSL, URL, normalisation, noms de lieux (importable : `pip install -e .`) |
-| `test_*.py` | tests unittest des collecteurs |
+

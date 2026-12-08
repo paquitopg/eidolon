@@ -1,12 +1,10 @@
-import sys
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parent))
-import archiver_afnic as aa  # noqa: E402
+import archiver_afnic as aa
 
 
 class TestArchiverAfnic(unittest.TestCase):

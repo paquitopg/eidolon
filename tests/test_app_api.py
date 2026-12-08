@@ -1,7 +1,6 @@
 """E02 : l'API de l'interface lit data/out/ (ici construit à partir des fixtures du contrat) et y ajoute les revues."""
 import pytest
 
-fastapi = pytest.importorskip("fastapi")  # dépendances de requirements-app.txt
 from fastapi.testclient import TestClient
 
 from eidolon.contract import Revue, lire_jsonl

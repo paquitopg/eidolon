@@ -1,8 +1,5 @@
 import json
 
-import pytest
-
-pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 from eidolon import config
 from app.api import coordination

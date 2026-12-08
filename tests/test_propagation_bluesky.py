@@ -194,7 +194,7 @@ def test_ecouter_reconnexion_avec_curseur(reg):
 
 
 def test_recherche_pagination_429_et_statuts(reg):
-    httpx = pytest.importorskip("httpx")
+    import httpx
     pv = lambda did, rk: {"uri": f"at://{did}/app.bsky.feed.post/{rk}", "cid": "c", "author": {"did": did, "handle": "x.test"},
                          "record": post(f"https://{D}/{rk}"), "indexedAt": "2026-11-20T08:00:02Z"}
     reponses = [httpx.Response(429, headers={"Retry-After": "1"}),
@@ -255,7 +255,7 @@ def test_plafond_f02_et_purge_des_graphes_derives(reg, tmp_path):
 
 
 def test_termes_et_pagination_refusee(reg):
-    httpx = pytest.importorskip("httpx")
+    import httpx
     assert cb.termes_recherche("news-pravda.com") == ["news-pravda.com", "news", "pravda"]
     assert cb.termes_recherche("rt.com") == ["rt.com"]
     pv = lambda rk: {"uri": f"at://{DID_A}/app.bsky.feed.post/{rk}", "cid": "c", "author": {"did": DID_A},
@@ -289,7 +289,6 @@ def _scenario(psl, fichier):
 
 
 def test_scenario_fictif_reseaux_detectes(psl):
-    pytest.importorskip("networkx")
     r, g = _scenario(psl, "jetstream_fictif.jsonl")
     f10, f300 = g["fenetres"]["10"], g["fenetres"]["300"]
     # G1 (5 comptes, 1-8 s) seul à 10 s ; G1 + G2 (4 comptes, 23-100 s) à 300 s ; G3 (actualité commune) jamais.
@@ -310,13 +309,11 @@ def test_scenario_fictif_reseaux_detectes(psl):
 
 
 def test_scenario_donnees_insuffisantes(psl):
-    pytest.importorskip("networkx")
     _, g = _scenario(psl, "jetstream_insuffisant.jsonl")
     assert {r["lecture"] for r in g["resume"].values()} == {"donnees_insuffisantes"}
 
 
 def test_aucun_lien_significatif_actualite_commune():
-    pytest.importorskip("networkx")
     from eidolon.coordination.propagation import analyser_propagation
     import random
     rng = random.Random(1)
@@ -345,7 +342,6 @@ def test_provenances_et_pseudonymes_controles():
 
 # --- E06 : API ------------------------------------------------------------------------------------------------------
 def _client(tmp_path, monkeypatch, reel=False):
-    pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
     from app.api.main import app
     monkeypatch.setenv("EIDOLON_D04_DOSSIER", str(tmp_path))
@@ -445,7 +441,7 @@ def _serveur_auth(httpx, etat):
 
 
 def test_session_sans_mot_de_passe_et_mode_600(tmp_path):
-    httpx = pytest.importorskip("httpx")
+    import httpx
     from eidolon.coordination import bluesky_auth as ba
     etat = {"refresh": 0, "expirer": False}
     client = httpx.Client(transport=httpx.MockTransport(_serveur_auth(httpx, etat)))
@@ -463,7 +459,7 @@ def test_session_sans_mot_de_passe_et_mode_600(tmp_path):
 
 
 def test_client_authentifie_lecture_seule_renouvellement_pagination(tmp_path, reg):
-    httpx = pytest.importorskip("httpx")
+    import httpx
     from eidolon.coordination import bluesky_auth as ba
     etat = {"refresh": 0, "expirer": True}
     http = httpx.Client(transport=httpx.MockTransport(_serveur_auth(httpx, etat)))
@@ -509,7 +505,6 @@ def test_ecouter_rappel_periodique_meme_sans_partage(reg):
 
 
 def test_direct_instantanes_atomiques_et_recalcul_d02_economise(psl, tmp_path):
-    pytest.importorskip("networkx")
     from eidolon.coordination.direct import Direct
     h = [1000.0]
     r = Registre([D], psl, provenance="fictif", source="test", cle=CLE)

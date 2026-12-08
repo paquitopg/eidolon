@@ -1,13 +1,11 @@
 import gzip
 import json
-import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from enregistrer_certstream import Dedoublonneur, Rotation, ligne  # noqa: E402
+from enregistrer_certstream import Dedoublonneur, Rotation, ligne
 
 MESSAGE = {
     "message_type": "certificate_update",

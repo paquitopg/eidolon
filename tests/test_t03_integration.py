@@ -13,7 +13,6 @@ from pathlib import Path
 
 import pytest
 
-fastapi = pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
 from eidolon import config, pipeline

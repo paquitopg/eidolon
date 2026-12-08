@@ -312,7 +312,7 @@ def test_mode_strict_dictionnaires_absents(racine_minimale, monkeypatch):
 
 def test_controle_partage_avec_b01(racine_minimale, contrat, monkeypatch):
     """Les dictionnaires passent par le module partagé eidolon.reference.dictionnaires (B01), indice « B02 »."""
-    D = pytest.importorskip("eidolon.reference.dictionnaires")
+    import eidolon.reference.dictionnaires as D
     appels = []
     monkeypatch.setattr(D, "controler", lambda racine, strict=None, indice="B01": appels.append((indice, strict)) or {})
     B.charger_ressources(racine_minimale, ml=False)
