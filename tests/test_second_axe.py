@@ -9,7 +9,7 @@ import pytest
 from eidolon import pipeline
 from eidolon.contract import Candidate, Evidence, Force, lire_jsonl
 from eidolon.score import second_axe as S
-from eidolon.score.regles_v0 import scorer
+from eidolon.score.regles_corroboration import scorer
 from pathlib import Path
 
 FIX = Path(__file__).parent / "fixtures" / "contract"

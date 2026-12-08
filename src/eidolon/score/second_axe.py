@@ -1,6 +1,6 @@
 """S8 : second axe d'investigation — médias potentiellement inventés (s8-0.1.0, EXPÉRIMENTAL). Doc : docs/second_axe.md.
 
-Distinct de l'indice d'usurpation (B06, regles_v0 ou regles_corroboration) : celui-ci mesure l'imitation d'une
+Distinct de l'indice d'usurpation (B06, regles_corroboration) : celui-ci mesure l'imitation d'une
 identité existante (nom, visuel). Un média inventé peut n'imiter personne ; S8 regarde d'autres familles :
   B02 commune_presse (caractère médiatique du nom), B03 infra, B04 contenu (reprise d'articles), D02 propagation
   (pas encore construit). Jamais B01 ni B05 : une même observation n'est pas comptée deux fois.
@@ -27,7 +27,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from eidolon.contract import Alert, Evidence, Statut
-from eidolon.score.regles_v0 import _par_indice
+from eidolon.score.regles_corroboration import _par_indice
 
 CONFIG = Path(__file__).with_name("second_axe.toml")
 

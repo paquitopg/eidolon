@@ -1,8 +1,7 @@
 """B06, règles par corroboration (score-c1.0.0) : preuve principale plafonnée + bonus de corroboration. Evidence → Alert.
 
-Méthode proposée pour remplacer V0 (regles_v0.py, qui reste la méthode par défaut pendant la revue et la référence
-reproductible) : activée par EIDOLON_SCORE=corroboration. Doc : docs/score.md. Configuration : regles_corroboration.toml.
-Méthode S7 de l'audit EID-SCORING-AUDIT-01.
+Seule méthode de score de la chaîne (pipeline.py). Doc : docs/score.md. Configuration : regles_corroboration.toml.
+Méthode S7 de l'audit EID-SCORING-AUDIT-01, qui a remplacé V0.
 
 Pourquoi : V0 calcule une MOYENNE renormalisée sur les indices disponibles. Un indice d'appoint qui trouve quelque
 chose y fait donc baisser un nom fort (nom 0,90 + infra 0,6 → 75, plus d'alerte), et un nom parfait seul vaut autant
@@ -47,11 +46,11 @@ from pathlib import Path
 from typing import Iterable, NamedTuple
 
 from eidolon.contract import Alert, Candidate, Evidence, Provenance, Statut, jour_alerte
-from eidolon.score.regles_v0 import _par_indice  # même choix d'Evidence par indice que V0
 
 CONFIG = Path(__file__).with_name("regles_corroboration.toml")
 VOIES_ALERTE = ("dossier corroboré", "preuve unique forte")
 _PREFIXES_DOMAINE = ("dom", "inst", "media")   # B01 (CPPAP, A05, A06), B04 : cible = <préfixe>:<domaine>
+_RANG = {Statut.CALCULE.value: 0, Statut.ABSENT.value: 1, Statut.ERREUR.value: 2, Statut.NON_CALCULE.value: 3}
 
 
 class Observation(NamedTuple):
@@ -269,6 +268,17 @@ def calculer(etats: dict[str, tuple[str, float | None]], cfg: dict | None = None
 
 
 # ---------------------------------------------------------------- branchement sur le contrat
+def _par_indice(evidences: list[Evidence]) -> dict[str, Evidence]:
+    """Une Evidence par indice : celle qui en dit le plus (plusieurs noms d'hôte, ou plusieurs versions).
+    Ordre : calculé (la plus forte valeur), puis absent, erreur, non calculé."""
+    choix: dict[str, Evidence] = {}
+    for e in evidences:
+        cle = (_RANG[e.statut], -(e.valeur or 0))
+        if e.indice not in choix or cle < (_RANG[choix[e.indice].statut], -(choix[e.indice].valeur or 0)):
+            choix[e.indice] = e
+    return choix
+
+
 def _etat(e: Evidence) -> tuple[str, float | None]:
     return (str(e.statut), None if e.valeur is None else float(e.valeur))
 
@@ -340,7 +350,7 @@ def _provenance(candidat: Candidate, evidences: list[Evidence], cfg: dict) -> Pr
 
 def scorer(evidences: list[Evidence], candidats: list[Candidate], cfg: dict | None = None,
            groupes: dict[str, Iterable[str]] | None = None) -> list[Alert]:
-    """Une Alert par Candidate, dans l'ordre de `candidats` (même interface que regles_v0.scorer).
+    """Une Alert par Candidate, dans l'ordre de `candidats`.
     `groupes` (facultatif) : cible d'un logo partagé → cibles de ses membres (A09, attribution_level=group)."""
     cfg = _cfg(cfg)
     par_candidat: dict[str, list[Evidence]] = defaultdict(list)

@@ -11,10 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from eidolon import score as S
 from eidolon.contract import Alert, Candidate, Evidence, Provenance, lire_jsonl
-from eidolon.score import regles_v0
-from eidolon.score.regles_corroboration import CONFIG, calculer, charger_config, indices_notes, scorer
+from eidolon.score.regles_corroboration import CONFIG, _par_indice, calculer, charger_config, indices_notes, scorer
 
 FIX = Path(__file__).parent / "fixtures" / "contract"
 NOTES = ("nom", "visuel", "infra", "contenu")
@@ -101,7 +99,6 @@ def test_accumulation_monotone(cfg):
 
 def test_l_appoint_ne_fait_plus_baisser_le_nom(cfg):
     """Le défaut de V0 : nom 0,90 + infra 0,6 donnait 75 et faisait perdre l'alerte."""
-    assert regles_v0.calculer({"nom": 0.9, "infra": 0.6})["alerte"] is False
     a, b = calculer(c(nom=0.9), cfg), calculer(c(nom=0.9, infra=0.6), cfg)
     assert b["indice_usurpation"] > a["indice_usurpation"] and a["alerte"] and b["alerte"]
 
@@ -272,19 +269,24 @@ def test_plusieurs_noms_hote_garde_le_plus_fort(cfg):
     assert a.indice_usurpation == pytest.approx(66.5) and a.alerte
 
 
-def test_selection_de_la_methode(monkeypatch):
+def test_la_chaine_note_avec_s7():
+    from eidolon import pipeline
     cands = lire_jsonl(FIX / "candidats.jsonl", Candidate)
     evs = lire_jsonl(FIX / "evidence.jsonl", Evidence)
-    monkeypatch.delenv("EIDOLON_SCORE", raising=False)
-    assert S.scorer(evs, cands)[0].versions["score"] == "score-v0.9.0"            # V0 par défaut pendant la revue
-    assert [a.vers_dict() for a in S.scorer(evs, cands)] == [a.vers_dict() for a in regles_v0.scorer(evs, cands)]
-    monkeypatch.setenv("EIDOLON_SCORE", "corroboration")
-    assert S.scorer(evs, cands)[0].versions["score"] == "score-c1.0.0"            # activée explicitement
-    monkeypatch.setenv("EIDOLON_SCORE", "v0")
-    assert S.scorer(evs, cands)[0].versions["score"] == "score-v0.9.0"            # référence reproductible
-    monkeypatch.setenv("EIDOLON_SCORE", "inconnu")
-    with pytest.raises(ValueError):
-        S.scorer(evs, cands)
+    assert {a.versions["score"] for a in pipeline.scorer(evs, cands)} == {"score-c1.0.0"}
+
+
+def test_par_indice_calcule_le_plus_fort_puis_absent_erreur_non_calcule():
+    def ev(statut, valeur=None, n=0):
+        return Evidence(id_evidence=f"ev:nom:t:{statut}{n}", id_candidat="cand:x-fictif.fr", nom_hote="x-fictif.fr",
+                        indice="nom", version_indice="t", statut=statut, calcule_le="2026-12-02T10:00:00Z",
+                        provenance=Provenance("fictif", "test"), force={"calculé": "forte", "absent": "aucune"}.get(statut),
+                        valeur=valeur, explication=None if statut == "non_calculé" else "phrase de test.")
+    evs = [ev("non_calculé"), ev("erreur"), ev("absent", 0.0), ev("calculé", 0.6, 1), ev("calculé", 0.9, 2)]
+    for ordre in itertools.permutations(evs):
+        assert _par_indice(list(ordre))["nom"].valeur == 0.9
+    assert _par_indice(evs[:3])["nom"].statut == "absent"
+    assert _par_indice(evs[:2])["nom"].statut == "erreur"
 
 
 # ---------- phase A : maximum, seuils par indice, cohérence des identités, explication

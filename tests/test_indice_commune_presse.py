@@ -364,7 +364,7 @@ def test_fixtures_valides_et_coherentes(contrat):
 
 
 def test_fixtures_lisibles_par_le_score(contrat):
-    from eidolon.score.regles_v0 import scorer
+    from eidolon.score.regles_corroboration import scorer
     cands = contrat.lire_jsonl(FIXTURES / "candidats_commune_presse.jsonl", contrat.Candidate)
     evs = contrat.lire_jsonl(FIXTURES / "evidence_commune_presse.jsonl", contrat.Evidence)
     alertes = scorer(evs, cands)
