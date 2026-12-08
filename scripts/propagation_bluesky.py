@@ -6,7 +6,7 @@ Démonstration hors ligne (fixtures FICTIVES, aucun réseau) :
 Collecte réelle : DÉSACTIVÉE tant que F02 ne l'a pas validée. Exige EIDOLON_D04_COLLECTE_REELLE=1,
 EIDOLON_CLE_PSEUDO (.env, hors Git) et --f02 <référence de validation> :
     python -I scripts/propagation_bluesky.py jetstream --alertes data/out/alerts/2026-12-03.jsonl.gz \\
-        --s8 data/out/second_axe/2026-12-03.jsonl.gz --duree 600 --f02 F02-D04-xxxx
+        --duree 600 --f02 F02-D04-xxxx
     python -I scripts/propagation_bluesky.py recherche --alertes … --depuis 2026-11-01T00:00:00Z \\
         --jusqu-a 2026-12-03T00:00:00Z --f02 F02-D04-xxxx
 Analyse de partages déjà collectés :
@@ -27,7 +27,7 @@ from eidolon.contract import Alert, lire_jsonl  # noqa: E402
 from eidolon.coordination import collecte_bluesky as cb  # noqa: E402
 from eidolon.coordination.bluesky import Registre  # noqa: E402
 from eidolon.coordination.propagation import FENETRES, analyser_propagation  # noqa: E402
-from eidolon.coordination.watchlist import construire_watchlist, lire_dossiers_s8, lire_liste_analyste  # noqa: E402
+from eidolon.coordination.watchlist import construire_watchlist, lire_liste_analyste  # noqa: E402
 
 FIXTURES = RACINE / "tests" / "fixtures" / "bluesky"
 # Clé PUBLIQUE, réservée aux données fictives (le scénario de démo est inventé). Jamais pour du réel.
@@ -51,7 +51,6 @@ def _cle(provenance):
 def _watchlist(a, provenance):
     alertes = [x for c in a.alertes for x in lire_jsonl(c, Alert)]
     return construire_watchlist(_psl(), provenance=provenance, alertes=alertes,
-                                dossiers_s8=lire_dossiers_s8(a.s8),
                                 liste_analyste=[d for c in a.analyste for d in lire_liste_analyste(c)])
 
 
@@ -78,7 +77,6 @@ def _analyser_et_ecrire(partages, watchlist, a, provenance, bilan, journal):
 def demo(a):
     debut = datetime.now(timezone.utc)
     a.alertes = a.alertes or [FIXTURES / "alertes_fictives.jsonl"]
-    a.s8 = a.s8 or [FIXTURES / "second_axe_fictif.jsonl"]
     a.analyste = a.analyste or [FIXTURES / "liste_analyste_fictive.txt"]
     wl = _watchlist(a, "fictif")
     reg = Registre(wl["domaines"], _psl(), provenance="fictif", source="fixture:jetstream", cle=_cle("fictif"))
@@ -351,8 +349,7 @@ def live_fictif(a):
     Écrit dans <dossier>/live_fictif/ (jamais dans reel/). Aucun réseau."""
     import time as _t
     from eidolon.coordination.direct import Direct
-    a.alertes, a.s8, a.analyste = [FIXTURES / "alertes_fictives.jsonl"], [FIXTURES / "second_axe_fictif.jsonl"], \
-        [FIXTURES / "liste_analyste_fictive.txt"]
+    a.alertes, a.analyste = [FIXTURES / "alertes_fictives.jsonl"], [FIXTURES / "liste_analyste_fictive.txt"]
     wl = _watchlist(a, "fictif")
     lignes = [l for l in (a.fixture or FIXTURES / "jetstream_fictif.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     lignes.sort(key=lambda l: json.loads(l)["payload"]["time"])   # ordre chronologique, comme le flux réel
@@ -433,7 +430,6 @@ def main():
         s.add_argument("--minimum", type=int, default=3)
         if nom != "analyser":
             s.add_argument("--alertes", type=Path, nargs="*", default=[])
-            s.add_argument("--s8", type=Path, nargs="*", default=[])
             s.add_argument("--analyste", type=Path, nargs="*", default=[])
         if nom in ("jetstream", "recherche"):
             s.add_argument("--f02", required=True, help="référence de la validation F02 (tracée au journal)")

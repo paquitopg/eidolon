@@ -41,13 +41,6 @@ export const LIBELLE_RAISON = {
 export const libelleRaison = (e) => (!e?.raison ? '' : LIBELLE_RAISON[e.raison] ?? e.raison)
 export const LIBELLE_REFERENTIEL = { dom: 'Média de référence', inst: 'Institution publique' }
 
-// Second axe S8 : familles d'indices nommées par docs/second_axe.md (b02, infra, contenu, d02).
-export const LIBELLE_FAMILLE_S8 = {
-  b02: 'Commune et presse (B02)', commune_presse: 'Commune et presse (B02)', infra: 'Infrastructure (B03)',
-  contenu: 'Contenu (B04)', d02: 'Coordination (D02)',
-}
-export const libelleFamilleS8 = (f) => LIBELLE_FAMILLE_S8[f] ?? f
-
 // Décisions de revue : boutons à l'impératif et définitions de la maquette E01 V0.6 (inchangées).
 export const LIBELLE_BOUTON_DECISION = { confirmé: 'Confirmer', 'à approfondir': 'À approfondir', écarté: 'Écarter', indéterminé: 'Indéterminé' }
 export const DEFINITION_DECISION = {
@@ -99,7 +92,7 @@ export function dateLisible(iso) {
 export const dateCourte = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—')
 export const heure = (iso) => { const h = iso?.slice(11, 16); return h && h !== '00:00' ? `${h} UTC` : 'jour seul' }
 export const nombre = (n) => (n == null ? '—' : Number(n).toLocaleString('fr-FR'))
-// Points de contribution (score B06 et second axe S8) : points sur 100, tels que fournis par le
+// Points de contribution (score B06) : points sur 100, tels que fournis par le
 // backend (arrondis à 0,1, leur somme est l'indice ou la note). Aucun arrondi supplémentaire.
 export const points = (v) => (v == null ? '—' : `${Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} pts`)
 export const decimal = (v, n = 3) => (v == null ? '—' : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: n }))

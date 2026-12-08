@@ -106,8 +106,8 @@ export default function Revue({ id, alerte, revues, onEnregistree }) {
         <div className="panneau" style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h2 style={{ fontSize: 14 }}>Définitions</h2>
           {DECISIONS.map((d) => { const t = ton(d); return <div key={d} style={{ fontSize: 12.5, color: 'var(--texte-2)' }}><strong style={{ color: t.fg }}>{t.g} {libelleStatut(d)}</strong> : {DEFINITION_DECISION[d]}</div> })}
-          <div style={{ fontSize: 12.5, color: 'var(--texte-2)' }}><strong style={{ color: 'var(--bleu)' }}>○ À examiner</strong> : aucune revue enregistrée, et une alerte S7 levée ou un dossier S8 ouvert (ce n’est pas une décision).</div>
-          <div style={{ fontSize: 12.5, color: 'var(--texte-2)' }}><strong style={{ color: 'var(--texte-2)' }}>· Sous le seuil</strong> : aucune revue enregistrée, ni alerte levée ni dossier S8.</div>
+          <div style={{ fontSize: 12.5, color: 'var(--texte-2)' }}><strong style={{ color: 'var(--bleu)' }}>○ À examiner</strong> : aucune revue enregistrée, et une alerte levée (ce n’est pas une décision).</div>
+          <div style={{ fontSize: 12.5, color: 'var(--texte-2)' }}><strong style={{ color: 'var(--texte-2)' }}>· Sous le seuil</strong> : aucune revue enregistrée, et pas d’alerte levée.</div>
           <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--texte-3)' }}>Une décision humaine qualifie un domaine. Ni le score ni une alerte levée ne valent « confirmé ».</p>
         </div>
       </div>

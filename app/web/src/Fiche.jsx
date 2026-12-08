@@ -9,7 +9,7 @@ import Contenu from './Contenu.jsx'
 import Revue from './Revue.jsx'
 import {
   Etiquette, FAMILLES, Fictif, libelleRaison, LIBELLE_REFERENTIEL, LIBELLE_STATUT_INDICE, Problemes, StatutRevue,
-  changements, dateLisible, decimal, diff, libelleFamilleS8, libelleIndice, libelleSource, libelleStatut, neutraliser,
+  changements, dateLisible, decimal, diff, libelleIndice, libelleSource, libelleStatut, neutraliser,
   neutraliserTexte, nomAffiche, points, prefixe, sansPrefixe, styleTon, ton,
 } from './commun.jsx'
 
@@ -131,11 +131,6 @@ export default function Fiche({ id, nav, onNaviguer, onRevue }) {
             </>
           ) : <div style={{ fontSize: 18, color: 'var(--texte-3)', border: '1px dashed var(--tirets)', padding: '8px 10px', background: 'var(--blanc)', borderRadius: 'var(--rayon)' }}>Pas encore scoré</div>}
           <div className="mono discret" style={{ fontSize: 11.5 }}>version du score : {alerte.versions?.score ?? 'non renseignée'}</div>
-          {fiche.second_axe && (
-            <div style={{ fontSize: 12.5, color: 'var(--texte-2)', borderTop: '1px solid var(--bord)', paddingTop: 8 }}>
-              Second axe S8 : <b className="mono">{Math.round(fiche.second_axe.note)}</b> / 100 {fiche.second_axe.dossier && <span style={{ color: 'var(--bleu)', fontWeight: 600 }}>· dossier à approfondir</span>}
-            </div>
-          )}
           <p style={{ margin: 'auto 0 0', fontSize: 12.5, color: 'var(--texte-2)', lineHeight: 1.4, paddingTop: 8, borderTop: '1px solid var(--bord)' }}>Le score priorise les alertes, il ne constitue pas un verdict.</p>
         </div>
       </div>
@@ -205,7 +200,6 @@ function Synthese({ fiche, allerA, onNaviguer }) {
   const nCalc = couverture.filter((x) => x.statut === 'calculé' || x.statut === 'absent').length
   const derniere = revues[revues.length - 1]
   const lies = fiche.domaines_lies ?? []
-  const s8 = fiche.second_axe
 
   return (
     <div className="deux-colonnes">
@@ -284,7 +278,6 @@ function Synthese({ fiche, allerA, onNaviguer }) {
           </div>
         </div>
 
-        {s8 && <BlocS8 s8={s8} />}
       </div>
 
       <div className="laterale">
@@ -337,47 +330,6 @@ function Synthese({ fiche, allerA, onNaviguer }) {
         {fiche.autres_alertes.length > 0 && (
           <div style={{ fontSize: 12.5, color: 'var(--texte-3)', padding: '0 4px' }}>Autres alertes pour ce domaine (autres versions du score) : <span className="mono">{neutraliserTexte(fiche.autres_alertes.join(', '))}</span></div>
         )}
-      </div>
-    </div>
-  )
-}
-
-// Second axe S8 (expérimental) : médias potentiellement inventés. Distinct du score de priorité.
-function BlocS8({ s8 }) {
-  return (
-    <div className="panneau" style={{ borderTop: '4px solid var(--bleu-moyen)' }}>
-      <div className="panneau-tete">
-        <h2>Second axe S8 <span className="panneau-sous" style={{ display: 'inline' }}>· médias potentiellement inventés · expérimental</span></h2>
-        <span className="mono discret" style={{ fontSize: 11.5 }}>{s8.version}</span>
-      </div>
-      <div className="panneau-corps" style={{ gap: 14 }}>
-        <div className="msg msg-info" style={{ fontSize: 13 }}>Distinct du score de priorité : ce n’est ni une probabilité ni un verdict. Le second axe n’écrase rien du score B06.</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,220px) minmax(0,1fr)', gap: 20, alignItems: 'start' }}>
-          <div>
-            <div className="surtitre">Note S8 · automatique</div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-              <span className="mono" style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1 }}>{Math.round(s8.note)}</span><span className="mono discret">/ 100</span>
-            </div>
-            <div style={{ fontSize: 13, marginTop: 6, fontWeight: 600, color: s8.dossier ? 'var(--bleu)' : 'var(--texte-2)' }}>{s8.dossier ? 'Dossier à approfondir' : 'Sous le seuil de dossier'}</div>
-            <div className="discret" style={{ fontSize: 12 }}>seuil {decimal(s8.seuil, 2)} · {s8.familles} famille(s) d’indices &gt; 0 (2 requises)</div>
-          </div>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--texte-3)', marginBottom: 8 }}>Contributions (points de Shapley sur 100, somme = note)</div>
-            {Object.entries(s8.contributions).map(([f, v]) => (
-              <div key={f} style={{ display: 'grid', gridTemplateColumns: '170px minmax(0,1fr) 72px', gap: 12, alignItems: 'center', padding: '4px 0' }}>
-                <span style={{ fontSize: 13.5 }}>{libelleFamilleS8(f)}</span>
-                <span aria-hidden="true" style={{ height: 10, background: 'var(--gris)', position: 'relative', borderRadius: 0, overflow: 'hidden' }}><span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.max(0, Math.min(100, v))}%`, background: 'var(--bleu-moyen)' }} /></span>
-                <span className="mono" style={{ fontSize: 13, textAlign: 'right' }}>{points(v)}</span>
-              </div>
-            ))}
-            {Object.keys(s8.contributions).length === 0 && <p style={{ margin: 0, fontSize: 13, color: 'var(--texte-3)' }}>Aucune famille ne contribue.</p>}
-            <dl style={{ margin: '10px 0 0', display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 10, fontSize: 12.5 }}>
-              <div><dt>Familles analysées</dt><dd>{(s8.evaluees ?? []).map(libelleFamilleS8).join(', ') || 'aucune'}</dd></div>
-              <div><dt>Non calculées</dt><dd>{(s8.inconnues ?? []).length ? `${s8.inconnues.map(libelleFamilleS8).join(', ')} (note au plus ${decimal(s8.borne_haute, 1)})` : 'aucune'}</dd></div>
-              <div><dt>Pas encore dans la chaîne</dt><dd>{(s8.hors_chaine ?? []).map(libelleFamilleS8).join(', ') || 'aucune'}</dd></div>
-            </dl>
-          </div>
-        </div>
       </div>
     </div>
   )

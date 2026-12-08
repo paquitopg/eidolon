@@ -8,7 +8,7 @@ import pytest
 from eidolon.contract import Alert, Provenance, lire_jsonl
 from eidolon.coordination import collecte_bluesky as cb
 from eidolon.coordination.bluesky import Registre, extraire_liens, id_contenu, lire_jetstream, normaliser_url
-from eidolon.coordination.watchlist import construire_watchlist, lire_dossiers_s8, lire_liste_analyste
+from eidolon.coordination.watchlist import construire_watchlist, lire_liste_analyste
 
 FIX = Path(__file__).parent / "fixtures" / "bluesky"
 CLE = "cle-de-test-fictive-0123456789"
@@ -138,15 +138,14 @@ def test_jetstream_v1_accepte(reg):
 
 
 # --- watchlist ----------------------------------------------------------------------------------------------------
-def test_watchlist_depuis_s7_s8_analyste(psl):
+def test_watchlist_depuis_s7_et_analyste(psl):
     alertes = lire_jsonl(FIX / "alertes_fictives.jsonl", Alert)
     wl = construire_watchlist(psl, provenance="fictif", alertes=alertes,
-                              dossiers_s8=lire_dossiers_s8([FIX / "second_axe_fictif.jsonl"]),
                               liste_analyste=lire_liste_analyste(FIX / "liste_analyste_fictive.txt"))
     assert wl["domaines"] == sorted(["fictif-actu-continentale.fr", "fictif-gazette-sans-partage.fr",
                                      "fictif-journal-libre.fr", "fictif-quotidien-patriote.fr", D])
     assert wl["origines"][D] == ["s7", "analyste"]
-    assert "fictif-non-leve.fr" not in wl["domaines"] and "fictif-sans-dossier.fr" not in wl["domaines"]
+    assert "fictif-non-leve.fr" not in wl["domaines"]
     with pytest.raises(ValueError):
         construire_watchlist(psl, provenance="réel", alertes=alertes)
 
@@ -282,7 +281,6 @@ def _scenario(psl, fichier):
     from eidolon.coordination.propagation import analyser_propagation
     alertes = lire_jsonl(FIX / "alertes_fictives.jsonl", Alert)
     wl = construire_watchlist(psl, provenance="fictif", alertes=alertes,
-                              dossiers_s8=lire_dossiers_s8([FIX / "second_axe_fictif.jsonl"]),
                               liste_analyste=lire_liste_analyste(FIX / "liste_analyste_fictive.txt"))
     r = Registre(wl["domaines"], psl, provenance="fictif", source="fixture:jetstream", cle=CLE)
     with open(FIX / fichier, encoding="utf-8") as f:

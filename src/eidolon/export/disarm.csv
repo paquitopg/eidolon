@@ -1,8 +1,0 @@
-indice,technique_id,intitule,source
-nom,T0099.004,Impersonate Existing Media Outlet,DISARM Red Framework v1.4 (2024-03-14) https://github.com/DISARMFoundation/DISARMframeworks/blob/f606bb0e1a38d821c6e496297bf8865e997ca5b4/generated_files/DISARM_STIX/DISARM.json
-nom,T0099.002,Spoof/Parody Account/Site,DISARM Red Framework v1.4 (2024-03-14) https://github.com/DISARMFoundation/DISARMframeworks/blob/f606bb0e1a38d821c6e496297bf8865e997ca5b4/generated_files/DISARM_STIX/DISARM.json
-visuel,T0099.004,Impersonate Existing Media Outlet,DISARM Red Framework v1.4 (2024-03-14) https://github.com/DISARMFoundation/DISARMframeworks/blob/f606bb0e1a38d821c6e496297bf8865e997ca5b4/generated_files/DISARM_STIX/DISARM.json
-contenu,T0084.002,Plagiarise Content,DISARM Red Framework v1.4 (2024-03-14) https://github.com/DISARMFoundation/DISARMframeworks/blob/f606bb0e1a38d821c6e496297bf8865e997ca5b4/generated_files/DISARM_STIX/DISARM.json
-contenu,T0085.003,Develop Inauthentic News Articles,DISARM Red Framework v1.4 (2024-03-14) https://github.com/DISARMFoundation/DISARMframeworks/blob/f606bb0e1a38d821c6e496297bf8865e997ca5b4/generated_files/DISARM_STIX/DISARM.json
-infra,T0098.001,Create Inauthentic News Sites,DISARM Red Framework v1.4 (2024-03-14) https://github.com/DISARMFoundation/DISARMframeworks/blob/f606bb0e1a38d821c6e496297bf8865e997ca5b4/generated_files/DISARM_STIX/DISARM.json
-infra,T0013,Create Inauthentic Websites,DISARM Red Framework v1.4 (2024-03-14) https://github.com/DISARMFoundation/DISARMframeworks/blob/f606bb0e1a38d821c6e496297bf8865e997ca5b4/generated_files/DISARM_STIX/DISARM.json

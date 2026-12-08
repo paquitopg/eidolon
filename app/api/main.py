@@ -2,7 +2,7 @@
 
 Routes (format des objets : le contrat T01, docs/data/contrat.md) :
     GET  /api/sante                      origine des données (sorties du pipeline ou fixtures)
-    GET  /api/alertes                    file d'alertes, filtrable (E03) ; dossiers S8 (second axe) si présents
+    GET  /api/alertes                    file d'alertes, filtrable (E03)
     GET  /api/alertes/{id_alerte}        fiche domaine : alerte, candidat, indices, revues (E04)
     POST /api/alertes/{id_alerte}/revue  décision de l'analyste, ajoutée à data/out/revues*.jsonl (E04)
 
@@ -63,8 +63,6 @@ def _resume(d: D.Donnees, alerte, revue) -> dict:
     cand = d.candidats.get(alerte.id_candidat)
     evs = [d.evidence[i] for i in alerte.ids_evidence if i in d.evidence]
     provenances = [alerte.provenance, *([cand.provenance] if cand else []), *(e.provenance for e in evs)]
-    s8 = _s8_court(d.second_axe.get(alerte.id_alerte))
-    au_dessus = alerte.alerte or bool(s8 and s8["dossier"])
     return {
         "id_alerte": alerte.id_alerte,
         "id_candidat": alerte.id_candidat,
@@ -81,19 +79,11 @@ def _resume(d: D.Donnees, alerte, revue) -> dict:
         "explication": alerte.explication,
         "indices": sorted({e.indice for e in evs if e.statut == "calculé"}),
         "sources": sorted({o.source for o in cand.observations}) if cand else [],
-        "statut_revue": revue.decision if revue else D.A_EXAMINER if au_dessus else D.SOUS_LE_SEUIL,
+        "statut_revue": revue.decision if revue else D.A_EXAMINER if alerte.alerte else D.SOUS_LE_SEUIL,
         # Fictif dès qu'un des enregistrements affichés l'est (alerte, candidat ou un indice) : règle de CLAUDE.md.
         "fictif": any(p.nature == "fictif" for p in provenances),
         "notes_provenance": sorted({p.note for p in provenances if p.nature == "fictif" and p.note}),
-        # Second axe S8 (expérimental, distinct de l'indice d'usurpation) : None sans fichier second_axe/.
-        "second_axe": s8,
     }
-
-
-def _s8_court(x: dict | None) -> dict | None:
-    if not x:
-        return None
-    return {"note": x["note"], "dossier": x["dossier"], "version": x["version"], "contributions": x["contributions"]}
 
 
 @app.get("/api/sante")
@@ -132,8 +122,6 @@ def _cle_tri(tri: str):
         return lambda l: l["observe_le"]
     if tri == "domaine":  # forme lisible (accents) : c'est celle que l'écran affiche
         return lambda l: (l["domaine_unicode"] or l["domaine"]).casefold()
-    if tri == "note_s8":  # sans note S8 : à la fin, comme une alerte non scorée
-        return lambda l: l["second_axe"]["note"] if l["second_axe"] else None
     return lambda l: l["indice_usurpation"]
 
 
@@ -166,11 +154,10 @@ def lister_alertes(
     source: str | None = Query(None, description="certstream, afnic_quotidien…"),
     statut: str | None = Query(None, description="à revoir, confirmé, écarté, indéterminé"),
     seulement_levees: bool = Query(False, description="seulement les alertes dont le score a franchi le seuil"),
-    dossiers_s8: bool = Query(False, description="seulement les dossiers à approfondir du second axe S8"),
     depuis: date | None = Query(None, description="première observation à partir de ce jour (AAAA-MM-JJ, UTC)"),
     jusqu_a: date | None = Query(None, description="première observation jusqu'à ce jour inclus (AAAA-MM-JJ, UTC)"),
     recherche: str | None = Query(None, max_length=253, description="texte cherché dans le domaine et les noms d'hôte"),
-    tri: Literal["indice_usurpation", "observe_le", "domaine", "note_s8"] = Query("indice_usurpation"),
+    tri: Literal["indice_usurpation", "observe_le", "domaine"] = Query("indice_usurpation"),
     ordre: Literal["desc", "asc"] = Query("desc"),
     page: int = Query(1, ge=1),
     par_page: int = Query(50, ge=1, le=500),
@@ -190,8 +177,6 @@ def lister_alertes(
         "levees": sum(1 for l in toutes if l["alerte"]),
         "a_examiner": facettes["statuts"][D.A_EXAMINER],
         "a_approfondir": facettes["statuts"][D.A_APPROFONDIR],
-        "dossiers_s8": sum(1 for l in toutes if l["second_axe"] and l["second_axe"]["dossier"]),
-        "dossiers_s8_sans_alerte": sum(1 for l in toutes if l["second_axe"] and l["second_axe"]["dossier"] and not l["alerte"]),
     }
 
     lignes = toutes
@@ -203,8 +188,6 @@ def lister_alertes(
         lignes = [l for l in lignes if l["statut_revue"] == statut]
     if seulement_levees:
         lignes = [l for l in lignes if l["alerte"]]
-    if dossiers_s8:
-        lignes = [l for l in lignes if l["second_axe"] and l["second_axe"]["dossier"]]
     if depuis:
         lignes = [l for l in lignes if l["observe_le"] and l["observe_le"][:10] >= depuis.isoformat()]
     if jusqu_a:
@@ -253,7 +236,6 @@ def fiche(id_alerte: str) -> dict:
         "evidence_manquantes": [i for i in alerte.ids_evidence if i not in d.evidence],
         "domaines_lies": _domaines_lies(d, alerte),
         "revues": [r.vers_dict() for r in historique],
-        "second_axe": d.second_axe.get(id_alerte),  # S8 complet : note, dossier, contributions, couverture
         # Les autres alertes du même domaine (autres versions du score), plus récentes en dernier.
         "autres_alertes": [a.id_alerte for a in d.alertes.values()
                            if a.id_candidat == alerte.id_candidat and a.id_alerte != id_alerte],
