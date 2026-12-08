@@ -46,7 +46,6 @@ export const enregistrerRevue = (id, revue) =>
 export const lireCoordination = (signal) => appeler('api/coordination', { signal })
 // Propagation Bluesky : jeu choisi explicitement (demo fictive ou jeu réel), une fenêtre, un domaine éventuel.
 export const lireJeuxPropagation = (signal) => appeler('api/propagation/jeux', { signal })
-export const lireLive = (jeu, signal) => appeler(`api/propagation/live?${new URLSearchParams({ jeu })}`, { signal })
 export const lirePropagation = ({ jeu, fenetre, domaine }, signal) => {
   const p = new URLSearchParams({ jeu })
   if (fenetre) p.set('fenetre', fenetre)
@@ -54,12 +53,6 @@ export const lirePropagation = ({ jeu, fenetre, domaine }, signal) => {
   return appeler(`api/propagation?${p}`, { signal })
 }
 
-// Origine des données (sorties du pipeline ou fixtures), nombre d'alertes lues et problèmes de données.
+// Provenance des alertes lues, leur nombre et les problèmes de données.
 export const lireSante = (signal) => appeler('api/sante', { signal })
 
-// Manifeste du périmètre (facultatif) : fichier statique déposé à côté du front par le lanceur de démonstration,
-// un par port, décrivant les passages du pipeline servis (volumes analysés, périmètre servi, P V2). Ce n'est pas
-// une route de l'API ; absent, la vue d'ensemble n'affiche rien de plus.
-export const lirePerimetre = (signal) =>
-  fetch(`assets/perimetre-${window.location.port || 'defaut'}.json`, { signal, cache: 'no-store' })
-    .then((r) => (r.ok ? r.json() : null), () => null)

@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from eidolon import config
-from eidolon.contract import Alert, Candidate, Evidence, Raison, Statut, ecrire_jsonl, jour_alerte, lire_jsonl
+from eidolon.contract import Alert, Candidate, Evidence, Raison, Statut, ecrire_jsonl, jour_alerte
 from eidolon.score.regles_corroboration import scorer
 from eidolon.sources import construire_candidats
 
@@ -122,7 +122,7 @@ def ressources_manquantes(racine: Path = config.RACINE) -> list[str]:
 def contexte_par_defaut(calcule_le: str | None = None, corpus_rss_dossier: Path | None = None) -> dict:
     """Ce que les indices reçoivent, chargé une fois par passage : l'heure du calcul et leurs ressources.
 
-    `calcule_le` et `corpus_rss_dossier` figent un passage pour le rejouer à l'identique (démo) :
+    `calcule_le` et `corpus_rss_dossier` figent un passage pour le rejouer à l'identique (évaluation) :
     par défaut, l'heure courante et data/rss/.
 
     - « ressources » : commune + presse (B02), noms de lieux, lexique de presse v1 et stoplist des lieux v1 (A04) ;
@@ -179,29 +179,11 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
     return Resultat(candidats, evidences, alertes, bilan)
 
 
-def executer(afnic=(), certstream=(), contexte: dict | None = None, fictifs=()) -> Resultat:
-    """Fait passer des fichiers bruts dans toute la chaîne. `fictifs` : candidats inventés ajoutés au passage (démo)."""
+def executer(afnic=(), certstream=(), contexte: dict | None = None) -> Resultat:
+    """Fait passer des fichiers bruts dans toute la chaîne."""
     # ① SOURCES (A07) : fichiers bruts → un Candidate par domaine
     candidats, bilan_sources = construire_candidats(afnic=afnic, certstream=certstream)
-    candidats += list(fictifs)
     return analyser(candidats, contexte or contexte_par_defaut(), bilan_sources)
-
-
-# ------------------------------------------------------------------ démo : contenu inventé, étiqueté « fictif »
-def lire_fictifs(chemin: Path) -> list[Candidate]:
-    """Candidats inventés (JSONL du contrat). Refuse le fichier si l'un d'eux n'est pas « fictif »."""
-    candidats = lire_jsonl(chemin, Candidate)
-    reels = [c.id_candidat for c in candidats if c.provenance.nature != "fictif"]
-    if reels:
-        raise ValueError(f"{chemin} : candidats sans provenance « fictif » : {', '.join(reels)}")
-    return candidats
-
-
-def lecteur_fictif(titres: dict[str, list[str]], fictifs: list[Candidate]):
-    """Remplace la lecture des sites (B04) : titres inventés servis aux seuls candidats fictifs, jamais
-    à un domaine réel (son Evidence serait « réel ») ; liste vide pour les autres, donc aucun réseau."""
-    servis = {c.domaine_enregistrable for c in fictifs}
-    return lambda domaine: list(titres.get(domaine, [])) if domaine in servis else []
 
 
 # ------------------------------------------------------------------ écriture dans data/out/
@@ -271,7 +253,6 @@ def _heure_utc(texte: str) -> str:
 
 def main(argv=None) -> None:
     import argparse
-    import json
 
     ap = argparse.ArgumentParser(prog="python -m eidolon.pipeline",
                                  description="T02 : fichiers bruts → Candidate → indices → score → data/out/")
@@ -283,10 +264,6 @@ def main(argv=None) -> None:
     ap.add_argument("--calcule-le", type=_heure_utc, metavar="AAAA-MM-JJTHH:MM:SSZ",
                     help="heure de calcul figée (rejeu à l'identique) ; défaut : maintenant")
     ap.add_argument("--corpus-rss", type=Path, metavar="DOSSIER", help=f"corpus RSS de B04 (défaut : {config.RSS})")
-    ap.add_argument("--fictifs", type=Path, metavar="FICHIER",
-                    help="candidats inventés (JSONL du contrat, provenance « fictif » obligatoire) ajoutés au passage")
-    ap.add_argument("--sites", type=Path, metavar="FICHIER",
-                    help="JSON domaine → titres, servi à B04 pour les seuls candidats de --fictifs (aucune lecture de site)")
     a = ap.parse_args(argv)
     afnic = list(a.afnic) + [config.AFNIC_QUOTIDIEN / f"{j.replace('-', '')}_CREA_fr.txt" for j in a.jour]
     manquants = [f for f in afnic + list(a.certstream) if not Path(f).exists()]
@@ -294,12 +271,6 @@ def main(argv=None) -> None:
         ap.error(f"fichiers absents : {', '.join(map(str, manquants))} (lancer `make donnees`)")
     if not afnic and not a.certstream:
         ap.error("donner au moins --jour, --afnic ou --certstream")
-    if a.sites and not a.fictifs:
-        ap.error("--sites ne sert que les candidats de --fictifs")
-    try:
-        fictifs = lire_fictifs(a.fictifs) if a.fictifs else []
-    except ValueError as exc:
-        ap.error(str(exc))
 
     from eidolon.conformite import journal
 
@@ -308,9 +279,7 @@ def main(argv=None) -> None:
     declencheur = "python -m eidolon.pipeline " + " ".join(argv if argv is not None else __import__("sys").argv[1:])
     try:
         contexte = contexte_par_defaut(a.calcule_le, a.corpus_rss)
-        if a.sites:
-            contexte["lire_site"] = lecteur_fictif(json.loads(a.sites.read_text(encoding="utf-8")), fictifs)
-        resultat = executer(afnic=afnic, certstream=a.certstream, contexte=contexte, fictifs=fictifs)
+        resultat = executer(afnic=afnic, certstream=a.certstream, contexte=contexte)
         ecrits = ecrire(resultat, a.sortie)
     except Exception as exc:  # le passage échoué est journalisé, puis l'erreur remonte
         journal.ecrire(journal.entree(debut, journal.maintenant(), declencheur, sources, erreur=exc, sortie=a.sortie), a.sortie)

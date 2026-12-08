@@ -34,7 +34,7 @@ while true; do
   if [ -d data/rss ]; then
     # `--delete` (purge 7 jours, miroir exact) SEULEMENT sur le collecteur désigné, qui accumule la
     # fenêtre de 7 jours. Ailleurs, archiver_rss.py n'écrit que le jour courant : un miroir --delete
-    # effacerait les 6 jours précédents du S3 privé (dont dépend make demo-preparer). Par défaut :
+    # effacerait les 6 jours précédents du S3 privé. Par défaut :
     # envoi seul, jamais d'effacement. Le collecteur exporte EIDOLON_RSS_COLLECTEUR=1.
     PURGE_RSS=""
     [ "${EIDOLON_RSS_COLLECTEUR:-}" = "1" ] && PURGE_RSS="--delete"

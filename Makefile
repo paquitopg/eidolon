@@ -8,8 +8,7 @@ CERTSTREAM ?=
 .PHONY: aide installer donnees test refs app
 aide:
 	@echo "make installer  crée .venv et installe le paquet eidolon avec ses dépendances"
-	@echo "make onyxia     service neuf (Onyxia ou poste) : installe, télécharge, construit, calcule une journée et vérifie (T05)"
-	@echo "make verifier   contrôle qu'un service est prêt (Python, données, sorties, front, API) : docs/deploiement-onyxia.md"
+	@echo "make onyxia     service neuf (Onyxia ou poste) : installe, télécharge, construit et calcule une journée (T05)"
 	@echo "make maj        tout mettre à jour d'un coup : git pull, dépendances, données (make donnees)"
 	@echo "make donnees    télécharge et met à jour les données de l'équipe (S3, sans identifiants) dans data/"
 	@echo "                options : CERTSTREAM=2026-12-02/12 (une heure) ou CERTSTREAM=tout (plus de 1 Go)"
@@ -19,10 +18,7 @@ aide:
 	@echo "make test       lance tous les tests (pytest dans tests/, unittest dans scripts/)"
 	@echo "make refs       reconstruit les référentiels hors ligne (scripts/run_cppap.sh)"
 	@echo "make app        construit le front et lance l'interface analyste sur http://127.0.0.1:8000"
-	@echo "                options : DONNEES=fixtures ou DONNEES=sorties (défaut : sorties si data/out/alerts/ contient un fichier)"
-	@echo "make demo-preparer  la veille, avec le réseau : calcule l'instantané de démo dans data/demo/ (docs/demo.md)"
-	@echo "make demo       le jour J, sans réseau : sert l'instantané de démo sur http://127.0.0.1:8000 (option PORT=8001)"
-	@echo "make demo-jury  la démo ouverte au jury sur l'adresse publique du service (port 5000), avec le mot de passe de .env"
+	@echo "                sur les sorties du pipeline (data/out/) : lancer make pipeline d'abord"
 
 installer:
 	@# Sans le paquet python3.X-venv (images Onyxia), ensurepip manque : venv sans pip, puis pip installé par get-pip.py.
@@ -35,17 +31,13 @@ donnees:
 	-$(PY) -I scripts/recuperer_ressources_b01.py  # dictionnaires B01/B02 (web2 reconstruit) + vérification, sans arrêter make
 
 # T05 : tout installer et vérifier sur un service neuf (Onyxia ou poste local), en une commande.
-# Étapes : environnement, données (dictionnaires compris), front, une journée de pipeline, contrôle final (docs/deploiement-onyxia.md).
-.PHONY: onyxia verifier
+# Étapes : environnement, données (dictionnaires compris), front, une journée de pipeline (docs/deploiement-onyxia.md).
+.PHONY: onyxia
 onyxia:
 	@$(PY) -c "import eidolon, fastapi" 2>/dev/null || $(MAKE) --no-print-directory installer  # aussi si une installation a été interrompue
 	$(MAKE) --no-print-directory donnees
 	$(MAKE) --no-print-directory app/web/dist/index.html
 	$(MAKE) --no-print-directory pipeline
-	$(MAKE) --no-print-directory verifier
-
-verifier:
-	$(PY) -I scripts/verifier_service.py
 
 # Tout mettre à jour d'un coup, à lancer après chaque fusion dans main (ou en début de journée).
 .PHONY: maj
@@ -92,29 +84,4 @@ app/web/dist/index.html: app/web/package.json app/web/index.html app/web/vite.co
 	cd app/web && PATH="$(NODE_DIR)/bin:$$PATH" npm ci --no-audit --no-fund && PATH="$(NODE_DIR)/bin:$$PATH" npm run build
 
 app: app/web/dist/index.html
-	$(if $(DONNEES),EIDOLON_DONNEES=$(DONNEES)) $(PY) -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
-
-# T04 : démo hors ligne (docs/demo.md). La veille, avec le réseau : instantané calculé à heure fixe dans data/demo/
-# et front construit. Le jour J : make demo ne touche ni au réseau, ni à npm, ni à data/out/.
-.PHONY: demo-preparer demo demo-jury
-demo-preparer: app/web/dist/index.html
-	$(PY) -I scripts/demo.py preparer
-
-demo:
-	$(PY) -I scripts/demo.py lancer $(if $(PORT),--port $(PORT)) $(if $(SORTIES),--sorties $(SORTIES))
-
-# Démo ouverte au jury sur l'adresse publique du service (port 5000 d'Onyxia), avec mot de passe (.env)
-demo-jury:
-	$(PY) -I scripts/demo.py lancer --host 0.0.0.0 --port 5000 $(if $(SORTIES),--sorties $(SORTIES))
-
-# Faux sites de démo (evaluation/README.md) : définition (titres de presse, hors Git) et jeu déjà scoré, sur le
-# préfixe S3 privé (identifiants du service). Ensuite : make demo-jury SORTIES=data/evaluation/demo_dec1/front
-EIDOLON_S3_PRIVE ?= s3://paquitop/eidolon-prive
-.PHONY: demo-faux-donnees demo-faux-envoyer
-demo-faux-donnees:
-	aws s3 cp $(EIDOLON_S3_PRIVE)/evaluation/demo_sites.json data/evaluation/ --endpoint-url https://$(AWS_S3_ENDPOINT) --only-show-errors
-	aws s3 sync $(EIDOLON_S3_PRIVE)/evaluation/demo_dec1 data/evaluation/demo_dec1 --endpoint-url https://$(AWS_S3_ENDPOINT) --only-show-errors
-
-demo-faux-envoyer:
-	aws s3 cp data/evaluation/demo_sites.json $(EIDOLON_S3_PRIVE)/evaluation/ --endpoint-url https://$(AWS_S3_ENDPOINT) --only-show-errors
-	aws s3 sync data/evaluation/demo_dec1 $(EIDOLON_S3_PRIVE)/evaluation/demo_dec1 --endpoint-url https://$(AWS_S3_ENDPOINT) --only-show-errors
+	$(PY) -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000

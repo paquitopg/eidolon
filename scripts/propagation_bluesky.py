@@ -344,47 +344,6 @@ def jetstream_reel(a):
     _ecrire_reel(a, ident_sortie, j, wl, reg, [], debut, datetime.now(timezone.utc), "jetstream", plafond, erreur)
 
 
-def live_fictif(a):
-    """Rejeu PROGRESSIF des fixtures Jetstream FICTIVES, avec les mêmes instantanés que le direct réel.
-    Écrit dans <dossier>/live_fictif/ (jamais dans reel/). Aucun réseau."""
-    import time as _t
-    from eidolon.coordination.direct import Direct
-    a.alertes, a.analyste = [FIXTURES / "alertes_fictives.jsonl"], [FIXTURES / "liste_analyste_fictive.txt"]
-    wl = _watchlist(a, "fictif")
-    lignes = [l for l in (a.fixture or FIXTURES / "jetstream_fictif.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    lignes.sort(key=lambda l: json.loads(l)["payload"]["time"])   # ordre chronologique, comme le flux réel
-    temps = [json.loads(l)["payload"]["time"] for l in lignes]
-    t0 = datetime.fromisoformat(temps[0].replace("Z", "+00:00"))
-    etendue = (datetime.fromisoformat(max(temps).replace("Z", "+00:00")) - t0).total_seconds() or 1
-    reg = Registre(wl["domaines"], _psl(), provenance="fictif", source="fixture:jetstream-live", cle=_cle("fictif"))
-    dossier = a.dossier / "live_fictif"
-    j = {"id": "demo-live", "titre": "Jetstream — En direct · REJEU FICTIF (scénario inventé)", "nature": "fictif",
-         "mode": "jetstream-live", "regle_selection": f"rejeu progressif de {len(lignes)} messages fictifs en {a.duree:g} s",
-         "source_domaines": "fixtures fictives (tests/fixtures/bluesky)"}
-    direct = Direct(dossier, provenance="fictif", watchlist=wl, jeu=j, expiration_utc=None, fenetres=a.fenetres,
-                    permutations=a.permutations, minimum_contenus=a.minimum, intervalle_graphe_s=a.intervalle_graphe)
-
-    class Rejeu:
-        def __enter__(s):
-            return s
-
-        def __exit__(s, *e):
-            return False
-
-        def __iter__(s):
-            depart = _t.monotonic()
-            for ligne, t in zip(lignes, temps):
-                cible = (datetime.fromisoformat(t.replace("Z", "+00:00")) - t0).total_seconds() / etendue * a.duree
-                attente = cible - (_t.monotonic() - depart)
-                if attente > 0:
-                    _t.sleep(attente)
-                yield ligne
-    cb.ecouter(reg, provenance="fictif", reference_f02=None, duree_max_s=a.duree + 30, max_messages=len(lignes),
-               connecter=lambda url: Rejeu(), rappel=direct, intervalle_s=a.intervalle)
-    print(f"demo-live (FICTIF) · {reg.bilan['messages_recus']} messages · {len(reg.partages())} partages · "
-          f"{direct.recalculs_d02} calculs D02 · {direct.ecritures_graphe} instantanés → {dossier}")
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="commande", required=True)
@@ -413,15 +372,6 @@ def main():
     for nom in ("jetstream-reel",):
         sp.choices[nom].add_argument("--intervalle", type=float, default=5, help="secondes entre deux instantanés")
         sp.choices[nom].add_argument("--intervalle-graphe", type=float, default=60, help="secondes min. entre deux calculs D02")
-    s = sp.add_parser("live-fictif")
-    s.add_argument("--dossier", type=Path, required=True)
-    s.add_argument("--duree", type=float, default=120, help="durée du rejeu progressif (s)")
-    s.add_argument("--intervalle", type=float, default=5)
-    s.add_argument("--intervalle-graphe", type=float, default=30)
-    s.add_argument("--fixture", type=Path)
-    s.add_argument("--fenetres", type=float, nargs="+", default=list(FENETRES))
-    s.add_argument("--permutations", type=int, default=999)
-    s.add_argument("--minimum", type=int, default=3)
     for nom in ("demo", "jetstream", "recherche", "analyser"):
         s = sp.add_parser(nom)
         s.add_argument("--sortie", type=Path, default=config.SORTIES)
@@ -444,7 +394,7 @@ def main():
     a = p.parse_args()
     a.fenetres = [int(w) if float(w).is_integer() else w for w in a.fenetres]
     {"demo": demo, "jetstream": jetstream, "recherche": recherche, "analyser": analyser, "reel": reel,
-     "jetstream-reel": jetstream_reel, "live-fictif": live_fictif}[a.commande](a)
+     "jetstream-reel": jetstream_reel}[a.commande](a)
 
 
 if __name__ == "__main__":

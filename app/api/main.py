@@ -1,7 +1,7 @@
 """E02 : API de l'interface analyste (FastAPI). Lancement : `make app` (voir app/README.md).
 
 Routes (format des objets : le contrat T01, docs/data/contrat.md) :
-    GET  /api/sante                      origine des données (sorties du pipeline ou fixtures)
+    GET  /api/sante                      état des données lues (data/out/)
     GET  /api/alertes                    file d'alertes, filtrable (E03)
     GET  /api/alertes/{id_alerte}        fiche domaine : alerte, candidat, indices, revues (E04)
     POST /api/alertes/{id_alerte}/revue  décision de l'analyste, ajoutée à data/out/revues*.jsonl (E04)
@@ -90,7 +90,7 @@ def _resume(d: D.Donnees, alerte, revue) -> dict:
 def sante() -> dict:
     d = D.charger()
     observations = [l["observe_le"] for l in _toutes_les_alertes_resumees(d) if l["observe_le"]]
-    return {"origine": d.origine, "alertes": len(d.alertes), "revues": _chemin_affichable(d.chemin_revues),
+    return {"alertes": len(d.alertes), "revues": _chemin_affichable(d.chemin_revues),
             "provenances": dict(Counter(a.provenance.nature for a in d.alertes.values())),
             # Donnée la plus récente lue (première observation des domaines), pas l'heure d'une collecte en direct.
             "derniere_observation": max(observations, default=None),
@@ -98,7 +98,7 @@ def sante() -> dict:
 
 
 def _chemin_affichable(chemin: Path) -> str:
-    """Chemin relatif au dépôt, sinon le seul nom : l'adresse peut être ouverte hors de l'équipe (démo jury)."""
+    """Chemin relatif au dépôt, sinon le seul nom : l'adresse affichée ne révèle pas le chemin du serveur."""
     try:
         return chemin.resolve().relative_to(config.RACINE.resolve()).as_posix()
     except ValueError:
@@ -128,7 +128,7 @@ def _cle_tri(tri: str):
 def _toutes_les_alertes_resumees(d: D.Donnees) -> list[dict]:
     """`_resume` de chaque alerte, mis en cache tant que `d.empreinte` ne change pas."""
     global _toutes_cache
-    cle = (d.origine, d.empreinte)
+    cle = d.empreinte
     with _toutes_verrou:
         if _toutes_cache is not None and _toutes_cache[0] == cle:
             return _toutes_cache[1]
@@ -208,7 +208,7 @@ def lister_alertes(
     total = len(lignes)
     pages = max(1, -(-total // par_page))
     debut = (page - 1) * par_page
-    return {"origine": d.origine, "total": total, "page": page, "par_page": par_page, "pages": pages,
+    return {"total": total, "page": page, "par_page": par_page, "pages": pages,
             "alertes": lignes[debut:debut + par_page], "facettes": facettes, "kpi": kpi,
             "problemes": d.problemes + _incoherences(d)}
 
@@ -228,7 +228,6 @@ def fiche(id_alerte: str) -> dict:
     # Toutes les revues du domaine, quelle que soit la version du score qui a levé l'alerte.
     historique = sorted((r for r in d.revues() if r.id_candidat == alerte.id_candidat), key=lambda r: r.revu_le)
     return {
-        "origine": d.origine,
         "resume": _resume(d, alerte, historique[-1] if historique else None),
         "alerte": alerte.vers_dict(),
         "candidat": cand.vers_dict() if cand else None,

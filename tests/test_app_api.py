@@ -1,4 +1,4 @@
-"""E02 : l'API de l'interface lit les fixtures du contrat et enregistre les revues à part."""
+"""E02 : l'API de l'interface lit data/out/ (ici construit à partir des fixtures du contrat) et y ajoute les revues."""
 import pytest
 
 fastapi = pytest.importorskip("fastapi")  # dépendances de requirements-app.txt
@@ -6,19 +6,35 @@ from fastapi.testclient import TestClient
 
 from eidolon.contract import Revue, lire_jsonl
 
+FIX = __import__("pathlib").Path(__file__).parent / "fixtures" / "contract"
+
+
+def _sorties(tmp_path, monkeypatch, revues_exemple: bool):
+    """Faux dossier data/out/ construit à partir des fixtures du contrat (et de leurs revues d'exemple)."""
+    import shutil
+    from eidolon import config
+    for nom, dossier in (("alertes", "alerts"), ("candidats", "candidates"), ("evidence", "evidence")):
+        (tmp_path / dossier).mkdir()
+        shutil.copy(FIX / f"{nom}.jsonl", tmp_path / dossier / "2026-12-02.jsonl")
+    if revues_exemple:
+        shutil.copy(FIX / "revues.jsonl", tmp_path / "revues.jsonl")
+    monkeypatch.setattr(config, "SORTIES_ALERTES", tmp_path / "alerts")
+    monkeypatch.setattr(config, "SORTIES_CANDIDATS", tmp_path / "candidates")
+    monkeypatch.setattr(config, "SORTIES_EVIDENCE", tmp_path / "evidence")
+    monkeypatch.setattr(config, "REVUES", tmp_path / "revues.jsonl")
+    from app.api.main import app
+    return TestClient(app)
+
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("EIDOLON_DONNEES", "fixtures")
-    monkeypatch.setenv("EIDOLON_REVUES", str(tmp_path / "revues.jsonl"))
-    from app.api.main import app
-    return TestClient(app), tmp_path / "revues.jsonl"
+    return _sorties(tmp_path, monkeypatch, revues_exemple=True), tmp_path / "revues.jsonl"
 
 
 def test_file_d_alertes_triee_et_filtrable(client):
     c, _ = client
     r = c.get("/api/alertes").json()
-    assert r["origine"] == "fixtures" and r["total"] == 17
+    assert r["total"] == 17
     scores = [l["indice_usurpation"] for l in r["alertes"] if l["indice_usurpation"] is not None]
     assert scores == sorted(scores, reverse=True)
     assert all(l["alerte"] for l in c.get("/api/alertes?seulement_levees=true").json()["alertes"])
@@ -50,7 +66,7 @@ def test_revue_ajoutee_au_fichier_a_part(client):
     r = c.post("/api/alertes/alert:liberation.xyz:score-exemple-0/revue",
                json={"decision": "écarté", "auteur": "analyste-test", "note": "site du titre"})
     assert r.status_code == 201
-    assert [x.decision for x in lire_jsonl(chemin, Revue)] == ["écarté"]
+    assert lire_jsonl(chemin, Revue)[-1].decision == "écarté"
     ligne = [l for l in c.get("/api/alertes").json()["alertes"] if l["domaine"] == "liberation.xyz"][0]
     assert ligne["statut_revue"] == "écarté"
     assert c.post("/api/alertes/alert:liberation.xyz:score-exemple-0/revue",
@@ -108,27 +124,14 @@ def test_recherche_et_filtres_combines(client):
 
 @pytest.fixture
 def sorties(tmp_path, monkeypatch):
-    """Faux dossier data/out/ construit à partir des fixtures, pour tester le mode « sorties »."""
-    import shutil
-    from eidolon import config
-    from app.api import donnees
-    fx = donnees.FIXTURES
-    for nom, dossier in (("alertes", "alerts"), ("candidats", "candidates"), ("evidence", "evidence")):
-        (tmp_path / dossier).mkdir()
-        shutil.copy(fx / f"{nom}.jsonl", tmp_path / dossier / "2026-12-02.jsonl")
-    monkeypatch.setattr(config, "SORTIES_ALERTES", tmp_path / "alerts")
-    monkeypatch.setattr(config, "SORTIES_CANDIDATS", tmp_path / "candidates")
-    monkeypatch.setattr(config, "SORTIES_EVIDENCE", tmp_path / "evidence")
-    monkeypatch.delenv("EIDOLON_DONNEES", raising=False)
-    monkeypatch.setenv("EIDOLON_REVUES", str(tmp_path / "revues.jsonl"))
-    from app.api.main import app
-    return TestClient(app), tmp_path
+    """Comme `client`, sans revue : data/out/ tel que le pipeline l'écrit."""
+    return _sorties(tmp_path, monkeypatch, revues_exemple=False), tmp_path
 
 
 def test_mode_sorties_et_ligne_invalide_ecartee_sans_tout_casser(sorties):
     c, dossier = sorties
     r = c.get("/api/alertes").json()
-    assert r["origine"] == "sorties" and r["total"] == 17 and r["problemes"] == []
+    assert r["total"] == 17 and r["problemes"] == []
     # Les revues d'exemple ne sont pas lues en mode sorties.
     st = r["facettes"]["statuts"]
     assert st["à examiner"] + st["sous le seuil"] == 17
@@ -249,16 +252,15 @@ def test_sante_donne_la_derniere_observation_et_un_chemin_de_revues_sans_le_serv
     # Hors du dépôt (ici un dossier temporaire) : le seul nom du fichier, jamais le chemin du serveur.
     assert s["revues"] == "revues.jsonl"
     from eidolon import config
-    monkeypatch.setenv("EIDOLON_REVUES", str(config.RACINE / "data" / "demo" / "revues.jsonl"))
-    assert c.get("/api/sante").json()["revues"] == "data/demo/revues.jsonl"
+    monkeypatch.setattr(config, "REVUES", config.RACINE / "data" / "out" / "revues.jsonl")
+    assert c.get("/api/sante").json()["revues"] == "data/out/revues.jsonl"
 
 
 def test_sante_sans_alerte(tmp_path, monkeypatch):
     from eidolon import config
     (tmp_path / "alerts").mkdir()
     monkeypatch.setattr(config, "SORTIES_ALERTES", tmp_path / "alerts")
-    monkeypatch.setenv("EIDOLON_DONNEES", "sorties")
-    monkeypatch.setenv("EIDOLON_REVUES", str(tmp_path / "revues.jsonl"))
+    monkeypatch.setattr(config, "REVUES", tmp_path / "revues.jsonl")
     from app.api.main import app
     r = TestClient(app).get("/api/sante")
     assert r.status_code == 200 and r.json()["derniere_observation"] is None

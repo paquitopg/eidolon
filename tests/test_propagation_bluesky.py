@@ -513,7 +513,7 @@ def test_direct_instantanes_atomiques_et_recalcul_d02_economise(psl, tmp_path):
     from eidolon.coordination.direct import Direct
     h = [1000.0]
     r = Registre([D], psl, provenance="fictif", source="test", cle=CLE)
-    d = Direct(tmp_path, provenance="fictif", watchlist={"domaines": [D]}, jeu={"id": "demo-live"}, expiration_utc=None,
+    d = Direct(tmp_path, provenance="fictif", watchlist={"domaines": [D]}, jeu={"id": "test"}, expiration_utc=None,
                permutations=19, intervalle_graphe_s=60, horloge=lambda: h[0])
     d(r)                                                                # aucun partage : état et graphe écrits quand même
     e = json.loads((tmp_path / "etat.json").read_text())
@@ -536,29 +536,3 @@ def test_direct_instantanes_atomiques_et_recalcul_d02_economise(psl, tmp_path):
     e = json.loads((tmp_path / "etat.json").read_text())
     assert e["statut"] == "terminee" and e["partages"] == 2 and d.recalculs_d02 == 3
     assert not list(tmp_path.glob(".*.tmp")) and "did:" not in (tmp_path / "graphe.json").read_text()
-
-
-def test_api_live_statuts_et_lecture_seule(tmp_path, monkeypatch, psl):
-    pytest.importorskip("networkx")
-    from datetime import datetime as dt
-    from eidolon.coordination.direct import Direct
-    client = _client(tmp_path, monkeypatch)
-    assert client.get("/api/propagation/live?jeu=demo-live").status_code == 404     # rien n'est lancé par l'API
-    assert client.get("/api/propagation?jeu=demo-live").status_code == 404
-    r = Registre([D], psl, provenance="fictif", source="test", cle=CLE)
-    r.traiter_brut(msg(DID_A, "r1", post(f"https://{D}/x")))
-    Direct(tmp_path / "live_fictif", provenance="fictif", watchlist={"domaines": [D]}, jeu={"id": "demo-live"},
-           expiration_utc=None, permutations=9)(r)
-    jeux = client.get("/api/propagation/jeux").json()["jeux"]
-    assert {"id": "demo-live", "titre": "Jetstream — En direct · rejeu FICTIF", "nature": "fictif", "live": True} in jeux
-    e = client.get("/api/propagation/live?jeu=demo-live").json()
-    assert e["statut"] == "active" and e["provenance"] == "fictif" and e["partages"] == 1
-    assert client.get("/api/propagation?jeu=demo-live").json()["provenance"] == "fictif"
-    etat = json.loads((tmp_path / "live_fictif" / "etat.json").read_text())
-    etat["maj_utc"] = "2026-01-01T00:00:00.000Z"
-    (tmp_path / "live_fictif" / "etat.json").write_text(json.dumps(etat))
-    assert client.get("/api/propagation/live?jeu=demo-live").json()["statut"] == "interrompue"
-    etat["statut"] = "terminee"
-    (tmp_path / "live_fictif" / "etat.json").write_text(json.dumps(etat))
-    assert client.get("/api/propagation/live?jeu=demo-live").json()["statut"] == "terminee"
-    assert client.get("/api/propagation/live?jeu=JETSTREAM-LIVE").status_code == 403    # réel non autorisé

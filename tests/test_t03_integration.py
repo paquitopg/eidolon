@@ -132,8 +132,7 @@ def api_sur_vraie_journee(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "SORTIES_ALERTES", tmp_path / "alerts")
     monkeypatch.setattr(config, "SORTIES_CANDIDATS", tmp_path / "candidates")
     monkeypatch.setattr(config, "SORTIES_EVIDENCE", tmp_path / "evidence")
-    monkeypatch.delenv("EIDOLON_DONNEES", raising=False)
-    monkeypatch.setenv("EIDOLON_REVUES", str(tmp_path / "revues.jsonl"))
+    monkeypatch.setattr(config, "REVUES", tmp_path / "revues.jsonl")
     from app.api.main import app
     return TestClient(app), brut
 
@@ -143,7 +142,7 @@ def test_provenance_bout_en_bout_fichier_afnic_jusqu_a_l_api(api_sur_vraie_journ
     rester exacte et vérifiable, pas juste un format qui ressemble à la bonne forme."""
     client, brut = api_sur_vraie_journee
     sante = client.get("/api/sante").json()
-    assert sante["origine"] == "sorties" and sante["alertes"] > 0 and sante["problemes"] == []
+    assert sante["alertes"] > 0 and sante["problemes"] == []
 
     lignes_brutes = brut.read_text(encoding="utf-8").splitlines()
     premiere = client.get("/api/alertes?par_page=1").json()["alertes"][0]

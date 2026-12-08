@@ -2,8 +2,7 @@
 // viennent de GET /api/alertes (kpi et facettes : toutes les alertes, avant filtres) et de /api/sante.
 // Aucune tendance ni agrégat n'est reconstruit dans le navigateur.
 import { useEffect, useState } from 'react'
-import { lirePerimetre, listerAlertes } from './api.js'
-import Perimetre from './Perimetre.jsx'
+import { listerAlertes } from './api.js'
 import { origineTexte } from './Coque.jsx'
 import { FILTRES_INITIAUX, kpiCartes } from './File.jsx'
 import {
@@ -87,15 +86,6 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
   const [prioritaires, setPrioritaires] = useState(null) // seulement s'il n'y a aucune alerte levée
   const [erreur, setErreur] = useState(null)
   const [essai, setEssai] = useState(0)
-  const [manifeste, setManifeste] = useState(null)
-
-  // Manifeste du périmètre : affiché seulement s'il décrit CETTE instance (même fichier de revues que /api/sante).
-  useEffect(() => {
-    const c = new AbortController()
-    lirePerimetre(c.signal).then((m) => setManifeste(m), () => {})
-    return () => c.abort()
-  }, [])
-  const manifesteValide = manifeste && sante?.revues && manifeste.revues === sante.revues ? manifeste : null
 
   useEffect(() => {
     const c = new AbortController()
@@ -135,8 +125,6 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
       <p className="note-page" style={{ margin: 'calc(-1 * var(--e1)) 0 0' }}>
         « Domaines analysés » : candidats passés par le score, <strong>pas des menaces</strong>. Une alerte levée est une piste à examiner ; seule une revue humaine qualifie un domaine.
       </p>
-
-      {manifesteValide && <Perimetre manifeste={manifesteValide} servisApi={d?.kpi?.analysees} />}
 
       {erreur && (
         <div role="alert" className="msg msg-erreur" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -194,7 +182,7 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
               <div className="panneau">
                 <div className="panneau-tete"><h2>Surveillance et qualité des données</h2></div>
                 <dl style={{ margin: 0, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
-                  <div><dt>Origine</dt><dd>{origineTexte(sante?.origine, santeErr, sante?.provenances)}</dd></div>
+                  <div><dt>Origine</dt><dd>{origineTexte(sante, santeErr)}</dd></div>
                   <div><dt>Intégrité</dt><dd style={{ color: santeErr ? 'var(--rouge)' : pbs.length ? 'var(--ambre)' : 'var(--texte)' }}>{santeErr ? `! Serveur injoignable : ${neutraliserTexte(santeErr)}` : pbs.length ? `! ${pbs.length} problème(s) de données signalé(s)` : sante ? '✓ Aucun problème de données signalé' : '—'}</dd></div>
                   {pbs.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--ambre-fonce)' }}>{pbs.map((p, i) => <li key={i}>{neutraliserTexte(p)}</li>)}</ul>}
                   <div><dt>Enregistrements d’alerte lus</dt><dd className="mono">{sante ? nombre(sante.alertes) : '—'}</dd></div>
