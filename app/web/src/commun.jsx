@@ -1,5 +1,5 @@
 // Libellés, formats et petits éléments partagés par les écrans. Libellés : maquette E01 (parcours
-// analyste), repris tels quels du dépôt (le scénario de démo F05 les cite). Aucun calcul de score ici :
+// analyste), repris tels quels du dépôt. Aucun calcul de score ici :
 // la comparaison lexicale sert seulement à surligner, à l'affichage, les caractères qui diffèrent.
 
 export const FAMILLES = ['nom', 'commune_presse', 'infra', 'contenu']

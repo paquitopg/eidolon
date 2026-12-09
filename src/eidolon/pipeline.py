@@ -149,7 +149,7 @@ def analyser(candidats: list[Candidate], contexte: dict, bilan: dict | None = No
 
     bilan = dict(bilan or {})
     bilan["avertissements"] = list(contexte.get("avertissements", []))
-    bilan["durees"] = durees  # secondes par indice peu coûteux (le TODO demande de chronométrer B01)
+    bilan["durees"] = durees  # secondes par indice peu coûteux (affichées par afficher_bilan)
     bilan["retenus"] = len(retenus)
     for indice in [*RAPIDES, *COUTEUX]:
         for statut, n in Counter(e.statut for e in evidences if e.indice == indice).items():

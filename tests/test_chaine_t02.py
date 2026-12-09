@@ -193,3 +193,10 @@ def test_ressources_manquantes_signalees(tmp_path, indices):
     indices([("t_ok", _ok("t_ok"))])
     r = pipeline.analyser(CANDIDATS, {**CONTEXTE, "avertissements": ["exemple"]})
     assert r.bilan["avertissements"] == ["exemple"]
+
+
+def test_registre_des_indices_coherent():
+    """Chaque entrée de RAPIDES et COUTEUX est le module de l'indice qui porte ce nom (sinon retenir() et le bilan se trompent)."""
+    for nom, module in {**pipeline.RAPIDES, **pipeline.COUTEUX}.items():
+        assert module.NOM == nom and module.VERSION and callable(module.evaluer_lot)
+    assert not set(pipeline.RAPIDES) & set(pipeline.COUTEUX)
