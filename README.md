@@ -37,7 +37,7 @@ Afnic, certstream → Candidate → B01 nom ──────┐
 
 Méthode détaillée, évaluation et conformité : [docs/methode.md](docs/methode.md).
 
-Diagramme interactif des briques, tel qu'au 3/12 pendant le hackathon : https://paquitopg.github.io/eidolon/architecture-interactive.html ([source](docs/architecture-interactive.html)).
+Diagramme interactif des briques : https://paquitopg.github.io/eidolon/architecture-interactive.html ([source](docs/architecture-interactive.html)).
 
 ## Commandes
 
