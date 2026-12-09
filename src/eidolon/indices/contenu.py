@@ -1,7 +1,7 @@
 """B04 : contenu reformulé. Les titres du site reprennent-ils des articles parus juste avant dans de vrais médias ?
 
 Périmètre : P1, indice coûteux : la chaîne (T02) ne le lance que sur les candidats signalés par un indice
-peu coûteux. Convention : indices/base.py ; contrat : docs/data/contrat.md.
+peu coûteux. Convention : indices/__init__.py.
 
 Méthode de D3lta (VIGINUM), avec un modèle récent (D3lta 1.0.2 ne s'installe pas en Python 3.13) :
 - **copier-coller** : titre quasi identique, caractère par caractère (rapidfuzz, ratio ≥ SEUIL_GRAPHEME) ;
@@ -41,7 +41,7 @@ NOM = "contenu"
 VERSION = "0.1.0"
 
 MODELE = "intfloat/multilingual-e5-base"
-# Seuils réglés sur les médias de référence eux-mêmes (evaluation/b04_seuils.md), jamais sur RRN ou CopyCop.
+# Seuils réglés sur les médias de référence eux-mêmes, jamais sur RRN ou CopyCop.
 SEUIL_GRAPHEME = 0.90
 SEUIL_SEMANTIQUE = 0.92   # au-dessus, les paires lues sont le même événement ; 7 reformulations sur 9 retrouvées
 FENETRE_JOURS = 7

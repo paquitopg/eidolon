@@ -21,7 +21,7 @@ def ctx(psl):
             mk("dom:rtl.fr", "RTL", "rtl.fr"), mk("inst:diplomatie.gouv.fr", "MEAE", "diplomatie.gouv.fr", "institutions"),
             N.Reference("dom:lejdd.fr", "Le Journal du Dimanche", "lejdd.fr", "lejournaldudimanche", "fr", "cppap", alias=True)]
     refs.append(mk("dom:lejdd.fr", "JDD", "lejdd.fr"))
-    return N.indexer(refs, psl, N.Options(), lieux={"lyon", "bretagne"}, termes_presse={"actu", "info", "journal"},
+    return N.indexer(refs, psl, lieux={"lyon", "bretagne"}, termes_presse={"actu", "info", "journal"},
                      dictionnaire={"capital", "liberation"})
 
 
@@ -79,13 +79,6 @@ def test_officiel_et_invalides(ctx):
     assert ev("www.lemonde.fr", ctx)["raison"] == "domaine_officiel"
     assert ev("foo.zz", ctx)["raison"] == "entree_manquante"
     assert ev("1.2.3.4", ctx)["raison"] == "entree_invalide"
-
-
-def test_options_desactivent(psl, ctx):
-    c0 = N.indexer(ctx.references, psl, N.Options.v020(), dictionnaire={"capital", "liberation"})
-    assert N.evaluer("libreation.fr", c0)["statut"] == "absent"
-    assert N.evaluer("bref-france24.fr", c0)["statut"] == "absent"
-    assert N.evaluer("lеmonde.fr", c0)["type"] != "homoglyphe"
 
 
 def test_homoglyphes_conserve_forme_originale(ctx):

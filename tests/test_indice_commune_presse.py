@@ -175,15 +175,6 @@ def test_erreur_de_chargement_isolee(res, contrat, monkeypatch):
     assert all("COG absent" in e.explication for e in lot)
 
 
-def test_contexte_chaine_t02_ressources_v0_ignorees(res, contrat, monkeypatch):
-    """La chaîne T02 passe encore les ressources v0 (cppap_lib) sous « ressources » : B02 ne les utilise pas."""
-    monkeypatch.setattr(B, "ressources_par_defaut", lambda: res)
-    c = cand(contrat, "lejournaldemontreuil.fr")
-    v0 = object()   # tient lieu de cppap_lib.local_press_index.Resources
-    lot = B.evaluer_lot([c], {"ressources": v0, "calcule_le": QUAND})
-    assert lot[0].statut == "calculé" and lot[0].force == "forte"
-
-
 def test_option_ml_explicite(res, contrat):
     import copy
     r2 = copy.copy(res)
@@ -321,7 +312,7 @@ def test_mode_strict_dictionnaires_absents(racine_minimale, monkeypatch):
 
 def test_controle_partage_avec_b01(racine_minimale, contrat, monkeypatch):
     """Les dictionnaires passent par le module partagé eidolon.reference.dictionnaires (B01), indice « B02 »."""
-    D = pytest.importorskip("eidolon.reference.dictionnaires")
+    import eidolon.reference.dictionnaires as D
     appels = []
     monkeypatch.setattr(D, "controler", lambda racine, strict=None, indice="B01": appels.append((indice, strict)) or {})
     B.charger_ressources(racine_minimale, ml=False)
@@ -364,7 +355,7 @@ def test_fixtures_valides_et_coherentes(contrat):
 
 
 def test_fixtures_lisibles_par_le_score(contrat):
-    from eidolon.score.regles_v0 import scorer
+    from eidolon.score.regles_corroboration import scorer
     cands = contrat.lire_jsonl(FIXTURES / "candidats_commune_presse.jsonl", contrat.Candidate)
     evs = contrat.lire_jsonl(FIXTURES / "evidence_commune_presse.jsonl", contrat.Evidence)
     alertes = scorer(evs, cands)

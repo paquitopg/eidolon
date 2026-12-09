@@ -1,35 +1,30 @@
 // Coque de l'application (E01) : lien d'évitement, en-tête, navigation principale, bandeau d'état, pied de page.
 // Identité Eidolon, indépendante : ni bloc-marque de l'État, ni police Marianne, ni pictogramme officiel.
 // Le badge « Prototype » et la mention du pied de page évitent toute confusion avec un service public.
-// Le bandeau d'état lit /api/sante : origine des données, intégrité, nombre d'enregistrements lus.
+// Le bandeau d'état lit /api/sante : provenance des données, intégrité, nombre d'enregistrements lus.
 import { Logo, dateLisible, nombre, neutraliserTexte } from './commun.jsx'
 
 const NAV = [
   ['vue', '#/', 'Vue d’ensemble'],
   ['file', '#/file', 'File d’alertes'],
-  ['investigations', '#/investigations', 'Investigations'],
-  ['sources', '#/sources', 'Sources de données'],
-  ['methodologie', '#/methodologie', 'Méthodologie'],
+  ['coordination', '#/coordination', 'Coordination'],
+  ['propagation', '#/propagation', 'Propagation'],
 ]
 
-// Page de navigation à laquelle se rattache une route (la fiche relève de la file, la coordination des investigations).
-const RUBRIQUE = { fiche: 'file', coordination: 'investigations', propagation: 'investigations' }
+// Page de navigation à laquelle se rattache une route (la fiche relève de la file).
+const RUBRIQUE = { fiche: 'file' }
 
-export function origineTexte(origine, santeErr, provenances) {
-  if (origine === 'fixtures') return 'Exemples du contrat (fixtures) — données en partie fictives'
-  if (origine === 'sorties') {
-    const r = provenances?.['réel'] ?? 0, f = provenances?.fictif ?? 0
-    if (r && !f) return `Sorties du pipeline — données RÉELLES (${r.toLocaleString('fr-FR')} alertes)`
-    if (f && !r) return `Sorties du pipeline — données FICTIVES (${f.toLocaleString('fr-FR')} alertes)`
-    if (r && f) return `Sorties du pipeline — MIXTES : ${r.toLocaleString('fr-FR')} réelles, ${f.toLocaleString('fr-FR')} fictives`
-    return 'Sorties du pipeline'
-  }
-  return santeErr ? 'Origine inconnue' : 'Lecture en cours…'
+export function origineTexte(sante, santeErr) {
+  if (!sante) return santeErr ? 'Origine inconnue' : 'Lecture en cours…'
+  const r = sante.provenances?.['réel'] ?? 0, f = sante.provenances?.fictif ?? 0
+  if (r && !f) return `Sorties du pipeline — données RÉELLES (${r.toLocaleString('fr-FR')} alertes)`
+  if (f && !r) return `Sorties du pipeline — données FICTIVES (${f.toLocaleString('fr-FR')} alertes)`
+  if (r && f) return `Sorties du pipeline — MIXTES : ${r.toLocaleString('fr-FR')} réelles, ${f.toLocaleString('fr-FR')} fictives`
+  return 'Sorties du pipeline : aucune alerte (lancer make pipeline)'
 }
 
 export default function Coque({ page, sante, santeErr, analyste, saisie, onSaisie, onChercher, children }) {
   const rubrique = RUBRIQUE[page] ?? page
-  const origine = sante?.origine
   const pbs = sante?.problemes ?? []
   const integrite = santeErr ? `Serveur injoignable : ${santeErr}` : pbs.length ? `${pbs.length} problème(s) de données signalé(s)` : sante ? 'Aucun problème de données signalé' : '—'
   const couleurIntegrite = santeErr ? 'var(--rouge)' : pbs.length ? 'var(--ambre)' : 'var(--texte-2)'
@@ -48,13 +43,7 @@ export default function Coque({ page, sante, santeErr, analyste, saisie, onSaisi
           </a>
           <div className="entete-droite">
             <div className="entete-outils">
-              {origine === 'fixtures' && <span className="pastille-demo">Exemples du contrat · en partie fictifs</span>}
-              {origine === 'sorties' && sante?.provenances?.fictif > 0 && <span className="pastille-demo">Alertes fictives présentes</span>}
-              <a href="#/methodologie" className="entete-lien">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" /><line x1="5.5" y1="5" x2="10.5" y2="5" /><line x1="5.5" y1="8" x2="10.5" y2="8" /><line x1="5.5" y1="11" x2="8.5" y2="11" /></svg>
-                Méthodologie
-              </a>
-              <a href="#/sources" className="entete-lien">Sources</a>
+              {sante?.provenances?.fictif > 0 && <span className="pastille-demo">Alertes fictives présentes</span>}
               <span className="entete-analyste" title="Identifiant analyste (saisi lors d’une revue)">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5" r="3" /><path d="M2 15c.5-3.4 3-5 6-5s5.5 1.6 6 5z" /></svg>
                 <span className="mono">{analyste || 'Analyste non identifié'}</span>
@@ -82,8 +71,8 @@ export default function Coque({ page, sante, santeErr, analyste, saisie, onSaisi
         <div className="bandeau-etat-corps">
           <span className="etat-item">
             <span className="etat-cle">Origine</span>
-            {origine && <span className="etat-carre" style={{ background: origine === 'fixtures' ? 'var(--ambre)' : 'var(--vert)' }} />}
-            <span style={{ color: 'var(--texte)' }}>{origineTexte(origine, santeErr, sante?.provenances)}</span>
+            {sante && <span className="etat-carre" style={{ background: sante.provenances?.fictif ? 'var(--ambre)' : 'var(--vert)' }} />}
+            <span style={{ color: 'var(--texte)' }}>{origineTexte(sante, santeErr)}</span>
           </span>
           <span className="etat-item">
             <span className="etat-cle">Intégrité</span>
@@ -101,8 +90,6 @@ export default function Coque({ page, sante, santeErr, analyste, saisie, onSaisi
           <span><strong style={{ color: 'var(--texte)' }}>Eidolon</strong> — prototype indépendant issu du hackathon « Désinformation et souveraineté démocratique ». <strong>Ce n’est pas un service officiel de l’État.</strong></span>
           <span style={{ marginLeft: 'auto', display: 'flex', gap: 'var(--e4)', flexWrap: 'wrap' }}>
             <span>Outil d’aide à la décision : aucun résultat ne constitue un verdict.</span>
-            <a href="#/methodologie">Méthodologie</a>
-            <a href="#/sources">Sources de données</a>
           </span>
         </div>
       </footer>

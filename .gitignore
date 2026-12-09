@@ -1,12 +1,9 @@
 # Données (téléchargées ou collectées) : ne jamais versionner
 data/
-# Exception : docs/data/ contient de la documentation sur les données, pas des données
-!docs/data/
 *.sqlite
 *.parquet
-pictures/
 
-# Secrets (identifiants Telegram, etc.)
+# Secrets (.env, sessions Bluesky)
 .env
 *.session
 
@@ -14,25 +11,18 @@ pictures/
 __pycache__/
 *.pyc
 .venv/
-.ipynb_checkpoints/
 *.egg-info/
 build/
 
-# Préférences Claude Code personnelles (les règles d'équipe sont dans CLAUDE.md)
+# Préférences Claude Code personnelles
 CLAUDE.local.md
 
 # Binaire certstream-server-go (téléchargé par scripts/certstream.sh)
 tools/certstream/certstream-server-go_*
 
-# Sorties générées par les scripts des référentiels
-/reports/
-/export_s3/
 .DS_Store
 
-# Front de l'interface (E02) : dépendances et build, regénérés par make app
+# Front : dépendances et build, regénérés par make app
 app/web/node_modules/
 app/web/dist/
 .node/
-
-# Résultats locaux des diagnostics D02 (non versionnés)
-/benchmark_d02_local/

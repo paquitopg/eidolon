@@ -9,5 +9,5 @@ Scénario fictif D04 (Bluesky) : comptes, domaines et publications inventés. Se
 - Isolés : 6 comptes, URL non partagées par d'autres.
 - Citations : une citation sans lien d'une publication G3 (puis supprimée avec elle), une citation avec son propre lien ; une republication d'un original inconnu (non rattachée) ; une publication antidatée de 3 jours (date exclue des tests).
 - Bruit : likes, posts sans lien, liens hors watchlist, mention sans lien, URL tronquée, raccourcisseur ; 1 suppression de publication, 1 mise à jour, 1 compte supprimé, doublons de rejeu.
-- Watchlist attendue : fictif-veille-souveraine.fr (S7 + analyste), fictif-journal-libre.fr (S8), fictif-quotidien-patriote.fr (analyste), fictif-actu-continentale.fr (S7), fictif-gazette-sans-partage.fr (S7, aucun partage).
+- Watchlist attendue : fictif-veille-souveraine.fr (S7 + analyste), fictif-journal-libre.fr (analyste), fictif-quotidien-patriote.fr (analyste), fictif-actu-continentale.fr (S7), fictif-gazette-sans-partage.fr (S7, aucun partage).
 - Cas « données insuffisantes » : jetstream_insuffisant.jsonl (3 comptes, 1 URL commune).

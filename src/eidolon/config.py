@@ -16,12 +16,12 @@ DATA = RACINE / "data"
 AFNIC_QUOTIDIEN = DATA / "afnic" / "quotidien"   # scripts/archiver_afnic.py
 CERTSTREAM = DATA / "certstream"                  # scripts/enregistrer_certstream.py
 RSS = DATA / "rss"                                # scripts/archiver_rss.py : corpus de B04, 7 jours glissants
-CRTSH = DATA / "crtsh"                            # scripts/premiers_certificats.py
+CRTSH = DATA / "crtsh"                            # historique crt.sh, téléchargé par make donnees
 RRN_CERTIFICATS = DATA / "rrn_certificats.csv"    # idem ; vérité terrain : evaluation/ uniquement
-PROCESSED = DATA / "processed"                    # scripts/02_build_cppap.py, 11_build_geo_names.py
+PROCESSED = DATA / "processed"                    # CPPAP et COG, téléchargés par make donnees
 PSL = DATA / "reference" / "psl"                  # scripts/01_acquire_cppap.py (un dossier par commit)
 
-# Sorties du produit, écrites par src/eidolon/pipeline.py. EIDOLON_SORTIES les déplace (démo : data/demo/out).
+# Sorties du produit, écrites par src/eidolon/pipeline.py. EIDOLON_SORTIES les déplace.
 SORTIES = Path(os.environ.get("EIDOLON_SORTIES") or DATA / "out")
 # Un fichier par jour d'observation : <dossier>/AAAA-MM-JJ.jsonl.gz (format : le contrat T01)
 SORTIES_CANDIDATS = SORTIES / "candidates"
@@ -30,5 +30,5 @@ SORTIES_ALERTES = SORTIES / "alerts"
 
 # Décisions de l'analyste (confirmer / écarter / indéterminé), écrites par l'interface (app/).
 # Séparées des sorties calculées : relancer le pipeline ne les efface jamais. Format : `Revue` du contrat.
-# data/ est ignoré par Git : les revues restent sur la machine de démo.
+# data/ est ignoré par Git : les revues restent sur la machine.
 REVUES = SORTIES / "revues.jsonl"  # enregistrements Revue du contrat, ajoutés à la suite

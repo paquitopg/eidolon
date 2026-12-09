@@ -7,7 +7,6 @@ contenu, et — si networkx est là — qu'il reste bien reproductible depuis so
 import json
 from pathlib import Path
 
-import pytest
 
 DEMO = Path(__file__).parent / "fixtures" / "demo"
 GRAPHE = DEMO / "graphe_coordination_fictif.json"
@@ -40,8 +39,6 @@ def test_le_temoin_reste_isole():
 
 def test_exemple_reproductible_depuis_le_corpus():
     # Garde-fou anti-dérive : le graphe committé doit rester celui que produit le corpus.
-    pytest.importorskip("networkx")
-    pytest.importorskip("rapidfuzz")
     from eidolon.coordination.pipeline import analyser
     d = json.loads(CORPUS.read_text(encoding="utf-8"))
     regen = analyser(d["publications"], domaines_signales=d["domaines_signales"],

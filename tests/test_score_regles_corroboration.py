@@ -11,14 +11,12 @@ from pathlib import Path
 
 import pytest
 
-from eidolon import score as S
 from eidolon.contract import Alert, Candidate, Evidence, Provenance, lire_jsonl
-from eidolon.score import regles_v0
-from eidolon.score.regles_corroboration import CONFIG, calculer, charger_config, indices_notes, scorer
+from eidolon.score.regles_corroboration import CONFIG, _par_indice, calculer, charger_config, indices_notes, scorer
 
 FIX = Path(__file__).parent / "fixtures" / "contract"
-NOTES = ("nom", "visuel", "infra", "contenu")
-VMAX = {"nom": 1.0, "visuel": 1.0, "infra": 0.6, "contenu": 1.0}
+NOTES = ("nom", "infra", "contenu")
+VMAX = {"nom": 1.0, "infra": 0.6, "contenu": 1.0}
 ETATS = [("calculé", v) for v in (0.3, 0.6, 0.9, 1.0)] + [("absent", 0.0), ("non_calculé", None), ("erreur", None), None]
 
 
@@ -37,8 +35,8 @@ def I(etats, cfg):   # noqa: E743
 
 
 def toutes_configurations():
-    """5 indices (4 notés + commune_presse) × 8 états = 32 768 configurations ; B03 plafonné à 0,6."""
-    for combo in itertools.product(ETATS, repeat=5):
+    """4 indices (3 notés + commune_presse) × 8 états = 4 096 configurations ; B03 plafonné à 0,6."""
+    for combo in itertools.product(ETATS, repeat=4):
         et = {}
         for k, s in zip(NOTES + ("commune_presse",), combo):
             if s is None:
@@ -55,7 +53,7 @@ CONFIGS = list(toutes_configurations())
 # ---------- configuration
 def test_config(cfg):
     assert cfg["version"] == "score-c1.0.0"
-    assert indices_notes(cfg) == ["nom", "visuel", "infra", "contenu"]
+    assert indices_notes(cfg) == ["nom", "infra", "contenu"]
     assert "commune_presse" not in indices_notes(cfg)                # B02 hors de l'indice
     assert cfg["valeur_max"]["infra"] == 0.6
 
@@ -65,9 +63,9 @@ def test_config(cfg):
     ("contenu = 0.80", "contenu = 1.5", "β"),
     ('indice = "commune_presse"', 'indice = "nom"', "piste"),
     ("seuil_investigation = 75", "seuil_investigation = 120", "decision"),
-    ("visuel = 0.90\n", "", "seuil_preuve_unique"),
+    ("nom = 0.90\n", "", "seuil_preuve_unique"),
     ('cible_inconnue = "distincte"', 'cible_inconnue = "peut-être"', "identite"),
-    ('lies = ["nom", "visuel"]', 'lies = ["nom", "commune_presse"]', "identite"),
+    ('lies = ["nom"]', 'lies = ["commune_presse"]', "identite"),
 ])
 def test_config_refuse_les_incoherences(tmp_path, avant, apres, motif):
     p = tmp_path / "c.toml"
@@ -96,37 +94,35 @@ def test_accumulation_monotone(cfg):
                 assert I({**et, k: ("calculé", min(VMAX[k], st[1] + 0.1))}, cfg) >= i
             if not st or st[0] != "calculé":
                 j = I({**et, k: ("calculé", 0.3)}, cfg)
-                assert j >= (i or 0) and (i is None or i >= 99.9 or j > i)
+                assert j >= (i or 0) and (i is None or j > i)
 
 
 def test_l_appoint_ne_fait_plus_baisser_le_nom(cfg):
     """Le défaut de V0 : nom 0,90 + infra 0,6 donnait 75 et faisait perdre l'alerte."""
-    assert regles_v0.calculer({"nom": 0.9, "infra": 0.6})["alerte"] is False
     a, b = calculer(c(nom=0.9), cfg), calculer(c(nom=0.9, infra=0.6), cfg)
     assert b["indice_usurpation"] > a["indice_usurpation"] and a["alerte"] and b["alerte"]
 
 
 def test_ajout_progressif_des_indices(cfg):
-    etapes = [c(nom=0.9), c(nom=0.9, infra=0.6), c(nom=0.9, infra=0.6, contenu=0.8),
-              c(nom=0.9, infra=0.6, contenu=0.8, visuel=0.8)]
+    etapes = [c(nom=0.9), c(nom=0.9, infra=0.6), c(nom=0.9, infra=0.6, contenu=0.8)]
     s = [I(x, cfg) for x in etapes]
-    assert s == sorted(s) and len(set(s)) == 4
+    assert s == sorted(s) and len(set(s)) == 3
 
 
 def test_preuve_unique_forte_distincte_du_dossier_corrobore(cfg):
     assert I(c(nom=1.0), cfg) == 70.0
-    assert I(c(nom=1.0, infra=0.6, contenu=1.0, visuel=1.0), cfg) == pytest.approx(99.2)
+    assert I(c(nom=1.0, infra=0.6, contenu=1.0), cfg) == pytest.approx(95.8)
     # ordre : appoint seul < indices moyens < preuve unique forte < dossier corroboré < tous parfaits
-    s = [I(x, cfg) for x in (c(infra=0.6), c(nom=0.5, infra=0.3, contenu=0.5, visuel=0.5), c(nom=0.9),
-                             c(nom=0.85, contenu=0.85), c(nom=1.0, infra=0.6, contenu=1.0, visuel=1.0))]
+    s = [I(x, cfg) for x in (c(infra=0.6), c(nom=0.5, infra=0.3, contenu=0.5), c(nom=0.9),
+                             c(nom=0.85, contenu=0.85), c(nom=1.0, infra=0.6, contenu=1.0))]
     assert s == sorted(s) and len(set(s)) == 5
 
 
 def test_preuves_contradictoires(cfg):
-    """Nom parfait, visuel absent (le site ne ressemble pas) : pas de preuve en plus, borne haute plus basse que si le
-    visuel n'avait pas tourné."""
-    ab = calculer({**c(nom=1.0), "visuel": ("absent", 0.0)}, cfg)
-    nc = calculer({**c(nom=1.0), "visuel": ("non_calculé", None)}, cfg)
+    """Nom parfait, contenu absent (le site ne reprend aucun titre) : pas de preuve en plus, borne haute plus basse que
+    si le contenu n'avait pas tourné."""
+    ab = calculer({**c(nom=1.0), "contenu": ("absent", 0.0)}, cfg)
+    nc = calculer({**c(nom=1.0), "contenu": ("non_calculé", None)}, cfg)
     assert ab["indice_usurpation"] == nc["indice_usurpation"]
     assert ab["borne_haute"] < nc["borne_haute"]
 
@@ -134,7 +130,7 @@ def test_preuves_contradictoires(cfg):
 # ---------- statuts et couverture
 @pytest.mark.parametrize("k", NOTES)
 def test_absent_non_calcule_erreur(cfg, k):
-    base = c(nom=0.9) if k != "nom" else c(visuel=0.9)
+    base = c(nom=0.9) if k != "nom" else c(contenu=0.9)
     ab, nc, er = ({**base, k: s} for s in (("absent", 0.0), ("non_calculé", None), ("erreur", None)))
     sans = {kk: v for kk, v in base.items() if kk != k}
     r = {n: calculer(x, cfg) for n, x in (("ab", ab), ("nc", nc), ("er", er), ("sans", sans))}
@@ -155,19 +151,10 @@ def test_borne_haute_ne_gonfle_pas_b03(cfg):
     assert r["borne_haute"] == pytest.approx(70 + 30 * 0.5 * 0.6)
 
 
-def test_b05_non_calcule_ne_change_ni_l_indice_ni_l_ordre(cfg):
-    rnd = random.Random(1)
-    xs = [{k: ("calculé", round(rnd.random() * VMAX[k], 2)) for k in ("nom", "infra", "contenu")} for _ in range(300)]
-    for x in xs:
-        assert I(x, cfg) == I({**x, "visuel": ("non_calculé", None)}, cfg)
-
-
 # ---------- garde-fous de décision
 def test_ni_b02_ni_les_appoints_ne_declenchent_seuls(cfg):
     for et in CONFIGS:
-        principal = max((et.get(k) or (None, 0))[1] or 0 if (et.get(k) or ("",))[0] == "calculé" else 0
-                        for k in ("nom", "visuel"))
-        if principal == 0:
+        if (et.get("nom") or ("",))[0] != "calculé" or et["nom"][1] == 0:
             assert calculer(et, cfg)["alerte"] is False
 
 
@@ -184,7 +171,6 @@ def test_voies_de_decision(cfg):
     r = calculer(c(nom=0.85, contenu=0.85), cfg)
     assert r["voie"] == "dossier corroboré" and r["indice_usurpation"] == pytest.approx(79.9)
     assert calculer(c(nom=0.85, infra=0.6), cfg)["alerte"] is False                 # 68,5 : B03 seul ne corrobore pas assez
-    assert calculer(c(nom=0.7, visuel=0.9), cfg)["voie"] == "dossier corroboré"     # deux preuves principales
 
 
 def test_piste_media_invente_jamais_une_alerte(cfg):
@@ -272,19 +258,24 @@ def test_plusieurs_noms_hote_garde_le_plus_fort(cfg):
     assert a.indice_usurpation == pytest.approx(66.5) and a.alerte
 
 
-def test_selection_de_la_methode(monkeypatch):
+def test_la_chaine_note_avec_s7():
+    from eidolon import pipeline
     cands = lire_jsonl(FIX / "candidats.jsonl", Candidate)
     evs = lire_jsonl(FIX / "evidence.jsonl", Evidence)
-    monkeypatch.delenv("EIDOLON_SCORE", raising=False)
-    assert S.scorer(evs, cands)[0].versions["score"] == "score-v0.9.0"            # V0 par défaut pendant la revue
-    assert [a.vers_dict() for a in S.scorer(evs, cands)] == [a.vers_dict() for a in regles_v0.scorer(evs, cands)]
-    monkeypatch.setenv("EIDOLON_SCORE", "corroboration")
-    assert S.scorer(evs, cands)[0].versions["score"] == "score-c1.0.0"            # activée explicitement
-    monkeypatch.setenv("EIDOLON_SCORE", "v0")
-    assert S.scorer(evs, cands)[0].versions["score"] == "score-v0.9.0"            # référence reproductible
-    monkeypatch.setenv("EIDOLON_SCORE", "inconnu")
-    with pytest.raises(ValueError):
-        S.scorer(evs, cands)
+    assert {a.versions["score"] for a in pipeline.scorer(evs, cands)} == {"score-c1.0.0"}
+
+
+def test_par_indice_calcule_le_plus_fort_puis_absent_erreur_non_calcule():
+    def ev(statut, valeur=None, n=0):
+        return Evidence(id_evidence=f"ev:nom:t:{statut}{n}", id_candidat="cand:x-fictif.fr", nom_hote="x-fictif.fr",
+                        indice="nom", version_indice="t", statut=statut, calcule_le="2026-12-02T10:00:00Z",
+                        provenance=Provenance("fictif", "test"), force={"calculé": "forte", "absent": "aucune"}.get(statut),
+                        valeur=valeur, explication=None if statut == "non_calculé" else "phrase de test.")
+    evs = [ev("non_calculé"), ev("erreur"), ev("absent", 0.0), ev("calculé", 0.6, 1), ev("calculé", 0.9, 2)]
+    for ordre in itertools.permutations(evs):
+        assert _par_indice(list(ordre))["nom"].valeur == 0.9
+    assert _par_indice(evs[:3])["nom"].statut == "absent"
+    assert _par_indice(evs[:2])["nom"].statut == "erreur"
 
 
 # ---------- phase A : maximum, seuils par indice, cohérence des identités, explication
@@ -292,17 +283,9 @@ from eidolon.score.regles_corroboration import Observation, cle_identite, maximu
 
 
 def test_maximum_atteignable_sans_renormalisation(cfg):
-    assert maximum_atteignable(cfg) == pytest.approx(99.16)
-    assert I(c(nom=1.0, visuel=1.0, infra=0.6, contenu=1.0), cfg) == 99.2           # jamais ramené à 100
-    assert max(I(et, cfg) or 0 for et in CONFIGS) <= 99.2
-
-
-def test_seuils_preuve_unique_separes_par_indice(cfg):
-    cfg2 = {**cfg, "decision": {**cfg["decision"], "seuil_preuve_unique": {"nom": 0.90, "visuel": 0.95}}}
-    assert calculer(c(nom=0.92), cfg2)["voie"] == "preuve unique forte"
-    assert calculer(c(visuel=0.92), cfg2)["alerte"] is False                        # même valeur, autre seuil
-    r = calculer(c(visuel=0.96), cfg2)
-    assert r["voie"] == "preuve unique forte" and r["motif"] == "visuel 0.96 ≥ 0.95"
+    assert maximum_atteignable(cfg) == pytest.approx(95.8)
+    assert I(c(nom=1.0, infra=0.6, contenu=1.0), cfg) == 95.8                       # jamais ramené à 100
+    assert max(I(et, cfg) or 0 for et in CONFIGS) <= 95.8
 
 
 def O(indice, valeur, cible=None, hote="x-fictif.fr"):
@@ -315,41 +298,20 @@ def test_cle_identite():
 
 
 def test_identites_differentes_ne_se_corroborent_pas(cfg):
-    et = c(nom=0.9, visuel=0.8)
-    meme = calculer(et, cfg, [O("nom", 0.9, "dom:lemonde-fictif.fr"), O("visuel", 0.8, "media:www.lemonde-fictif.fr")])
-    autre = calculer(et, cfg, [O("nom", 0.9, "dom:lemonde-fictif.fr"), O("visuel", 0.8, "dom:france24-fictif.com")])
-    assert meme["indice_usurpation"] == pytest.approx(100 * (0.7 * 0.9 + 0.3 * 0.8 * 0.8), abs=0.05)   # 82,2
-    assert meme["voie"] == "dossier corroboré" and meme["divergences"] == []
-    assert autre["indice_usurpation"] == 63.0 and autre["voie"] == "preuve unique forte"    # nom seul, pas corroboré
-    assert autre["divergences"] == [("visuel", "dom:france24-fictif.com", 0.8)]             # gardée pour l'analyste
+    """Deux noms d'hôte, deux identités : la plus forte est retenue, l'autre est une divergence, jamais additionnée."""
+    autre = calculer(c(nom=0.9), cfg, [O("nom", 0.9, "dom:lemonde-fictif.fr", "h1"),
+                                       O("nom", 0.8, "dom:france24-fictif.com", "h2")])
+    meme = calculer(c(nom=0.9), cfg, [O("nom", 0.9, "dom:lemonde-fictif.fr", "h1"),
+                                      O("nom", 0.8, "media:www.lemonde-fictif.fr", "h2")])
+    assert autre["indice_usurpation"] == meme["indice_usurpation"] == 63.0
     assert autre["identite"] == "lemonde-fictif.fr" and set(autre["contributions"]) == {"nom"}
-
-
-def test_divergence_l_hypothese_la_plus_forte_l_emporte(cfg):
-    obs = [O("nom", 0.6, "dom:a-fictif.fr"), O("visuel", 0.9, "dom:b-fictif.fr")]
-    r = calculer(c(nom=0.6, visuel=0.9), cfg, obs)
-    assert r["identite"] == "b-fictif.fr" and r["indice_usurpation"] == 63.0
-    assert r["valeurs_retenues"]["nom"] == 0 and r["valeurs_retenues"]["visuel"] == 0.9
-
-
-def test_logo_partage_par_un_groupe(cfg):
-    groupes = {"groupe:g_fictif": ["dom:titre1-fictif.fr", "dom:titre2-fictif.fr"]}
-    obs = [O("nom", 0.85, "dom:titre2-fictif.fr"), O("visuel", 0.9, "groupe:g_fictif")]
-    avec = calculer(c(nom=0.85, visuel=0.9), cfg, obs, groupes)
-    sans = calculer(c(nom=0.85, visuel=0.9), cfg, obs)
-    assert avec["divergences"] == [] and avec["indice_usurpation"] > sans["indice_usurpation"] == 63.0
-
-
-@pytest.mark.parametrize("politique, corrobore", [("distincte", False), ("compatible", True)])
-def test_cible_inconnue(cfg, politique, corrobore):
-    cfg2 = {**cfg, "identite": {**cfg["identite"], "cible_inconnue": politique}}
-    r = calculer(c(nom=0.9, visuel=0.8), cfg2, [O("nom", 0.9, "dom:a-fictif.fr"), O("visuel", 0.8, None)])
-    assert (r["indice_usurpation"] > 63) is corrobore
+    assert autre["divergences"] == [("nom", "dom:france24-fictif.com", 0.8)]   # gardée pour l'analyste
+    assert meme["divergences"] == []
 
 
 def test_sans_information_de_cible_un_seul_dossier(cfg):
     """observations=None (lab, données sans cible) : comportement S7 de l'audit, identité non contrôlée."""
-    assert I(c(nom=0.9, visuel=0.8), cfg) == pytest.approx(82.2)
+    assert I(c(nom=0.9, contenu=0.8), cfg) == pytest.approx(82.2)
 
 
 def test_monotonie_avec_coherence_des_cibles(cfg):
@@ -358,20 +320,19 @@ def test_monotonie_avec_coherence_des_cibles(cfg):
     rnd = random.Random(7)
     cibles = ["dom:a-fictif.fr", "dom:b-fictif.fr", None]
     for _ in range(3000):
-        obs = [O(rnd.choice(("nom", "visuel")), rnd.choice((0.3, 0.6, 0.9, 1.0)), rnd.choice(cibles), f"h{i}")
+        obs = [O("nom", rnd.choice((0.3, 0.6, 0.9, 1.0)), rnd.choice(cibles), f"h{i}")
                for i in range(rnd.randint(0, 3))]
         extra = {"infra": rnd.choice((0.0, 0.3, 0.6)), "contenu": rnd.choice((0.0, 0.5, 1.0))}
 
         def etats(os_):
             et = c(**{k: v for k, v in extra.items() if v > 0})
-            for k in ("nom", "visuel"):
-                vs = [o.valeur for o in os_ if o.indice == k]
-                if vs:
-                    et[k] = ("calculé", max(vs))
+            vs = [o.valeur for o in os_]
+            if vs:
+                et["nom"] = ("calculé", max(vs))
             return et
 
         avant = calculer(etats(obs), cfg, obs)
-        nouvelle = O(rnd.choice(("nom", "visuel")), rnd.choice((0.3, 0.6, 0.9, 1.0)), rnd.choice(cibles), "hnew")
+        nouvelle = O("nom", rnd.choice((0.3, 0.6, 0.9, 1.0)), rnd.choice(cibles), "hnew")
         apres = calculer(etats(obs + [nouvelle]), cfg, obs + [nouvelle])
         assert apres["indice_usurpation"] >= avant["indice_usurpation"]
         assert apres["alerte"] >= avant["alerte"]
@@ -393,13 +354,14 @@ def _cand(hotes):
 
 
 def test_plusieurs_noms_hote_et_identites(cfg):
-    """B01 voit deux identités sur deux noms d'hôte ; B05 confirme la plus faible : c'est elle qui fait le dossier."""
+    """B01 voit deux identités sur deux noms d'hôte, B04 corrobore : la plus forte identité fait le dossier."""
     evs = [_ev("nom", 0.95, "dom:a-fictif.fr", "x-fictif.fr"), _ev("nom", 0.80, "dom:b-fictif.fr", "www.x-fictif.fr"),
-           _ev("visuel", 0.90, "dom:b-fictif.fr", "www.x-fictif.fr")]
+           _ev("contenu", 0.90, "media:b-fictif.fr", "www.x-fictif.fr")]
     a = scorer(evs, [_cand(["x-fictif.fr", "www.x-fictif.fr"])], cfg)[0]
-    assert a.indice_usurpation == pytest.approx(82.2) and a.alerte
+    assert a.indice_usurpation == pytest.approx(88.1) and a.alerte
     assert sum(a.contributions.values()) == pytest.approx(a.indice_usurpation)
     assert "dossier corroboré" in a.explication and "nom 0.95 → dom:a-fictif.fr" in a.explication
+    assert "nom 0.80 → dom:b-fictif.fr" in a.explication                        # divergence écrite
 
 
 def test_meme_identite_sur_deux_noms_hote_comptee_une_fois(cfg):
@@ -409,15 +371,14 @@ def test_meme_identite_sur_deux_noms_hote_comptee_une_fois(cfg):
 
 
 def test_explication_couverture_et_motif(cfg):
-    r = calculer({"nom": ("calculé", 1.0), "infra": ("absent", 0.0), "visuel": ("non_calculé", None),
-                  "contenu": ("non_calculé", None)}, cfg)
+    r = calculer({"nom": ("calculé", 1.0), "infra": ("absent", 0.0), "contenu": ("non_calculé", None)}, cfg)
     assert r["indice_usurpation"] == 70.0 and r["evalues"] == ["nom", "infra"]
     cand = _cand(["x-fictif.fr"])
     evs = [_ev("nom", 1.0, "dom:a-fictif.fr", "x-fictif.fr")]
     texte = scorer(evs, [cand], cfg)[0].explication
     assert texte.startswith("alerte d'investigation (preuve principale très forte : nom 1.00 ≥ 0.90")
     assert "preuve observée 70/100" in texte
-    assert "analyses réalisées : 1/4 (visuel, infra et contenu sans Evidence)" in texte
+    assert "analyses réalisées : 1/3 (infra et contenu sans Evidence)" in texte
 
 
 def test_libelle_de_provenance_nomme_la_methode(cfg):

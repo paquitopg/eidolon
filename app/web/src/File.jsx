@@ -1,25 +1,24 @@
-// E03 : file d'alertes filtrable (indice, source, statut de revue, période, recherche, alertes levées,
-// dossiers S8), triable et paginée côté serveur. Les valeurs proposées dans les filtres viennent de l'API
+// E03 : file d'alertes filtrable (indice, source, statut de revue, période, recherche, alertes levées),
+// triable et paginée côté serveur. Les valeurs proposées dans les filtres viennent de l'API
 // (facettes) : rien n'est codé en dur. Les compteurs KPI portent sur toutes les alertes, avant filtres.
 import { useEffect, useState } from 'react'
 import { listerAlertes } from './api.js'
 import {
-  FAMILLES, Fictif, Motifs, Problemes, Score, StatutRevue, dateCourte, heure, libelleFamilleS8, libelleIndice, libelleSource,
-  libelleStatut, neutraliser, neutraliserTexte, nomAffiche, nombre, points, sansPrefixe,
+  FAMILLES, Fictif, Motifs, Problemes, Score, StatutRevue, dateCourte, heure, libelleIndice, libelleSource,
+  libelleStatut, neutraliser, neutraliserTexte, nomAffiche, nombre, sansPrefixe,
 } from './commun.jsx'
 
 export const FILTRES_INITIAUX = {
-  indice: '', source: '', statut: '', seulement_levees: false, dossiers_s8: false, recherche: '', depuis: '', jusqu_a: '',
+  indice: '', source: '', statut: '', seulement_levees: false, recherche: '', depuis: '', jusqu_a: '',
   tri: 'indice_usurpation', ordre: 'desc', page: 1, par_page: 50,
 }
 
-// Colonnes de la maquette E01 : domaine, puis le score pour scanner la priorité d'un coup d'œil, le
-// second axe S8 (expérimental, distinct du score), ce qui les explique, la provenance et le statut.
+// Colonnes de la maquette E01 : domaine, puis le score pour scanner la priorité d'un coup d'œil, ce qui
+// l'explique, la provenance et le statut.
 const COLONNES = [
   { cle: 'domaine', titre: 'Domaine', w: '21%', triable: true },
   { cle: 'indice_usurpation', titre: 'Score de priorité', w: '12%', triable: true },
-  { cle: 'note_s8', titre: 'Second axe S8', w: '10%', triable: true },
-  { cle: 'motifs', titre: 'Principaux motifs', w: '18%' },
+  { cle: 'motifs', titre: 'Principaux motifs', w: '28%' },
   { cle: 'references', titre: 'Référence rapprochée', w: '13%' },
   { cle: 'sources', titre: 'Source', w: '8%' },
   { cle: 'observe_le', titre: 'Observé le', w: '9%', triable: true },
@@ -27,23 +26,17 @@ const COLONNES = [
 ]
 
 export function kpiCartes(k) {
-  const cartes = [
+  return [
     { cle: 'analysees', libelle: 'Domaines analysés', detail: 'Alertes courantes, une par domaine', c: 'var(--texte)' },
     { cle: 'levees', libelle: 'Alertes levées', detail: 'Seuil du score franchi (champ « alerte »)', c: 'var(--rouge)' },
     { cle: 'a_examiner', libelle: 'À examiner', detail: 'Au-dessus du seuil, sans revue analyste', c: 'var(--bleu)' },
     { cle: 'a_approfondir', libelle: 'À approfondir', detail: 'Revue en cours, éléments manquants', c: 'var(--ambre)' },
-  ]
-  // Second axe S8 : seulement si le pipeline l'a produit (EIDOLON_S8=1), comme avant la refonte.
-  if (k?.dossiers_s8) {
-    cartes.push({ cle: 'dossiers_s8', libelle: 'Dossiers S8', c: 'var(--bleu-moyen)',
-      detail: `Second axe, expérimental · dont ${nombre(k.dossiers_s8_sans_alerte)} sans alerte levée` })
-  }
-  return cartes.map((c) => ({ ...c, v: nombre(k?.[c.cle]) }))
+  ].map((c) => ({ ...c, v: nombre(k?.[c.cle]) }))
 }
 
 // Options d'un filtre : celles des données (facettes), plus la valeur choisie si elle a disparu
 // des données entre-temps, pour que le menu montre toujours le filtre réellement appliqué.
-// Type d'indice : les cinq familles sont toujours proposées. La facette de l'API ne compte que les indices
+// Type d'indice : les quatre familles sont toujours proposées. La facette de l'API ne compte que les indices
 // « calculé, positif » : une famille sans positif est affichée comme telle, jamais masquée.
 function optionsIndices(facette, choisie) {
   const cles = [...FAMILLES, ...Object.keys(facette).filter((k) => !FAMILLES.includes(k))]
@@ -55,18 +48,6 @@ function options(facette, choisie, libelle) {
   const entrees = Object.entries(facette)
   if (choisie && !(choisie in facette)) entrees.push([choisie, 0])
   return entrees.map(([nom, n]) => <option key={nom} value={nom}>{libelle(nom)} ({nombre(n)})</option>)
-}
-
-// Second axe S8 : note et mention « dossier » ; un tiret si le pipeline n'a pas tourné avec EIDOLON_S8=1.
-export function SecondAxe({ s8 }) {
-  if (!s8) return <span className="discret">—</span>
-  const detail = Object.entries(s8.contributions).map(([f, p]) => `${libelleFamilleS8(f)} ${points(p)}`).join(', ')
-  return (
-    <span title={`${s8.version} (expérimental)${s8.dossier ? ', dossier à approfondir' : ''} : ${detail || 'aucune contribution'}`} style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
-      <span className="mono" style={{ fontWeight: 600 }}>{Math.round(s8.note)}<span className="discret" style={{ fontWeight: 400, fontSize: 11 }}> / 100</span></span>
-      {s8.dossier && <span className="motif" style={{ color: 'var(--bleu)', background: 'var(--bleu-clair)', borderColor: 'var(--bleu-bord)', borderStyle: 'solid', fontSize: 11 }}>dossier</span>}
-    </span>
-  )
 }
 
 function Interrupteur({ coche, onChange, libelle, titre }) {
@@ -125,7 +106,6 @@ export default function File({ filtres, setFiltres, saisie, setSaisie, reinitial
   if (f.indice) puce(`Indice : ${libelleIndice(f.indice)}`, { indice: '' })
   if (f.statut) puce(`Statut : ${libelleStatut(f.statut)}`, { statut: '' })
   if (f.seulement_levees) puce('Alertes levées uniquement', { seulement_levees: false })
-  if (f.dossiers_s8) puce('Dossiers S8 à approfondir', { dossiers_s8: false })
   const filtreActif = puces.length > 0
 
   const total = donnees?.total ?? 0
@@ -209,8 +189,6 @@ export default function File({ filtres, setFiltres, saisie, setSaisie, reinitial
             </select>
           </label>
           <Interrupteur coche={f.seulement_levees} onChange={changer('seulement_levees')} libelle="Alertes levées seulement" />
-          <Interrupteur coche={f.dossiers_s8} onChange={changer('dossiers_s8')} libelle="Dossiers S8 à approfondir"
-            titre="Second axe S8, expérimental : médias potentiellement inventés (B02, B03, B04)" />
         </div>
         <div className="filtres-actifs">
           <span className="etat-cle" style={{ marginRight: 4 }}>Filtres actifs</span>
@@ -298,7 +276,6 @@ export default function File({ filtres, setFiltres, saisie, setSaisie, reinitial
                         {a.domaine_unicode && <div className="mono discret" style={{ fontSize: 11.5, marginTop: 2 }}>{neutraliser(a.domaine)}</div>}
                       </td>
                       <td><Score valeur={a.indice_usurpation} levee={a.alerte} /></td>
-                      <td><SecondAxe s8={a.second_axe} /></td>
                       <td><Motifs motifs={a.motifs} /></td>
                       <td>
                         {a.references.length > 0
@@ -338,7 +315,6 @@ export default function File({ filtres, setFiltres, saisie, setSaisie, reinitial
         <span><span className="motif" style={{ color: 'var(--rouge)', background: 'var(--rouge-fond)', borderColor: 'var(--rouge-bord)', borderStyle: 'solid' }}><span className="glyphe">+</span></span>indice calculé</span>
         <span><span className="motif" style={{ color: 'var(--texte-3)', borderColor: 'var(--tirets)', borderStyle: 'dashed' }}><span className="glyphe">…</span></span>non calculé (ce n’est pas un résultat négatif)</span>
         <span><span className="motif" style={{ color: 'var(--ambre)', background: 'var(--ambre-fond)', borderColor: 'var(--ambre-bord)', borderStyle: 'solid' }}><span className="glyphe">!</span></span>erreur de calcul</span>
-        <span><span className="motif" style={{ color: 'var(--bleu)', borderColor: 'var(--bleu-moyen)', borderStyle: 'dotted' }}><span className="glyphe">⏸</span></span>différé par la priorisation P (dans la fiche)</span>
         <span style={{ marginLeft: 'auto' }}>Le score mesure une priorité d’examen, pas une probabilité validée d’ingérence. Domaines neutralisés <span className="mono">[.]</span>, jamais cliquables.</span>
       </div>
     </section>

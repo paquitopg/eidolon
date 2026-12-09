@@ -1,4 +1,4 @@
-"""D03 : pseudonymisation des identifiants de comptes (étage 2), selon F02 (docs/conformite-cnil.md, section 3).
+"""D03 : pseudonymisation des identifiants de comptes (étage 2), selon F02 (docs/methode.md, « Conformité »).
 
     from eidolon.conformite.pseudonymisation import pseudonymiser
     pseudonymiser("@Jean_Dupont", plateforme="telegram")   # → "ps_telegram_3f9a…" (même entrée → même code)

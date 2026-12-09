@@ -37,7 +37,7 @@ Méthode déterministe (explicable signal par signal)
    « la france ») ; la valeur est alors plafonnée à 0,55 (moyenne au plus). Lieu seul : jamais.
 5. Force : forte ≥ 0,75 ; moyenne ≥ 0,50 ; faible ≥ 0,25 ; en dessous : « absent ».
 
-Branche ML (`modele_ml.json`, produit par scripts/b02_analyse/ml.py, carte : MODELE_ML.md) : n-grammes de
+Branche ML (`modele_ml.json`, produit hors de ce dépôt, carte : b02_ressources/MODELE_ML.md) : n-grammes de
 caractères TF-IDF + régression logistique, recalculés ici en Python pur (pas de scikit-learn à l'inférence).
 Elle sert de candidat supplémentaire (union) ; elle ne modifie pas la valeur déterministe. Option EXPLICITE :
 charger_ressources(ml=False), contexte["b02_ml"] = False ou EIDOLON_B02_ML=0 ; un modèle demandé mais absent est
@@ -45,7 +45,7 @@ une erreur. Ressources absentes ou différentes de l'évaluation : jamais silenc
 `ressources_incompletes`, versions dans `details`).
 
 Révision d'intégration (2026-12-03) : seuls le chargement, le contexte et les avertissements changent ; le moteur
-est celui du gel 2e0dea8d… (résultats identiques sur 6,9 millions de noms : scripts/80_b02_verifier_identite.py).
+est celui du gel 2e0dea8d… (résultats identiques sur 6,9 millions de noms, vérifié hors de ce dépôt).
 
 Convention de `valeur` (fixée a priori, non calibrée) : voir ci-dessus ; union avec le ML : si seul le ML
 retient le nom, valeur = 0,25 + 0,24 × (score_ml − seuil) / (1 − seuil), force « faible » ;
@@ -59,7 +59,6 @@ import json
 import math
 import os
 import re
-import warnings
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -130,34 +129,11 @@ def charger_lexique(path: Path) -> dict:
     return out
 
 
-DICTIONNAIRES = {  # mêmes fichiers que B01 (S3 reference/wordlists ; web2 reconstruit par recuperer_ressources_b01.py)
-    "dict_fr": ("lexique383", "mots_courants_fr.txt"),
-    "dict_en": ("web2", "words.txt"),
-}
-SHA_DICTIONNAIRES = {  # configuration de l'évaluation B01 v0.3.0 ET B02 v0.2.0 (MANIFEST S3 reference/wordlists)
-    "dict_fr": "481dd8eba9fb159fce182b2a410cd58d5ba1f0bdb7be7b570db87fd6af9a1313",
-    "dict_en": "be41ad97963bf8dabedd5871d5d691596175269d540956b0f9965a885c2bbab9",
-}
+# Clé de version B02 → dictionnaire partagé avec B01 (chemins et empreintes : reference/dictionnaires.py)
+DICTIONNAIRES = {"dict_fr": "lexique383", "dict_en": "web2"}
 VARIABLE_ML = "EIDOLON_B02_ML"   # « 0 » : branche ML désactivée (option explicite, pour la chaîne T02)
-ML_PAR_DEFAUT = True             # MVP : branche ML active. Variante « modèle non publié » : False (voir MODELE_ML.md)
+ML_PAR_DEFAUT = True             # MVP : branche ML active. Variante « modèle non publié » : False (voir b02_ressources/MODELE_ML.md)
 MODELE_LOCAL = ("data", "reference", "b02", "modele_ml.json")   # modèle hors Git, non publié (racine du dépôt)
-VARIABLE_STRICTE = "EIDOLON_RESSOURCES_STRICTES"   # « 1 » : dictionnaire absent ou différent → exception (comme B01)
-
-
-class RessourcesNonConformesB02(RuntimeError):
-    """Mode strict, si eidolon.reference.dictionnaires n'est pas disponible (lab, ou avant la fusion du correctif B01)."""
-
-
-def _controle_partage(racine: Path, strict: bool | None):
-    """Mécanisme partagé avec B01 (src/eidolon/reference/dictionnaires.py, PR fix/b01-dictionnaires) : mêmes chemins,
-    mêmes empreintes, même mode strict. Renvoie None si le module partagé n'est pas encore là (repli local équivalent)."""
-    try:
-        from eidolon.reference.dictionnaires import controler
-    except ImportError:
-        return None
-    return controler(racine, strict=strict, indice="B02")
-
-
 def _ml_demande(ml) -> tuple[bool | Path, str | None]:
     """None → EIDOLON_B02_ML s'il est défini (« 1 » active, « 0 » désactive), sinon ML_PAR_DEFAUT."""
     env = os.environ.get(VARIABLE_ML, "").strip().lower()
@@ -185,12 +161,13 @@ def charger_ressources(racine: Path, *, lexique: Path | None = None, dictionnair
     - `dictionnaires=True` : un dictionnaire absent n'arrête pas l'indice, mais il est SIGNALÉ : RuntimeWarning,
       `avertissements`, drapeau `ressources_incompletes` sur chaque résultat, `absent` dans les versions.
       `dictionnaires=False` : désactivation explicite (notée dans les versions, sans avertissement).
-      Mode strict (`strict=True` ou EIDOLON_RESSOURCES_STRICTES=1) : exception au lieu de l'avertissement. Le contrôle
-      passe par eidolon.reference.dictionnaires.controler (partagé avec B01) quand il existe.
+      Mode strict (`strict=True` ou EIDOLON_RESSOURCES_STRICTES=1) : exception au lieu de l'avertissement
+      (eidolon.reference.dictionnaires.controler, partagé avec B01).
     - `ml=None` (défaut) : ML_PAR_DEFAUT. `ml=True` : modèle `b02_ressources/modele_ml.json` (Git), sinon
       `data/reference/b02/modele_ml.json` (local, non publié) ; s'il manque, c'est une ERREUR, pas un repli ;
       `ml=<chemin>` : autre modèle ; `ml=False` ou variable d'environnement EIDOLON_B02_ML=0 : règles seules."""
     import pandas as pd
+    from eidolon.reference.dictionnaires import DICTIONNAIRES as PARTAGES, controler
     racine = Path(racine)
     lex_path = Path(lexique) if lexique else RESSOURCES / "lexique_media.csv"
     vocab = charger_lexique(lex_path)
@@ -205,9 +182,9 @@ def charger_ressources(racine: Path, *, lexique: Path | None = None, dictionnair
     avert: list[str] = []
     versions = {"indice": VERSION, "lexique": f"{lex_path.name}@{_sha(lex_path)}", "stoplist": f"A04-v1@{_sha(stop_path)}",
                 "geo": str(gv["geo_version"].iloc[0])}
-    wl = racine / "data" / "reference" / "wordlists"
-    for cle, (dossier, fichier) in DICTIONNAIRES.items():
-        f = wl / dossier / fichier
+    for cle, dossier in DICTIONNAIRES.items():
+        rel, sha_attendu = PARTAGES[dossier]
+        f = racine / rel
         if not dictionnaires:
             versions[cle] = "désactivé (option dictionnaires=False)"
         elif not f.exists():
@@ -215,7 +192,7 @@ def charger_ressources(racine: Path, *, lexique: Path | None = None, dictionnair
             avert.append(f"B02 sans dictionnaire {dossier} ({f.relative_to(racine) if f.is_relative_to(racine) else f} "
                          "absent : make donnees) : segmentation moins fiable, résultats différents de l'évaluation")
         else:
-            if hashlib.sha256(f.read_bytes()).hexdigest() != SHA_DICTIONNAIRES[cle]:
+            if hashlib.sha256(f.read_bytes()).hexdigest() != sha_attendu:
                 avert.append(f"B02 : dictionnaire {dossier} différent de la version évaluée (SHA-256) : résultats "
                              "différents de l'évaluation ; vérifier avec recuperer_ressources_b01.py --verifier")
             if cle == "dict_fr":
@@ -226,13 +203,7 @@ def charger_ressources(racine: Path, *, lexique: Path | None = None, dictionnair
                          if len(c := compact(folded_title(w))) >= 4}
                 versions[cle] = f"web2@{_sha(f)}"
     if avert:
-        partage = _controle_partage(racine, strict)   # avertit ou lève (mode strict), comme B01
-        if partage is None:
-            est_strict = (os.environ.get(VARIABLE_STRICTE, "").strip() not in ("", "0")) if strict is None else strict
-            if est_strict:
-                raise RessourcesNonConformesB02(" ; ".join(avert))
-            for a in avert:
-                warnings.warn(a, RuntimeWarning, stacklevel=2)
+        controler(racine, strict=strict, indice="B02")   # avertit ou lève (mode strict), comme B01
     psl_file = psl_path or sorted((racine / "data" / "reference" / "psl").iterdir())[-1] / "public_suffix_list.dat"
     ancres = sorted((t for t, (c, _, _) in vocab.items() if c in CATS_MEDIA | CATS_CONTEXTE and len(t) >= 2),
                     key=len, reverse=True)
@@ -260,13 +231,10 @@ def charger_ressources(racine: Path, *, lexique: Path | None = None, dictionnair
 
 @lru_cache(maxsize=1)
 def ressources_par_defaut() -> Ressources:
-    """Ressources chargées une fois par processus depuis la racine du dépôt (eidolon.config.RACINE) ou du lab.
-    Utilisées quand le contexte ne fournit pas `contexte["b02"]` (chaîne T02 actuelle)."""
-    try:
-        from eidolon.config import RACINE as racine
-    except ImportError:
-        racine = Path(__file__).resolve().parents[2]
-    return charger_ressources(racine)
+    """Ressources chargées une fois par processus depuis la racine du dépôt (eidolon.config.RACINE).
+    Utilisées quand le contexte ne fournit pas `contexte["b02"]` (cas de la chaîne)."""
+    from eidolon.config import RACINE
+    return charger_ressources(RACINE)
 
 
 # ---------------------------------------------------------------- normalisation
@@ -687,18 +655,14 @@ def evaluer(candidat, nom_hote: str, ressources: Ressources, calcule_le: str, ut
 
 
 def ressources_du_contexte(contexte: dict) -> Ressources:
-    """`contexte["b02"]` s'il existe ; sinon `contexte["ressources"]` s'il s'agit de ressources B02 ; sinon les
-    ressources par défaut (chargées une fois). Les ressources v0 de cppap_lib, que la chaîne T02 passe encore sous
-    « ressources », ne sont pas utilisées par B02 v0.2."""
+    """`contexte["b02"]` s'il existe ; sinon les ressources par défaut (chargées une fois)."""
     if isinstance(contexte.get("b02"), Ressources):
         return contexte["b02"]
-    if isinstance(contexte.get("ressources"), Ressources):
-        return contexte["ressources"]
     return ressources_par_defaut()
 
 
 def evaluer_lot(candidats, contexte) -> list:
-    """Convention indices/base.py. `contexte` : {"calcule_le": ISO UTC, "b02": charger_ressources(RACINE) (facultatif),
+    """Convention indices/__init__.py. `contexte` : {"calcule_le": ISO UTC, "b02": charger_ressources(RACINE) (facultatif),
     "b02_ml": True (défaut) | False}. Une Evidence par nom d'hôte ; une erreur devient une Evidence « erreur ».
     Les ressources absentes sont ajoutées à `contexte["avertissements"]` (bilan de la chaîne) quand c'est une liste."""
     from eidolon.contract import Evidence, Statut

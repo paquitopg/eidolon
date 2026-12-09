@@ -47,7 +47,7 @@ from eidolon.sources.normalisation import regrouper  # noqa: E402
 DATA = RACINE / "data"
 SORTIE = DATA / "evaluation" / "rejeu"
 NEUTRE = Provenance(nature="réel", note="Rejeu historique : observations reconstituées (évaluation).")
-PEU_COUTEUX = pipeline.RAPIDES
+PEU_COUTEUX = tuple(pipeline.RAPIDES)
 
 
 def contexte_rejeu() -> dict:
@@ -86,7 +86,7 @@ def _pct(n: int, d: int) -> str:
 def copycop() -> None:
     zipf = glob.glob(str(DATA / "afnic" / "mensuel" / "*.zip"))
     if not zipf:
-        sys.exit("fichier mensuel Afnic absent : make donnees AFNIC_MENSUEL… (python scripts/telecharger_donnees.py --afnic-mensuel)")
+        sys.exit("fichier mensuel Afnic absent : .venv/bin/python -I scripts/telecharger_donnees.py --afnic-mensuel")
     prop = json.load(open(DATA / "evaluation" / "propagia" / "propagia.json", encoding="utf-8"))
     premier_article = {}
     for a in prop:

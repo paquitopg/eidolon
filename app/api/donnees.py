@@ -1,9 +1,7 @@
 """Lecture des sorties du pipeline pour l'interface. Ne calcule rien : lit, assemble, filtre.
 
-Deux origines possibles, choisies par la variable d'environnement EIDOLON_DONNEES :
-  - « sorties »  : data/out/ écrit par le pipeline (T02), un fichier par jour ;
-  - « fixtures » : tests/fixtures/contract/, tant que T02 ne tourne pas (E03 se fait d'abord dessus).
-Par défaut : « sorties » si data/out/alerts/ contient au moins un fichier, sinon « fixtures ».
+Lit data/out/ écrit par le pipeline (un fichier par jour ; EIDOLON_SORTIES le déplace) et les revues de
+l'analyste (data/out/revues.jsonl).
 
 Robustesse : une ligne invalide (au sens du contrat) ou un fichier illisible n'arrête pas l'interface.
 La ligne ou le fichier est écarté et signalé dans `Donnees.problemes`, que l'API renvoie et que l'écran
@@ -27,46 +25,12 @@ import zlib
 
 from eidolon.contract import Alert, Candidate, Decision, Evidence, Revue, ecrire_jsonl, revues_courantes
 
-FIXTURES = config.RACINE / "tests" / "fixtures" / "contract"
-# Revues faites sur les fixtures : à part, pour ne jamais les mélanger aux revues de vraies alertes.
-REVUES_FIXTURES = config.SORTIES / "revues_fixtures.jsonl"
-
 A_EXAMINER = "à examiner"  # statut d'un domaine sans revue (pas une valeur du contrat : l'absence de Revue ; mot de la maquette E01)
-# Sans revue et sous le seuil (ni alerte S7 levée, ni dossier S8) : affiché, mais rien ne demande de l'examiner.
+# Sans revue et sous le seuil (pas d'alerte levée) : affiché, mais rien ne demande de l'examiner.
 SOUS_LE_SEUIL = "sous le seuil"
 DECISIONS = [d.value for d in Decision]
 STATUTS_REVUE = [A_EXAMINER, SOUS_LE_SEUIL, *DECISIONS]
 A_APPROFONDIR = Decision.A_APPROFONDIR.value  # repris pour les cartes KPI de la file (E03)
-
-# Second axe S8 (score/second_axe.py, expérimental) : fichier À CÔTÉ des alertes, hors contrat T01,
-# data/out/second_axe/AAAA-MM-JJ.jsonl.gz, une ligne par candidat (docs/second_axe.md). Lu seulement s'il existe.
-CHAMPS_S8 = ("id_candidat", "id_alerte", "jour_alerte", "version", "note", "dossier", "seuil", "familles",
-             "contributions", "valeurs", "evaluees", "inconnues", "hors_chaine", "borne_haute")
-
-
-class EnregistrementS8(dict):
-    """Une ligne du second axe, validée comme un enregistrement du contrat (depuis_dict, erreurs)."""
-
-    @classmethod
-    def depuis_dict(cls, d: dict) -> "EnregistrementS8":
-        if not isinstance(d, dict):
-            raise TypeError("objet JSON attendu")
-        return cls(d)
-
-    def erreurs(self) -> list[str]:
-        manquants = [k for k in CHAMPS_S8 if k not in self]
-        if manquants:
-            return [f"champs manquants : {', '.join(manquants)}"]
-        if not isinstance(self["note"], (int, float)) or not 0 <= self["note"] <= 100:
-            return [f"note hors de [0, 100] : {self['note']}"]
-        if not isinstance(self["dossier"], bool):
-            return ["dossier : booléen attendu"]
-        return []
-
-
-def dossier_second_axe() -> Path:
-    return config.SORTIES_ALERTES.parent / "second_axe"
-
 
 # Indices dont l'absence de calcul est signalée dans la file (« non calculé » n'est pas un négatif).
 INDICES_PRINCIPAUX = ("nom", "commune_presse", "infra")
@@ -76,13 +40,6 @@ def _fichiers(dossier: Path) -> list[Path]:
     if not dossier.is_dir():
         return []
     return sorted(p for p in dossier.iterdir() if p.is_file() and p.name.endswith((".jsonl", ".jsonl.gz")))
-
-
-def origine() -> str:
-    choix = os.environ.get("EIDOLON_DONNEES")
-    if choix in ("sorties", "fixtures"):
-        return choix
-    return "sorties" if _fichiers(config.SORTIES_ALERTES) else "fixtures"
 
 
 MAX_PROBLEMES_PAR_FICHIER = 3
@@ -157,13 +114,11 @@ def _nom(chemin: Path) -> str:
 
 @dataclass
 class Donnees:
-    origine: str
     chemin_revues: Path
     alertes: dict[str, Alert] = field(default_factory=dict)          # toutes, par id_alerte
     candidats: dict[str, Candidate] = field(default_factory=dict)
     evidence: dict[str, Evidence] = field(default_factory=dict)
     problemes: list[str] = field(default_factory=list)  # fichiers écartés, affichés par l'interface
-    second_axe: dict[str, dict] = field(default_factory=dict)       # S8, par id_alerte (fichier à part, facultatif)
     # Empreinte de tous les fichiers lus (alertes, candidats, evidence, revues) : identique entre deux
     # appels de `charger()` tant que rien n'a changé sur disque. Sert à l'interface à mettre en cache
     # ce qu'elle calcule à partir de `Donnees` (la file complète), sans jamais relire les fichiers ici.
@@ -176,14 +131,13 @@ class Donnees:
         if self._revues is None:
             self._revues = []
             empreintes = []
-            for chemin in chemins_revues(self.origine, self.chemin_revues):
-                if chemin.exists():
-                    revues, pbs, emp = _lire(chemin, Revue)
-                    self._revues += revues
-                    self.problemes += pbs
-                    empreintes.append(emp)
-                else:
-                    empreintes.append(None)
+            if self.chemin_revues.exists():
+                revues, pbs, emp = _lire(self.chemin_revues, Revue)
+                self._revues += revues
+                self.problemes += pbs
+                empreintes.append(emp)
+            else:
+                empreintes.append(None)
             self._empreintes_revues = tuple(empreintes)
         return self._revues
 
@@ -207,17 +161,10 @@ class Donnees:
         self._revues = None
 
 
-def charger(choix: str | None = None) -> Donnees:
-    choix = choix or origine()
-    if choix == "fixtures":
-        sources = {Alert: [FIXTURES / "alertes.jsonl"], Candidate: [FIXTURES / "candidats.jsonl"],
-                   Evidence: [FIXTURES / "evidence.jsonl"]}
-        chemin_revues = Path(os.environ.get("EIDOLON_REVUES", REVUES_FIXTURES))
-    else:
-        sources = {Alert: _fichiers(config.SORTIES_ALERTES), Candidate: _fichiers(config.SORTIES_CANDIDATS),
-                   Evidence: _fichiers(config.SORTIES_EVIDENCE)}
-        chemin_revues = Path(os.environ.get("EIDOLON_REVUES", config.REVUES))
-    d = Donnees(origine=choix, chemin_revues=chemin_revues)
+def charger() -> Donnees:
+    sources = {Alert: _fichiers(config.SORTIES_ALERTES), Candidate: _fichiers(config.SORTIES_CANDIDATS),
+               Evidence: _fichiers(config.SORTIES_EVIDENCE)}
+    d = Donnees(chemin_revues=config.REVUES)
     d.revues()  # charge les revues tout de suite : leurs problèmes éventuels sont signalés partout
     # Les empreintes viennent des lectures elles-mêmes (_lire), jamais d'un re-stat après coup : le
     # contenu de `d` et `d.empreinte` restent toujours cohérents, même si un fichier est remplacé pendant.
@@ -229,18 +176,8 @@ def charger(choix: str | None = None) -> Donnees:
             d.problemes += pbs
             cible.update({getattr(r, cle): r for r in enregistrements})
             empreintes.append(emp)
-    if choix != "fixtures":  # S8 : seulement les sorties du pipeline lancé avec EIDOLON_S8=1
-        for chemin in _fichiers(dossier_second_axe()):
-            enregistrements, pbs, emp = _lire(chemin, EnregistrementS8)
-            d.problemes += pbs
-            d.second_axe.update({r["id_alerte"]: dict(r) for r in enregistrements})
-            empreintes.append(emp)
     d.empreinte = tuple(empreintes)
     return d
-
-
-def chemins_revues(choix: str, chemin_revues: Path) -> list[Path]:
-    return ([FIXTURES / "revues.jsonl"] if choix == "fixtures" else []) + [chemin_revues]
 
 
 def maintenant_utc() -> str:

@@ -3,7 +3,7 @@
     from eidolon.sources import construire_candidats
     candidats, bilan = construire_candidats(afnic=[".../20261130_CREA_fr.txt"], certstream=[".../09.jsonl.gz"])
 
-En ligne de commande : `python -m eidolon.sources --help`.
+Appelé par la chaîne (pipeline.executer).
 """
 from __future__ import annotations
 

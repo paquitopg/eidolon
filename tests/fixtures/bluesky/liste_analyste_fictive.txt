@@ -1,3 +1,4 @@
 # Liste historique FICTIVE fournie par l'analyste (un domaine par ligne)
 WWW.FICTIF-QUOTIDIEN-PATRIOTE.FR.
 fictif-veille-souveraine.fr
+fictif-journal-libre.fr

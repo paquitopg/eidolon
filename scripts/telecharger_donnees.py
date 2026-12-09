@@ -1,7 +1,7 @@
 """Télécharge et met à jour les données de l'équipe depuis s3://paquitop/eidolon/ vers data/, sans identifiants.
 
 Chaque fichier revient à l'emplacement local où les scripts le produisent (inverse de
-scripts/20_prepare_s3_export.py et de scripts/sync_s3.sh) : config.py, cppap_lib et les tests
+scripts/sync_s3.sh) : config.py, cppap_lib et les tests
 le trouvent sans réglage. La Public Suffix List n'est pas sur le S3 : elle est reprise au commit
 figé par le manifeste, via scripts/01_acquire_cppap.py.
 

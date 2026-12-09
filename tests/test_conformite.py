@@ -1,4 +1,4 @@
-"""D03 : journal des passages et pseudonymisation (F02, docs/conformite-cnil.md, sections 3 et 5)."""
+"""D03 : journal des passages et pseudonymisation (F02, docs/methode.md, « Conformité »)."""
 import json
 import re
 

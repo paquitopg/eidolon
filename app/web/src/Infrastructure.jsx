@@ -1,7 +1,7 @@
 // E05 : vue infrastructure d'un domaine, dans la fiche. Sépare ce qui est observé (journaux de certificats,
 // liste Afnic), documenté (sources tierces : non branchées) et inféré (groupes calculés par l'indice B03).
 // L'interface ne calcule rien : elle relit les observations du candidat et les détails de l'Evidence « infra ».
-import { Etiquette, libelleRaison, statutAffiche, LIBELLE_STATUT_INDICE, dateCourte, dateLisible, libelleSource, neutraliser, neutraliserTexte } from './commun.jsx'
+import { Etiquette, libelleRaison, LIBELLE_STATUT_INDICE, dateCourte, dateLisible, libelleSource, neutraliser, neutraliserTexte } from './commun.jsx'
 
 const DOCUMENTE = ['Bureau d’enregistrement', 'Date d’enregistrement', 'Enregistrements DNS', 'Serveurs de noms', 'Adresses IP', 'ASN', 'Hébergeur']
 
@@ -90,7 +90,7 @@ export default function Infrastructure({ candidat, evidence, domainesLies, domai
       <div className="panneau">
         <div className="panneau-tete" style={{ justifyContent: 'flex-start' }}>
           <Marqueur type="INFÉRÉ" /><h2>Calculé par l’indice d’infrastructure — hypothèse à vérifier</h2>
-          {infra && <span style={{ marginLeft: 'auto' }}><Etiquette statut={statutAffiche(infra)} className="motif" libelle={`${LIBELLE_STATUT_INDICE[statutAffiche(infra)] ?? infra.statut}${infra.raison ? ` (${libelleRaison(infra)})` : ''}`} /></span>}
+          {infra && <span style={{ marginLeft: 'auto' }}><Etiquette statut={infra.statut} className="motif" libelle={`${LIBELLE_STATUT_INDICE[infra.statut] ?? infra.statut}${infra.raison ? ` (${libelleRaison(infra)})` : ''}`} /></span>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
           <div style={{ padding: 'var(--e4)', display: 'flex', flexDirection: 'column', gap: 10, borderRight: '1px solid var(--bord-leger)' }}>

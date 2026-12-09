@@ -6,8 +6,7 @@ sans certificat reste visible par la liste quotidienne de l'Afnic.
 Usage :
     python evaluation/c02_couverture.py [data/rrn_certificats.csv] [evaluation/c02_couverture.md]
 
-Lit le résumé produit par `scripts/premiers_certificats.py resumer` (historique crt.sh complet
-de chaque domaine RRN). Ne dépend pas du flux certstream : relancer ne change les chiffres que
+Lit data/rrn_certificats.csv (historique crt.sh complet de chaque domaine RRN, téléchargé par make donnees). Ne dépend pas du flux certstream : relancer ne change les chiffres que
 si la collecte crt.sh change. Bibliothèque standard uniquement.
 """
 from __future__ import annotations

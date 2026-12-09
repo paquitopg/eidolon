@@ -8,7 +8,7 @@ Colonnes
     partie        entrainement (régler les poids) | validation (choisir le seuil, comparer des versions)
                   | test_rrn (même campagne, plus tard) | test_copycop (autre campagne) — les tests : UNE fois, à la fin
     origine       rrn_2022, afnic_2026_11, certstream_2026-12-02_12 | rrn_2023 | rrn_2024-2025 | copycop, copycop_botte
-                  Protocole complet : docs/evaluation-protocole.md
+                  Protocole complet : docs/methode.md
     etiquette     1 = faux site connu ; 0 = non étiqueté (présumé ordinaire, JAMAIS vérifié : ne pas l'appeler « négatif »)
     jour          jour d'apparition (la chaîne range les domaines par jour : comparer les domaines d'un même jour)
     <indice>_valeur   valeur de l'indice (0 à 1) si calculé, 0 si absent, vide si non calculé / erreur

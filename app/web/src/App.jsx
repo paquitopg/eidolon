@@ -1,9 +1,8 @@
-// Interface analyste : vue d'ensemble, file d'alertes (E03), fiche domaine (E04, E05), investigations et
-// coordination (E06), sources, méthodologie. Vocabulaire : « indice », « piste ». Jamais « faux média » ni « verdict ».
+// Interface analyste : vue d'ensemble, file d'alertes (E03), fiche domaine (E04, E05), coordination et
+// propagation (E06). Vocabulaire : « indice », « piste ». Jamais « faux média » ni « verdict ».
 // Routage par l'adresse (hash) : bouton Retour du navigateur et liens partageables.
 //   #/                  vue d'ensemble (accueil)        #/file            file d'alertes
 //   #/alerte/<id>       fiche d'un domaine               #/coordination    graphe de coordination E06
-//   #/investigations    investigations (dont E06)        #/sources, #/methodologie
 //   #/propagation       propagation Bluesky entre comptes (E06, D04 → D02)
 import { useCallback, useEffect, useState } from 'react'
 import { lireSante } from './api.js'
@@ -11,13 +10,11 @@ import Coque from './Coque.jsx'
 import File, { FILTRES_INITIAUX } from './File.jsx'
 import Fiche from './Fiche.jsx'
 import VueEnsemble from './VueEnsemble.jsx'
-import Investigations from './Investigations.jsx'
+import Coordination from './Coordination.jsx'
 import Propagation from './Propagation.jsx'
-import Sources from './Sources.jsx'
-import Methodologie from './Methodologie.jsx'
 
 const PREFIXE = '#/alerte/'
-const PAGES = ['file', 'investigations', 'coordination', 'propagation', 'sources', 'methodologie']
+const PAGES = ['file', 'coordination', 'propagation']
 
 function lireRoute() {
   const h = window.location.hash
@@ -109,14 +106,18 @@ export default function App() {
       <File filtres={filtres} setFiltres={setFiltres} saisie={saisie} setSaisie={setSaisie} reinitialiser={reinitialiser}
         onOuvrir={ouvrir} onPageChargee={(ids, info) => { setIdsPage(ids); setPageInfo(info) }} />
     )
-  } else if (route.page === 'investigations' || route.page === 'coordination') {
-    contenu = <Investigations focusCoordination={route.page === 'coordination'} origine={sante?.origine} />
+  } else if (route.page === 'coordination') {
+    contenu = (
+      <section className="page">
+        <div className="page-tete"><div>
+          <h1 className="titre-page">Coordination</h1>
+          <p className="sous-titre">Domaines qui partagent des contenus de façon synchronisée. Voir aussi la <a href="#/propagation">propagation sur Bluesky</a>.</p>
+        </div></div>
+        <Coordination />
+      </section>
+    )
   } else if (route.page === 'propagation') {
-    contenu = <Propagation onRetour={() => aller('#/investigations')} />
-  } else if (route.page === 'sources') {
-    contenu = <Sources />
-  } else if (route.page === 'methodologie') {
-    contenu = <Methodologie />
+    contenu = <Propagation />
   } else {
     contenu = <VueEnsemble sante={sante} santeErr={santeErr} onOuvrir={ouvrir} fileAvec={fileAvec} reessayerSante={chargerSante} />
   }

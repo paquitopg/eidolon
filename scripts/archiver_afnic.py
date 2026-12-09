@@ -1,4 +1,4 @@
-"""Archive les données ouvertes Afnic utiles à eidolon (voir docs/donnees.md).
+"""Archive les données ouvertes Afnic utiles à eidolon (voir README.md, « Données »).
 
 Usage :
     python scripts/archiver_afnic.py [jours]   # jours en arrière à tenter (défaut 3 ; 90 pour rattraper)

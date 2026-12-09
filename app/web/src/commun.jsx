@@ -1,8 +1,8 @@
 // Libellés, formats et petits éléments partagés par les écrans. Libellés : maquette E01 (parcours
-// analyste), repris tels quels du dépôt (le scénario de démo F05 les cite). Aucun calcul de score ici :
+// analyste), repris tels quels du dépôt. Aucun calcul de score ici :
 // la comparaison lexicale sert seulement à surligner, à l'affichage, les caractères qui diffèrent.
 
-export const FAMILLES = ['nom', 'commune_presse', 'infra', 'contenu', 'visuel']
+export const FAMILLES = ['nom', 'commune_presse', 'infra', 'contenu']
 export const DECISIONS = ['confirmé', 'à approfondir', 'écarté', 'indéterminé']
 
 export const LIBELLE_INDICE = {
@@ -10,10 +10,9 @@ export const LIBELLE_INDICE = {
   commune_presse: 'Commune et presse',
   infra: 'Infrastructure',
   contenu: 'Contenu (D3lta)',
-  visuel: 'Ressemblance visuelle',
 }
 export const libelleIndice = (i) => LIBELLE_INDICE[i] ?? i
-export const COURT_INDICE = { nom: 'Nom', commune_presse: 'Commune + presse', infra: 'Infra', contenu: 'Contenu', visuel: 'Visuel' }
+export const COURT_INDICE = { nom: 'Nom', commune_presse: 'Commune + presse', infra: 'Infra', contenu: 'Contenu' }
 
 export const LIBELLE_SOURCE = {
   afnic_quotidien: 'Afnic',
@@ -32,31 +31,15 @@ export const LIBELLE_STATUT_INDICE = {
   absent: 'Calculé, négatif',
   non_calculé: 'Non calculé',
   erreur: 'Erreur',
-  différé: 'Différé par P',
 }
-// État d'affichage d'une Evidence : le statut du contrat, sauf un « non calculé » différé par la priorisation P
-// (raison « filtré » et details.priorisation.differe, voir pipeline.py) affiché à part. Le contrat ne change pas.
-export const estDiffere = (e) => e?.statut === 'non_calculé' && !!e?.details?.priorisation?.differe
-export const statutAffiche = (e) => (estDiffere(e) ? 'différé' : e?.statut)
 export const LIBELLE_RAISON = {
   filtré: 'filtré avant calcul',
   entrée_manquante: 'entrée manquante',
   entrée_invalide: 'entrée invalide',
   pas_construit: 'module non disponible',
 }
-// Raison d'un « non calculé » : un candidat différé par la priorisation P porte la raison « filtré » et
-// details.priorisation.differe (pipeline.py) ; il n'a pas été écarté par un filtre de nom.
-export const libelleRaison = (e) => (!e?.raison ? ''
-  : e.raison === 'filtré' && e.details?.priorisation?.differe ? 'différé par la priorisation (P)'
-  : LIBELLE_RAISON[e.raison] ?? e.raison)
+export const libelleRaison = (e) => (!e?.raison ? '' : LIBELLE_RAISON[e.raison] ?? e.raison)
 export const LIBELLE_REFERENTIEL = { dom: 'Média de référence', inst: 'Institution publique' }
-
-// Second axe S8 : familles d'indices nommées par docs/second_axe.md (b02, infra, contenu, d02).
-export const LIBELLE_FAMILLE_S8 = {
-  b02: 'Commune et presse (B02)', commune_presse: 'Commune et presse (B02)', infra: 'Infrastructure (B03)',
-  contenu: 'Contenu (B04)', d02: 'Coordination (D02)',
-}
-export const libelleFamilleS8 = (f) => LIBELLE_FAMILLE_S8[f] ?? f
 
 // Décisions de revue : boutons à l'impératif et définitions de la maquette E01 V0.6 (inchangées).
 export const LIBELLE_BOUTON_DECISION = { confirmé: 'Confirmer', 'à approfondir': 'À approfondir', écarté: 'Écarter', indéterminé: 'Indéterminé' }
@@ -80,7 +63,6 @@ export const TONS = {
   absent: { fg: '#3D4654', bg: '#ECEEF2', bd: '#C9CED6', bs: 'solid', g: '−' },
   non_calculé: { fg: '#5B6472', bg: '#FFFFFF', bd: '#8E96A3', bs: 'dashed', g: '…' },
   erreur: { fg: '#94470F', bg: '#FBEFE6', bd: '#EBC6A8', bs: 'solid', g: '!' },
-  différé: { fg: '#244A80', bg: '#FFFFFF', bd: '#5F7FAE', bs: 'dotted', g: '⏸' },
   manquant: { fg: '#5B6472', bg: '#FFFFFF', bd: '#C9CED6', bs: 'dashed', g: '∅' },
 }
 export const ton = (t) => TONS[t] ?? TONS.manquant
@@ -110,7 +92,7 @@ export function dateLisible(iso) {
 export const dateCourte = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—')
 export const heure = (iso) => { const h = iso?.slice(11, 16); return h && h !== '00:00' ? `${h} UTC` : 'jour seul' }
 export const nombre = (n) => (n == null ? '—' : Number(n).toLocaleString('fr-FR'))
-// Points de contribution (score B06 et second axe S8) : points sur 100, tels que fournis par le
+// Points de contribution (score B06) : points sur 100, tels que fournis par le
 // backend (arrondis à 0,1, leur somme est l'indice ou la note). Aucun arrondi supplémentaire.
 export const points = (v) => (v == null ? '—' : `${Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} pts`)
 export const decimal = (v, n = 3) => (v == null ? '—' : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: n }))

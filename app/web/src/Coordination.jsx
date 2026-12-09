@@ -7,7 +7,7 @@ import { neutraliser, neutraliserTexte } from './commun.jsx'
 const couleurs = ['#244A80', '#94470F', '#2E6B45', '#7A4F9A', '#A62D32']
 const couleur = (n) => (n.community == null ? '#8E96A3' : couleurs[n.community % couleurs.length])
 
-export default function Coordination({ origine }) {
+export default function Coordination() {
   const [g, setG] = useState(null)
   const [erreur, setErreur] = useState(null)
   const [filtre, setFiltre] = useState('tous')
@@ -33,7 +33,7 @@ export default function Coordination({ origine }) {
       </div>
       <div className="panneau-corps">
         <div className="msg msg-avert" style={{ fontSize: 13 }}>Données fictives uniquement. Les liens sont des pistes statistiques, pas des preuves de malveillance.</div>
-        {origine === 'sorties' && g?.provenance === 'fictif' && (
+        {g?.provenance === 'fictif' && (
           <div className="msg msg-erreur" role="note" style={{ fontSize: 13 }}>
             <strong>Exemple fictif, sans lien avec les données réelles affichées ailleurs.</strong> Les autres écrans montrent des sorties du
             pipeline ; aucune coordination n’a été calculée sur ces domaines (D02 n’est pas branché dans la chaîne). Ce graphe ne doit pas être lu avec eux.

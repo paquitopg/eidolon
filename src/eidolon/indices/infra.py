@@ -1,6 +1,6 @@
 """B03 : infrastructure. Relie un candidat aux autres domaines de la même fenêtre.
 
-Périmètre : MVP (P0). Convention : indices/base.py ; contrat : docs/data/contrat.md.
+Périmètre : MVP (P0). Convention : indices/__init__.py.
 
 Deux faits de groupe, tirés des certificats déjà collectés (A01, A07) :
 - **certificat partagé** : un même certificat (même émetteur, même numéro de série) couvre plusieurs
@@ -10,9 +10,9 @@ Deux faits de groupe, tirés des certificats déjà collectés (A01, A07) :
   le schéma de RRN. Ignoré pour les étiquettes de moins de ETIQUETTE_MIN lettres (collisions fortuites).
 
 Ces faits sont fréquents et souvent légitimes (une heure de certstream : ~33 000 domaines dans un
-certificat partagé, ~23 000 sur plusieurs extensions ; marques qui se protègent, hébergeurs). L'indice
-n'a de sens que sur les candidats retenus par le filtre de nom (B01) : la chaîne (T02) ne lui passe
-qu'eux, et le score ne doit le compter que si B01 a trouvé quelque chose.
+certificat partagé, ~23 000 sur plusieurs extensions ; marques qui se protègent, hébergeurs). La chaîne le
+lance sur tout le flux, et un signal de B03 suffit à faire passer le candidat à B04 ; le score ne le compte
+qu'en corroboration d'un indice de nom (S7).
 
 Force : un fait → faible ; les deux, ou le même nom sur une autre extension vu à moins d'une heure
 d'écart (rafale) → moyenne. « forte » est réservée au jour où B01 sera branché (autres membres du

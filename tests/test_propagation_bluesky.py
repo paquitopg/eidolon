@@ -8,7 +8,7 @@ import pytest
 from eidolon.contract import Alert, Provenance, lire_jsonl
 from eidolon.coordination import collecte_bluesky as cb
 from eidolon.coordination.bluesky import Registre, extraire_liens, id_contenu, lire_jetstream, normaliser_url
-from eidolon.coordination.watchlist import construire_watchlist, lire_dossiers_s8, lire_liste_analyste
+from eidolon.coordination.watchlist import construire_watchlist, lire_liste_analyste
 
 FIX = Path(__file__).parent / "fixtures" / "bluesky"
 CLE = "cle-de-test-fictive-0123456789"
@@ -138,15 +138,14 @@ def test_jetstream_v1_accepte(reg):
 
 
 # --- watchlist ----------------------------------------------------------------------------------------------------
-def test_watchlist_depuis_s7_s8_analyste(psl):
+def test_watchlist_depuis_s7_et_analyste(psl):
     alertes = lire_jsonl(FIX / "alertes_fictives.jsonl", Alert)
     wl = construire_watchlist(psl, provenance="fictif", alertes=alertes,
-                              dossiers_s8=lire_dossiers_s8([FIX / "second_axe_fictif.jsonl"]),
                               liste_analyste=lire_liste_analyste(FIX / "liste_analyste_fictive.txt"))
     assert wl["domaines"] == sorted(["fictif-actu-continentale.fr", "fictif-gazette-sans-partage.fr",
                                      "fictif-journal-libre.fr", "fictif-quotidien-patriote.fr", D])
     assert wl["origines"][D] == ["s7", "analyste"]
-    assert "fictif-non-leve.fr" not in wl["domaines"] and "fictif-sans-dossier.fr" not in wl["domaines"]
+    assert "fictif-non-leve.fr" not in wl["domaines"]
     with pytest.raises(ValueError):
         construire_watchlist(psl, provenance="réel", alertes=alertes)
 
@@ -195,7 +194,7 @@ def test_ecouter_reconnexion_avec_curseur(reg):
 
 
 def test_recherche_pagination_429_et_statuts(reg):
-    httpx = pytest.importorskip("httpx")
+    import httpx
     pv = lambda did, rk: {"uri": f"at://{did}/app.bsky.feed.post/{rk}", "cid": "c", "author": {"did": did, "handle": "x.test"},
                          "record": post(f"https://{D}/{rk}"), "indexedAt": "2026-11-20T08:00:02Z"}
     reponses = [httpx.Response(429, headers={"Retry-After": "1"}),
@@ -256,7 +255,7 @@ def test_plafond_f02_et_purge_des_graphes_derives(reg, tmp_path):
 
 
 def test_termes_et_pagination_refusee(reg):
-    httpx = pytest.importorskip("httpx")
+    import httpx
     assert cb.termes_recherche("news-pravda.com") == ["news-pravda.com", "news", "pravda"]
     assert cb.termes_recherche("rt.com") == ["rt.com"]
     pv = lambda rk: {"uri": f"at://{DID_A}/app.bsky.feed.post/{rk}", "cid": "c", "author": {"did": DID_A},
@@ -282,7 +281,6 @@ def _scenario(psl, fichier):
     from eidolon.coordination.propagation import analyser_propagation
     alertes = lire_jsonl(FIX / "alertes_fictives.jsonl", Alert)
     wl = construire_watchlist(psl, provenance="fictif", alertes=alertes,
-                              dossiers_s8=lire_dossiers_s8([FIX / "second_axe_fictif.jsonl"]),
                               liste_analyste=lire_liste_analyste(FIX / "liste_analyste_fictive.txt"))
     r = Registre(wl["domaines"], psl, provenance="fictif", source="fixture:jetstream", cle=CLE)
     with open(FIX / fichier, encoding="utf-8") as f:
@@ -291,7 +289,6 @@ def _scenario(psl, fichier):
 
 
 def test_scenario_fictif_reseaux_detectes(psl):
-    pytest.importorskip("networkx")
     r, g = _scenario(psl, "jetstream_fictif.jsonl")
     f10, f300 = g["fenetres"]["10"], g["fenetres"]["300"]
     # G1 (5 comptes, 1-8 s) seul à 10 s ; G1 + G2 (4 comptes, 23-100 s) à 300 s ; G3 (actualité commune) jamais.
@@ -312,13 +309,11 @@ def test_scenario_fictif_reseaux_detectes(psl):
 
 
 def test_scenario_donnees_insuffisantes(psl):
-    pytest.importorskip("networkx")
     _, g = _scenario(psl, "jetstream_insuffisant.jsonl")
     assert {r["lecture"] for r in g["resume"].values()} == {"donnees_insuffisantes"}
 
 
 def test_aucun_lien_significatif_actualite_commune():
-    pytest.importorskip("networkx")
     from eidolon.coordination.propagation import analyser_propagation
     import random
     rng = random.Random(1)
@@ -347,7 +342,6 @@ def test_provenances_et_pseudonymes_controles():
 
 # --- E06 : API ------------------------------------------------------------------------------------------------------
 def _client(tmp_path, monkeypatch, reel=False):
-    pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
     from app.api.main import app
     monkeypatch.setenv("EIDOLON_D04_DOSSIER", str(tmp_path))
@@ -447,7 +441,7 @@ def _serveur_auth(httpx, etat):
 
 
 def test_session_sans_mot_de_passe_et_mode_600(tmp_path):
-    httpx = pytest.importorskip("httpx")
+    import httpx
     from eidolon.coordination import bluesky_auth as ba
     etat = {"refresh": 0, "expirer": False}
     client = httpx.Client(transport=httpx.MockTransport(_serveur_auth(httpx, etat)))
@@ -465,7 +459,7 @@ def test_session_sans_mot_de_passe_et_mode_600(tmp_path):
 
 
 def test_client_authentifie_lecture_seule_renouvellement_pagination(tmp_path, reg):
-    httpx = pytest.importorskip("httpx")
+    import httpx
     from eidolon.coordination import bluesky_auth as ba
     etat = {"refresh": 0, "expirer": True}
     http = httpx.Client(transport=httpx.MockTransport(_serveur_auth(httpx, etat)))
@@ -511,11 +505,10 @@ def test_ecouter_rappel_periodique_meme_sans_partage(reg):
 
 
 def test_direct_instantanes_atomiques_et_recalcul_d02_economise(psl, tmp_path):
-    pytest.importorskip("networkx")
     from eidolon.coordination.direct import Direct
     h = [1000.0]
     r = Registre([D], psl, provenance="fictif", source="test", cle=CLE)
-    d = Direct(tmp_path, provenance="fictif", watchlist={"domaines": [D]}, jeu={"id": "demo-live"}, expiration_utc=None,
+    d = Direct(tmp_path, provenance="fictif", watchlist={"domaines": [D]}, jeu={"id": "test"}, expiration_utc=None,
                permutations=19, intervalle_graphe_s=60, horloge=lambda: h[0])
     d(r)                                                                # aucun partage : état et graphe écrits quand même
     e = json.loads((tmp_path / "etat.json").read_text())
@@ -538,29 +531,3 @@ def test_direct_instantanes_atomiques_et_recalcul_d02_economise(psl, tmp_path):
     e = json.loads((tmp_path / "etat.json").read_text())
     assert e["statut"] == "terminee" and e["partages"] == 2 and d.recalculs_d02 == 3
     assert not list(tmp_path.glob(".*.tmp")) and "did:" not in (tmp_path / "graphe.json").read_text()
-
-
-def test_api_live_statuts_et_lecture_seule(tmp_path, monkeypatch, psl):
-    pytest.importorskip("networkx")
-    from datetime import datetime as dt
-    from eidolon.coordination.direct import Direct
-    client = _client(tmp_path, monkeypatch)
-    assert client.get("/api/propagation/live?jeu=demo-live").status_code == 404     # rien n'est lancé par l'API
-    assert client.get("/api/propagation?jeu=demo-live").status_code == 404
-    r = Registre([D], psl, provenance="fictif", source="test", cle=CLE)
-    r.traiter_brut(msg(DID_A, "r1", post(f"https://{D}/x")))
-    Direct(tmp_path / "live_fictif", provenance="fictif", watchlist={"domaines": [D]}, jeu={"id": "demo-live"},
-           expiration_utc=None, permutations=9)(r)
-    jeux = client.get("/api/propagation/jeux").json()["jeux"]
-    assert {"id": "demo-live", "titre": "Jetstream — En direct · rejeu FICTIF", "nature": "fictif", "live": True} in jeux
-    e = client.get("/api/propagation/live?jeu=demo-live").json()
-    assert e["statut"] == "active" and e["provenance"] == "fictif" and e["partages"] == 1
-    assert client.get("/api/propagation?jeu=demo-live").json()["provenance"] == "fictif"
-    etat = json.loads((tmp_path / "live_fictif" / "etat.json").read_text())
-    etat["maj_utc"] = "2026-01-01T00:00:00.000Z"
-    (tmp_path / "live_fictif" / "etat.json").write_text(json.dumps(etat))
-    assert client.get("/api/propagation/live?jeu=demo-live").json()["statut"] == "interrompue"
-    etat["statut"] = "terminee"
-    (tmp_path / "live_fictif" / "etat.json").write_text(json.dumps(etat))
-    assert client.get("/api/propagation/live?jeu=demo-live").json()["statut"] == "terminee"
-    assert client.get("/api/propagation/live?jeu=JETSTREAM-LIVE").status_code == 403    # réel non autorisé

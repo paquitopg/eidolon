@@ -1,4 +1,4 @@
-"""T03 : tests d'intégration transverses (TODO.md) — provenance, erreurs, aucune vérité terrain
+"""Tests d'intégration transverses — provenance, erreurs, aucune vérité terrain
 utilisée comme indice.
 
 Chaque brique a déjà largement testé sa propre tranche (tests/test_sources.py, test_chaine_t02.py,
@@ -13,7 +13,6 @@ from pathlib import Path
 
 import pytest
 
-fastapi = pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
 from eidolon import config, pipeline
@@ -36,7 +35,7 @@ def _modules_produit():
 
 
 def test_aucun_module_produit_n_importe_evaluation():
-    """docs/architecture-repo.md : « evaluation/ importe eidolon, jamais l'inverse » — la vérité
+    """« evaluation/ importe eidolon, jamais l'inverse » — la vérité
     terrain (RRN, CopyCop, Portal Kombat) n'est lue que dans evaluation/. Garde statique (AST, pas une
     recherche de texte qui se tromperait sur un commentaire expliquant la règle). Couvre aussi app/."""
     fautifs = []
@@ -101,7 +100,7 @@ def _sans_docstrings(source: str, arbre: ast.AST) -> str:
 
 
 def test_etiquettes_jsonl_lu_seulement_par_les_tests_et_evaluation():
-    """docs/data/contrat.md : les étiquettes RRN vivent dans etiquettes.jsonl, « lu seulement par les
+    """docs/contrat.md : les étiquettes RRN vivent dans etiquettes.jsonl, « lu seulement par les
     tests et evaluation/ ». Aucune référence au nom de ce fichier dans du vrai code (hors docstrings
     qui expliquent la règle) ailleurs dans le produit."""
     fautifs = []
@@ -132,8 +131,7 @@ def api_sur_vraie_journee(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "SORTIES_ALERTES", tmp_path / "alerts")
     monkeypatch.setattr(config, "SORTIES_CANDIDATS", tmp_path / "candidates")
     monkeypatch.setattr(config, "SORTIES_EVIDENCE", tmp_path / "evidence")
-    monkeypatch.delenv("EIDOLON_DONNEES", raising=False)
-    monkeypatch.setenv("EIDOLON_REVUES", str(tmp_path / "revues.jsonl"))
+    monkeypatch.setattr(config, "REVUES", tmp_path / "revues.jsonl")
     from app.api.main import app
     return TestClient(app), brut
 
@@ -143,7 +141,7 @@ def test_provenance_bout_en_bout_fichier_afnic_jusqu_a_l_api(api_sur_vraie_journ
     rester exacte et vérifiable, pas juste un format qui ressemble à la bonne forme."""
     client, brut = api_sur_vraie_journee
     sante = client.get("/api/sante").json()
-    assert sante["origine"] == "sorties" and sante["alertes"] > 0 and sante["problemes"] == []
+    assert sante["alertes"] > 0 and sante["problemes"] == []
 
     lignes_brutes = brut.read_text(encoding="utf-8").splitlines()
     premiere = client.get("/api/alertes?par_page=1").json()["alertes"][0]

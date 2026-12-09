@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copie des données collectées vers le S3 SSPCloud, toutes les 15 min (jamais de suppression côté S3,
-# sauf pour le corpus RSS, purgé après 7 jours : voir docs/conformite-cnil.md).
+# sauf pour le corpus RSS, purgé après 7 jours : voir docs/methode.md).
 # Les heures certstream fermées sont DÉPLACÉES (supprimées en local après envoi réussi) : ~1-3 Go/jour.
 # Usage : setsid nohup scripts/sync_s3.sh > data/sync_s3.log 2>&1 < /dev/null &
 # Identifiants : ceux du service Onyxia (AWS_*), à renouveler quand ils expirent.
@@ -34,7 +34,7 @@ while true; do
   if [ -d data/rss ]; then
     # `--delete` (purge 7 jours, miroir exact) SEULEMENT sur le collecteur désigné, qui accumule la
     # fenêtre de 7 jours. Ailleurs, archiver_rss.py n'écrit que le jour courant : un miroir --delete
-    # effacerait les 6 jours précédents du S3 privé (dont dépend make demo-preparer). Par défaut :
+    # effacerait les 6 jours précédents du S3 privé. Par défaut :
     # envoi seul, jamais d'effacement. Le collecteur exporte EIDOLON_RSS_COLLECTEUR=1.
     PURGE_RSS=""
     [ "${EIDOLON_RSS_COLLECTEUR:-}" = "1" ] && PURGE_RSS="--delete"

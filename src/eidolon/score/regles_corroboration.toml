@@ -1,38 +1,36 @@
-# B06 : règles par corroboration (méthode S7 de l'audit), preuve principale plafonnée + bonus de corroboration. Doc : docs/score.md (section « Règles par corroboration »).
-# Lecture : src/eidolon/score/regles_corroboration.py (charger_config). Le score V0 (regles_v0.toml) reste la méthode par défaut
-# pendant la revue (EIDOLON_SCORE=corroboration pour activer celle-ci).
+# B06 : règles par corroboration (méthode S7 de l'audit), preuve principale plafonnée + bonus de corroboration. Doc : docs/methode.md.
+# Lecture : src/eidolon/score/regles_corroboration.py (charger_config). Seule méthode de score de la chaîne.
 # Changer une valeur = changer la version : elle part dans Alert.versions["score"] et Alert.id_alerte.
 # Paramètres posés a priori (2026-12-03), heuristiques, sans réglage sur une vérité terrain. Ce ne sont pas des probabilités.
 
 version = "score-c1.0.0"   # « c » : corroboration ; « v1 » reste le nom de B07 (régression, Dan)
 
-# Indices principaux : ressemblance à une identité précise. Le plus fort (M) donne au plus `plafond_principal` × 100 points.
-principaux = ["nom", "visuel"]
+# Indice principal : ressemblance à une identité précise. Il donne au plus `plafond_principal` × 100 points.
+# La version ne change pas au retrait de l'indice visuel (B05) : il valait toujours « non calculé », les notes sont identiques.
+principaux = ["nom"]
 plafond_principal = 0.70
 
-# Corroboration : C = 1 − Π (1 − β · valeur), sur infra, contenu et le moins fort des deux principaux (m).
+# Corroboration : C = 1 − Π (1 − β · valeur), sur infra et contenu.
 #   indice = 100 × [ 0,7 · M + 0,3 · C ]
 # Les valeurs sont prises TELLES QUELLES (B03 ne dépasse jamais 0,6 : on ne la ramène pas à 1). Le maximum atteignable
-# est donc 100 × [0,7 + 0,3 × (1 − 0,7 × 0,2 × 0,2)] = 99,16 (affiché 99,2), et non 100 : pas de renormalisation.
+# est donc 100 × [0,7 + 0,3 × (1 − 0,7 × 0,2)] = 95,8, et non 100 : pas de renormalisation.
 [corroboration]
 infra = 0.50
 contenu = 0.80
-second_principal = 0.80
 
 # Valeur maximale réellement atteignable par indice : sert à la borne haute (ce que vaudrait l'indice si les indices
 # non calculés ou en erreur trouvaient leur maximum) et au maximum documenté ci-dessus. B03 v0.2.0 : 0,3 ou 0,6.
 [valeur_max]
 nom = 1.0
-visuel = 1.0
 infra = 0.6
 contenu = 1.0
 
-# Cohérence des identités (champ Evidence.cible). Les indices « liés » ne se corroborent que s'ils visent la même
-# identité : nom → dom:lemonde.fr et visuel → dom:france24.com ne forment pas un dossier corroboré. L'indice est le
+# Cohérence des identités (champ Evidence.cible). Les Evidence des indices « liés » ne se corroborent que si elles visent
+# la même identité : nom → dom:lemonde.fr sur un nom d'hôte et nom → dom:france24.com sur un autre ne s'additionnent pas. L'indice est le
 # maximum, sur les identités possibles, de la formule ci-dessus ; la divergence est écrite dans l'explication.
 # cible_inconnue : « distincte » (une Evidence sans cible ne corrobore aucune autre) ou « compatible ».
 [identite]
-lies = ["nom", "visuel"]
+lies = ["nom"]
 cible_inconnue = "distincte"
 
 # Décision d'investigation (Alert.alerte), distincte du score : ni usurpation démontrée, ni verdict.
@@ -41,12 +39,11 @@ cible_inconnue = "distincte"
 # Dossier corroboré : indice d'usurpation ≥ ce seuil (ex. nom 0,85 + contenu 0,85 → 79,9 ; nom 0,85 + infra 0,6 → 68,5).
 seuil_investigation = 75
 
-# Investigation précoce sur une preuve principale unique très forte (valeur ≥ seuil, par indice : les valeurs de B01 et
-# de B05 n'ont pas la même signification), sans lui donner le score d'un dossier corroboré : nom 0,90 seul → 63/100.
+# Investigation précoce sur une preuve principale unique très forte (valeur ≥ seuil), sans lui donner le score d'un
+# dossier corroboré : nom 0,90 seul → 63/100.
 # Seuils provisoires.
 [decision.seuil_preuve_unique]
 nom = 0.90
-visuel = 0.90
 
 # Piste « média inventé » : jamais une alerte d'usurpation. Un nom à caractère médiatique (B02 ≥ seuil) qui n'imite
 # aucune référence, mais que B03 ou B04 corrobore : signalé dans l'explication, pour examen. B02 n'entre pas dans

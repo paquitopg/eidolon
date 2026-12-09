@@ -59,23 +59,7 @@ def _expire(g) -> bool:
     return bool(e) and datetime.fromisoformat(e.replace("Z", "+00:00")) <= datetime.now(timezone.utc)
 
 
-LIVE_FICTIF = "demo-live"
-DELAI_INTERRUPTION_S = 30   # sans actualisation depuis 30 s alors que l'écoute se dit active → « interrompue »
-
-
-def _dossier_jeu(jeu: str) -> Path:
-    return dossier() / "live_fictif" if jeu == LIVE_FICTIF else dossier() / "reel" / jeu
-
-
 def _charger(jeu: str) -> dict:
-    if jeu == LIVE_FICTIF:
-        brut = _lire(_dossier_jeu(jeu) / "graphe.json")
-        if brut is None:
-            raise HTTPException(404, "Rejeu fictif en direct non lancé (propagation_bluesky.py live-fictif).")
-        g = json.loads(brut)
-        if g.get("provenance") != "fictif":
-            raise HTTPException(422, "Le rejeu de démonstration doit être fictif.")
-        return g
     if jeu == "demo":
         brut = _lire(dossier() / "graphe_bluesky.json") or _lire(EXEMPLE_FICTIF)
         if brut is None:
@@ -99,35 +83,9 @@ def _charger(jeu: str) -> dict:
     return g
 
 
-def _indicateurs(g) -> dict:
-    c = (g.get("jeu") or {}).get("collecte") or {}
-    r = c.get("recherches") or {}
-    w = str(g["fenetre_affichee"])
-    return {"jeu": (g.get("jeu") or {}).get("id"), "publications": r.get("publications"),
-            "partages": len(g["chronologie"]), "comptes": len(g["comptes"]), "url": len(g["contenus"]),
-            "domaines_avec_partage": c.get("domaines_avec_partage"), "pages": r.get("requetes_pages"),
-            "tronques": r.get("tronques"),
-            "fenetres": {k: v for k, v in g["resume"].items()}, "fenetre_principale": w}
-
-
-def _comparaison(g):
-    ref = ((g.get("jeu") or {}).get("authentification") or {}).get("reference")
-    if not ref or not _JEU.match(ref):
-        return None
-    brut = _lire(dossier() / "reel" / ref / "graphe.json")
-    if brut is None:
-        return None
-    r = json.loads(brut)
-    if r.get("provenance") != "réel" or _expire(r):
-        return None
-    return {"reference": _indicateurs(r), "actuel": _indicateurs(g)}
-
-
 @router.get("/api/propagation/jeux")
 def jeux():
     out = [{"id": "demo", "titre": "Démonstration fictive (scénario inventé)", "nature": "fictif"}]
-    if (_dossier_jeu(LIVE_FICTIF) / "graphe.json").is_file():
-        out.append({"id": LIVE_FICTIF, "titre": "Jetstream — En direct · rejeu FICTIF", "nature": "fictif", "live": True})
     if reel_autorise():
         racine = dossier() / "reel"
         for d in sorted(racine.iterdir()) if racine.is_dir() else []:
@@ -141,8 +99,7 @@ def jeux():
             if g.get("provenance") == "réel" and not _expire(g):
                 j = g.get("jeu", {})
                 out.append({"id": d.name, "titre": j.get("titre", d.name), "nature": "réel", "famille": j.get("famille"),
-                            "mode": j.get("mode"), "expiration_utc": g.get("expiration_utc"),
-                            "live": (d / "etat.json").is_file()})
+                            "mode": j.get("mode"), "expiration_utc": g.get("expiration_utc")})
     return {"jeux": out, "reel_autorise": reel_autorise()}
 
 
@@ -202,7 +159,6 @@ def propagation(jeu: str = "demo", fenetre: str | None = None, domaine: str | No
             "comptes_total": len(comptes), "types_partage": g.get("types_partage", {}),
             "exclusions": g.get("exclusions", {}), "bilan_collecte": g.get("bilan_collecte", {}),
             "limites": g.get("limites", []),
-            "comparaison": _comparaison(g) if g["provenance"] == "réel" else None,
         }
     except HTTPException:
         raise
@@ -212,36 +168,3 @@ def propagation(jeu: str = "demo", fenetre: str | None = None, domaine: str | No
         raise HTTPException(422, "Identifiant brut détecté : instantané refusé.")
     return rep
 
-
-@router.get("/api/propagation/live")
-def live(jeu: str):
-    """État d'une écoute en direct (lecture seule ; l'API ne démarre JAMAIS de collecte)."""
-    if jeu != LIVE_FICTIF:
-        if not _JEU.match(jeu):
-            raise HTTPException(400, "Identifiant de jeu invalide.")
-        if not reel_autorise():
-            raise HTTPException(403, "Données réelles non autorisées sur ce serveur.")
-    brut = _lire(_dossier_jeu(jeu) / "etat.json")
-    if brut is None:
-        raise HTTPException(404, f"Aucune écoute en direct pour « {jeu} ».")
-    try:
-        e = json.loads(brut)
-        attendu = "fictif" if jeu == LIVE_FICTIF else "réel"
-        if e.get("provenance") != attendu:
-            raise ValueError()
-        exp = e.get("expiration_utc")
-        if exp and datetime.fromisoformat(exp.replace("Z", "+00:00")) <= datetime.now(timezone.utc):
-            raise HTTPException(410, "Écoute expirée (purge F02).")
-        maj = datetime.fromisoformat(e["maj_utc"].replace("Z", "+00:00"))
-        age = (datetime.now(timezone.utc) - maj).total_seconds()
-        statut = e["statut"]
-        if statut in ("active", "reconnexion") and age > DELAI_INTERRUPTION_S:
-            statut = "interrompue"
-        champs = ("provenance", "jeu", "debut_utc", "maj_utc", "duree_s", "messages_recus", "debit_moyen_msg_s",
-                  "hors_perimetre", "partages", "partages_d02", "comptes", "domaines", "reconnexions", "doublons",
-                  "suppressions", "expiration_utc", "intervalle_graphe_s", "coordination_calculee_utc", "recalculs_d02")
-        return {"statut": statut, "statut_collecteur": e["statut"], "age_s": round(age, 1), **{k: e.get(k) for k in champs}}
-    except HTTPException:
-        raise
-    except (ValueError, KeyError, TypeError):
-        raise HTTPException(422, "État d'écoute invalide.")

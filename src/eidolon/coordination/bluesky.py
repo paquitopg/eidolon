@@ -5,7 +5,7 @@ Une même fonction sert les deux modes de collecte (collecte_bluesky.py) et les 
   (champs `did`, `time_us`, `kind`, `commit`) ;
 - searchPosts (PostView de l'AppView).
 
-Règles (F02, docs/conformite-cnil.md, sections 2-4) :
+Règles (F02, docs/methode.md, « Conformité ») :
 - un événement hors périmètre (autre collection, aucun lien vers la watchlist) est jeté AVANT toute écriture :
   seul un compteur est incrémenté ;
 - le DID (stable) est pseudonymisé par HMAC (D03) dès la lecture ; le handle n'est jamais lu ; aucun texte de

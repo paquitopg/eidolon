@@ -1,4 +1,4 @@
-"""D03 : journal des passages de la chaîne (schéma minimal de F02, docs/conformite-cnil.md, section 5).
+"""D03 : journal des passages de la chaîne (schéma minimal de F02, docs/methode.md, « Conformité »).
 
 Une ligne JSON par passage dans <sortie>/journal.jsonl, ajoutée à la suite :
     run_id, debut_utc, fin_utc, statut (ok | erreur), erreur, declencheur, sources (fichier, taille, empreinte),

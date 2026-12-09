@@ -1,20 +1,20 @@
-// E04 : fiche d'investigation d'un domaine : synthèse, indices, infrastructure (E05), contenu et visuel
-// (B04, B05), observations, revue analyste. Domaines neutralisés en [.], jamais cliquables.
+// E04 : fiche d'investigation d'un domaine : synthèse, indices, infrastructure (E05), contenu (B04),
+// observations, revue analyste. Domaines neutralisés en [.], jamais cliquables.
 // L'interface ne recalcule rien : score, contributions, seuil et explications viennent du backend.
 // Montée avec key={id} (App.jsx) : changer d'alerte repart d'un état vide, jamais de l'ancienne fiche.
 import { useEffect, useState } from 'react'
 import { lireFiche } from './api.js'
 import Infrastructure from './Infrastructure.jsx'
-import ContenuVisuel from './ContenuVisuel.jsx'
+import Contenu from './Contenu.jsx'
 import Revue from './Revue.jsx'
 import {
-  Etiquette, FAMILLES, Fictif, libelleRaison, statutAffiche, LIBELLE_REFERENTIEL, LIBELLE_STATUT_INDICE, Problemes, StatutRevue,
-  changements, dateLisible, decimal, diff, libelleFamilleS8, libelleIndice, libelleSource, libelleStatut, neutraliser,
+  Etiquette, FAMILLES, Fictif, libelleRaison, LIBELLE_REFERENTIEL, LIBELLE_STATUT_INDICE, Problemes, StatutRevue,
+  changements, dateLisible, decimal, diff, libelleIndice, libelleSource, libelleStatut, neutraliser,
   neutraliserTexte, nomAffiche, points, prefixe, sansPrefixe, styleTon, ton,
 } from './commun.jsx'
 
-const ONGLETS = [['synthese', 'Synthèse'], ['indices', 'Indices'], ['infra', 'Infrastructure'], ['contenu', 'Contenu et visuel'], ['observations', 'Observations'], ['revue', 'Revue analyste']]
-const ORDRE_STATUT = ['calculé', 'absent', 'erreur', 'différé', 'non_calculé']
+const ONGLETS = [['synthese', 'Synthèse'], ['indices', 'Indices'], ['infra', 'Infrastructure'], ['contenu', 'Contenu'], ['observations', 'Observations'], ['revue', 'Revue analyste']]
+const ORDRE_STATUT = ['calculé', 'absent', 'erreur', 'non_calculé']
 
 function Navigation({ nav, onNaviguer }) {
   return (
@@ -131,11 +131,6 @@ export default function Fiche({ id, nav, onNaviguer, onRevue }) {
             </>
           ) : <div style={{ fontSize: 18, color: 'var(--texte-3)', border: '1px dashed var(--tirets)', padding: '8px 10px', background: 'var(--blanc)', borderRadius: 'var(--rayon)' }}>Pas encore scoré</div>}
           <div className="mono discret" style={{ fontSize: 11.5 }}>version du score : {alerte.versions?.score ?? 'non renseignée'}</div>
-          {fiche.second_axe && (
-            <div style={{ fontSize: 12.5, color: 'var(--texte-2)', borderTop: '1px solid var(--bord)', paddingTop: 8 }}>
-              Second axe S8 : <b className="mono">{Math.round(fiche.second_axe.note)}</b> / 100 {fiche.second_axe.dossier && <span style={{ color: 'var(--bleu)', fontWeight: 600 }}>· dossier à approfondir</span>}
-            </div>
-          )}
           <p style={{ margin: 'auto 0 0', fontSize: 12.5, color: 'var(--texte-2)', lineHeight: 1.4, paddingTop: 8, borderTop: '1px solid var(--bord)' }}>Le score priorise les alertes, il ne constitue pas un verdict.</p>
         </div>
       </div>
@@ -159,7 +154,7 @@ export default function Fiche({ id, nav, onNaviguer, onRevue }) {
         {onglet === 'synthese' && <Synthese fiche={fiche} allerA={setOnglet} onNaviguer={onNaviguer} />}
         {onglet === 'indices' && <Indices evidence={evidence} alerte={alerte} manquantes={evidence_manquantes} />}
         {onglet === 'infra' && <Infrastructure candidat={candidat} evidence={evidence} domainesLies={fiche.domaines_lies ?? []} domaine={neutraliser(nomAffiche(resume))} onNaviguer={onNaviguer} />}
-        {onglet === 'contenu' && <ContenuVisuel evidence={evidence} />}
+        {onglet === 'contenu' && <Contenu evidence={evidence} />}
         {onglet === 'observations' && <Observations candidat={candidat} evidence={evidence} revues={revues} />}
         {onglet === 'revue' && <Revue id={id} alerte={alerte} revues={revues} onEnregistree={(auteur) => { onRevue?.(auteur); setVersion((v) => v + 1) }} />}
       </div>
@@ -182,7 +177,7 @@ function Caracteres({ liste }) {
 function Synthese({ fiche, allerA, onNaviguer }) {
   const { resume, alerte, evidence, revues } = fiche
   const contributions = alerte.contributions ?? {}
-  // Comparaison lexicale : seulement les indices de nom (une ressemblance visuelle ou de contenu n'est pas un écart de caractères).
+  // Comparaison lexicale : seulement les indices de nom (une ressemblance de contenu n'est pas un écart de caractères).
   const vus = new Set()
   const comparaisons = evidence
     .filter((e) => e.indice === 'nom' && e.statut === 'calculé' && e.cible)
@@ -193,8 +188,8 @@ function Synthese({ fiche, allerA, onNaviguer }) {
   const exclus = evidence.filter((e) => !inclus.has(e.indice))
   const couverture = FAMILLES.map((fam) => {
     const es = evidence.filter((e) => e.indice === fam)
-    const statut = ORDRE_STATUT.find((o) => es.some((e) => statutAffiche(e) === o)) ?? 'manquant'
-    const e = es.find((x) => statutAffiche(x) === statut)
+    const statut = ORDRE_STATUT.find((o) => es.some((e) => e.statut === o)) ?? 'manquant'
+    const e = es.find((x) => x.statut === statut)
     return {
       fam, statut,
       libelleStatut: statut === 'manquant' ? 'Aucun enregistrement' : LIBELLE_STATUT_INDICE[statut],
@@ -205,7 +200,6 @@ function Synthese({ fiche, allerA, onNaviguer }) {
   const nCalc = couverture.filter((x) => x.statut === 'calculé' || x.statut === 'absent').length
   const derniere = revues[revues.length - 1]
   const lies = fiche.domaines_lies ?? []
-  const s8 = fiche.second_axe
 
   return (
     <div className="deux-colonnes">
@@ -270,8 +264,8 @@ function Synthese({ fiche, allerA, onNaviguer }) {
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--texte-3)', marginBottom: 8 }}>Indices présents mais non retenus dans les contributions</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {exclus.map((e) => (
-                    <Etiquette key={e.id_evidence} statut={statutAffiche(e)} className="motif"
-                      libelle={`${libelleIndice(e.indice)} · ${LIBELLE_STATUT_INDICE[statutAffiche(e)] ?? e.statut}${e.raison ? ` (${libelleRaison(e)})` : ''}`} />
+                    <Etiquette key={e.id_evidence} statut={e.statut} className="motif"
+                      libelle={`${libelleIndice(e.indice)} · ${LIBELLE_STATUT_INDICE[e.statut] ?? e.statut}${e.raison ? ` (${libelleRaison(e)})` : ''}`} />
                   ))}
                 </div>
               </div>
@@ -284,7 +278,6 @@ function Synthese({ fiche, allerA, onNaviguer }) {
           </div>
         </div>
 
-        {s8 && <BlocS8 s8={s8} />}
       </div>
 
       <div className="laterale">
@@ -342,47 +335,6 @@ function Synthese({ fiche, allerA, onNaviguer }) {
   )
 }
 
-// Second axe S8 (expérimental) : médias potentiellement inventés. Distinct du score de priorité.
-function BlocS8({ s8 }) {
-  return (
-    <div className="panneau" style={{ borderTop: '4px solid var(--bleu-moyen)' }}>
-      <div className="panneau-tete">
-        <h2>Second axe S8 <span className="panneau-sous" style={{ display: 'inline' }}>· médias potentiellement inventés · expérimental</span></h2>
-        <span className="mono discret" style={{ fontSize: 11.5 }}>{s8.version}</span>
-      </div>
-      <div className="panneau-corps" style={{ gap: 14 }}>
-        <div className="msg msg-info" style={{ fontSize: 13 }}>Distinct du score de priorité : ce n’est ni une probabilité ni un verdict. Le second axe n’écrase rien du score B06.</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,220px) minmax(0,1fr)', gap: 20, alignItems: 'start' }}>
-          <div>
-            <div className="surtitre">Note S8 · automatique</div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-              <span className="mono" style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1 }}>{Math.round(s8.note)}</span><span className="mono discret">/ 100</span>
-            </div>
-            <div style={{ fontSize: 13, marginTop: 6, fontWeight: 600, color: s8.dossier ? 'var(--bleu)' : 'var(--texte-2)' }}>{s8.dossier ? 'Dossier à approfondir' : 'Sous le seuil de dossier'}</div>
-            <div className="discret" style={{ fontSize: 12 }}>seuil {decimal(s8.seuil, 2)} · {s8.familles} famille(s) d’indices &gt; 0 (2 requises)</div>
-          </div>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--texte-3)', marginBottom: 8 }}>Contributions (points de Shapley sur 100, somme = note)</div>
-            {Object.entries(s8.contributions).map(([f, v]) => (
-              <div key={f} style={{ display: 'grid', gridTemplateColumns: '170px minmax(0,1fr) 72px', gap: 12, alignItems: 'center', padding: '4px 0' }}>
-                <span style={{ fontSize: 13.5 }}>{libelleFamilleS8(f)}</span>
-                <span aria-hidden="true" style={{ height: 10, background: 'var(--gris)', position: 'relative', borderRadius: 0, overflow: 'hidden' }}><span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.max(0, Math.min(100, v))}%`, background: 'var(--bleu-moyen)' }} /></span>
-                <span className="mono" style={{ fontSize: 13, textAlign: 'right' }}>{points(v)}</span>
-              </div>
-            ))}
-            {Object.keys(s8.contributions).length === 0 && <p style={{ margin: 0, fontSize: 13, color: 'var(--texte-3)' }}>Aucune famille ne contribue.</p>}
-            <dl style={{ margin: '10px 0 0', display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 10, fontSize: 12.5 }}>
-              <div><dt>Familles analysées</dt><dd>{(s8.evaluees ?? []).map(libelleFamilleS8).join(', ') || 'aucune'}</dd></div>
-              <div><dt>Non calculées</dt><dd>{(s8.inconnues ?? []).length ? `${s8.inconnues.map(libelleFamilleS8).join(', ')} (note au plus ${decimal(s8.borne_haute, 1)})` : 'aucune'}</dd></div>
-              <div><dt>Pas encore dans la chaîne</dt><dd>{(s8.hors_chaine ?? []).map(libelleFamilleS8).join(', ') || 'aucune'}</dd></div>
-            </dl>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ------------------------------------------------------------------ Indices
 
 function Indices({ evidence, alerte, manquantes }) {
@@ -394,7 +346,7 @@ function Indices({ evidence, alerte, manquantes }) {
       {manquantes.length > 0 && <div role="alert" className="msg msg-erreur">{manquantes.length} indice(s) cité(s) par l’alerte mais introuvable(s) dans les données.</div>}
       {evidence.length === 0 && <div className="vide-tirets">Aucun indice pour ce domaine.</div>}
       {evidence.map((e) => {
-        const t = ton(statutAffiche(e))
+        const t = ton(e.statut)
         const ouvert = !!ouverts[e.id_evidence]
         const contribution = alerte.contributions?.[e.indice]
         return (
@@ -403,7 +355,7 @@ function Indices({ evidence, alerte, manquantes }) {
               <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{libelleIndice(e.indice)}</h3>
               <span className="mono discret" style={{ fontSize: 12 }}>{e.version_indice}</span>
               <Fictif oui={e.provenance.nature === 'fictif'} notes={[e.provenance.note]} />
-              <span style={{ marginLeft: 'auto' }}><Etiquette statut={statutAffiche(e)} libelle={LIBELLE_STATUT_INDICE[statutAffiche(e)] ?? e.statut} className="motif" /></span>
+              <span style={{ marginLeft: 'auto' }}><Etiquette statut={e.statut} libelle={LIBELLE_STATUT_INDICE[e.statut] ?? e.statut} className="motif" /></span>
             </header>
             <div className="panneau-corps">
               <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.45 }}>{e.explication ? neutraliserTexte(e.explication) : 'Aucune explication fournie.'}</p>

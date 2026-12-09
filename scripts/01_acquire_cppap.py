@@ -24,7 +24,7 @@ LAB = Path(__file__).resolve().parents[1]
 UA = "eidolon-data-prep/0.2 (research; open data)"
 DATASET_API = "https://www.data.gouv.fr/api/1/datasets/5bb834e89ce2e7693d2456a5/"
 RESOURCE_ID = "a98cced2-babe-45b4-95dd-ce5336155dbc"
-EXCLUDED_COLUMNS = ["editeur", "siret"]  # minimisation RGPD (voir docs/data/cppap.md, « Méthode »)
+EXCLUDED_COLUMNS = ["editeur", "siret"]  # minimisation RGPD (voir docs/methode.md)
 EXPECTED_COLUMNS = [
     "editeur", "siret", "forme_juridique", "departement", "type_de_presse",
     "nom_du_titre_de_presse", "statut_inscription", "demande_en_cours",

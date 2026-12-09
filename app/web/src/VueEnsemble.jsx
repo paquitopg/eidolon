@@ -2,10 +2,9 @@
 // viennent de GET /api/alertes (kpi et facettes : toutes les alertes, avant filtres) et de /api/sante.
 // Aucune tendance ni agrégat n'est reconstruit dans le navigateur.
 import { useEffect, useState } from 'react'
-import { lirePerimetre, listerAlertes } from './api.js'
-import Perimetre from './Perimetre.jsx'
+import { listerAlertes } from './api.js'
 import { origineTexte } from './Coque.jsx'
-import { FILTRES_INITIAUX, SecondAxe, kpiCartes } from './File.jsx'
+import { FILTRES_INITIAUX, kpiCartes } from './File.jsx'
 import {
   FAMILLES, Fictif, Motifs, Score, StatutRevue, dateLisible, libelleIndice, libelleSource, libelleStatut, neutraliser, neutraliserTexte,
   nomAffiche, nombre, sansPrefixe, ton,
@@ -34,7 +33,7 @@ function Barres({ titre, sous, facette, total, libelle, couleur }) {
 
 // Couverture des modules sur les données lues : une famille sans aucun indice calculé est signalée comme
 // telle (module non exécuté, non construit ou sans signal), jamais présentée comme un résultat négatif.
-function CouvertureModules({ indices, total, kpi }) {
+function CouvertureModules({ indices, total }) {
   return (
     <div className="panneau">
       <div className="panneau-tete"><h2>Couverture des modules</h2><span className="discret" style={{ fontSize: 12.5 }}>sur les données lues</span></div>
@@ -48,25 +47,20 @@ function CouvertureModules({ indices, total, kpi }) {
             </li>
           )
         })}
-        <li style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 'var(--e2)', padding: 'var(--e2) var(--e4)', fontSize: 13 }}>
-          <span>Second axe S8 <span className="discret">(expérimental)</span>{!kpi.dossiers_s8 && <span style={{ display: 'block', fontSize: 12, color: 'var(--texte-3)' }}>Aucun dossier : second axe non produit pour ces données, ou aucun dossier atteint</span>}</span>
-          <span className="mono" style={{ textAlign: 'right' }}>{kpi.dossiers_s8 ? `${nombre(kpi.dossiers_s8)} dossier(s)` : '—'}</span>
-        </li>
       </ul>
       <p className="panneau-pied">« Positif » : indice calculé ayant trouvé un signal (part de {nombre(total)} domaines analysés). La version du score figure dans chaque fiche.</p>
     </div>
   )
 }
 
-function TablePrioritaires({ lignes, onOuvrir, avecS8 }) {
+function TablePrioritaires({ lignes, onOuvrir }) {
   const clavier = (e, id) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOuvrir(id) } }
   return (
     <table className="tableau">
       <thead>
         <tr>
-          <th scope="col" style={{ width: avecS8 ? '28%' : '32%', paddingLeft: 16 }}>Domaine</th>
+          <th scope="col" style={{ width: '32%', paddingLeft: 16 }}>Domaine</th>
           <th scope="col" style={{ width: '14%' }}>Score</th>
-          {avecS8 && <th scope="col" style={{ width: '11%' }}>Second axe S8</th>}
           <th scope="col" style={{ width: '20%' }}>Motifs</th>
           <th scope="col" style={{ width: '15%' }}>Référence</th>
           <th scope="col" style={{ width: '14%' }}>Statut</th>
@@ -77,7 +71,6 @@ function TablePrioritaires({ lignes, onOuvrir, avecS8 }) {
           <tr key={a.id_alerte} tabIndex={0} className={`cliquable${a.alerte ? ' levee' : ''}`} onClick={() => onOuvrir(a.id_alerte)} onKeyDown={(e) => clavier(e, a.id_alerte)}>
             <td style={{ paddingLeft: 16 }}><span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}><span className="domaine" title={neutraliser(nomAffiche(a))}>{neutraliser(nomAffiche(a))}</span><Fictif oui={a.fictif} notes={a.notes_provenance} /></span></td>
             <td><Score valeur={a.indice_usurpation} levee={a.alerte} mention={false} /></td>
-            {avecS8 && <td><SecondAxe s8={a.second_axe} /></td>}
             <td><Motifs motifs={a.motifs} /></td>
             <td className="mono" style={{ fontSize: 12.5, color: 'var(--bleu)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.references.map((r) => neutraliser(sansPrefixe(r))).join(', ') || <span className="discret" style={{ fontFamily: 'var(--sans)' }}>aucune connue</span>}</td>
             <td><StatutRevue statut={a.statut_revue} /></td>
@@ -91,28 +84,15 @@ function TablePrioritaires({ lignes, onOuvrir, avecS8 }) {
 export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reessayerSante }) {
   const [levees, setLevees] = useState(null)
   const [prioritaires, setPrioritaires] = useState(null) // seulement s'il n'y a aucune alerte levée
-  const [dossiersS8, setDossiersS8] = useState(null)
   const [erreur, setErreur] = useState(null)
   const [essai, setEssai] = useState(0)
-  const [manifeste, setManifeste] = useState(null)
-
-  // Manifeste du périmètre : affiché seulement s'il décrit CETTE instance (même fichier de revues que /api/sante).
-  useEffect(() => {
-    const c = new AbortController()
-    lirePerimetre(c.signal).then((m) => setManifeste(m), () => {})
-    return () => c.abort()
-  }, [])
-  const manifesteValide = manifeste && sante?.revues && manifeste.revues === sante.revues ? manifeste : null
 
   useEffect(() => {
     const c = new AbortController()
     setErreur(null)
     listerAlertes({ ...FILTRES_INITIAUX, seulement_levees: true, par_page: 8 }, c.signal).then((d) => {
       setLevees(d)
-      const suites = []
-      if (d.total === 0) suites.push(listerAlertes({ ...FILTRES_INITIAUX, par_page: 8 }, c.signal).then(setPrioritaires))
-      if (d.kpi?.dossiers_s8) suites.push(listerAlertes({ ...FILTRES_INITIAUX, dossiers_s8: true, tri: 'note_s8', par_page: 5 }, c.signal).then(setDossiersS8))
-      return Promise.all(suites)
+      if (d.total === 0) return listerAlertes({ ...FILTRES_INITIAUX, par_page: 8 }, c.signal).then(setPrioritaires)
     }).catch((e) => { if (e.name !== 'AbortError') setErreur(e.message) })
     return () => c.abort()
   }, [essai])
@@ -121,7 +101,6 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
   const tot = d?.kpi.analysees ?? 0
   const statuts = d ? Object.entries(d.facettes.statuts) : []
   const pbs = sante?.problemes ?? []
-  const avecS8 = !!d?.kpi?.dossiers_s8
 
   return (
     <section className="page">
@@ -147,8 +126,6 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
         « Domaines analysés » : candidats passés par le score, <strong>pas des menaces</strong>. Une alerte levée est une piste à examiner ; seule une revue humaine qualifie un domaine.
       </p>
 
-      {manifesteValide && <Perimetre manifeste={manifesteValide} servisApi={d?.kpi?.analysees} />}
-
       {erreur && (
         <div role="alert" className="msg msg-erreur" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           Impossible de charger la vue d’ensemble : {neutraliserTexte(erreur)}
@@ -168,25 +145,15 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
                     ? <button type="button" className="lien-bouton sans-souligne" onClick={() => fileAvec({ seulement_levees: true })}>{d.total > 1 ? `Voir les ${nombre(d.total)} alertes levées` : 'Voir l’alerte levée'} ›</button>
                     : <button type="button" className="lien-bouton sans-souligne" onClick={() => fileAvec({})}>Ouvrir la file d’alertes ›</button>}
                 </div>
-                {d.total > 0 && <TablePrioritaires lignes={d.alertes} onOuvrir={onOuvrir} avecS8={avecS8} />}
+                {d.total > 0 && <TablePrioritaires lignes={d.alertes} onOuvrir={onOuvrir} />}
                 {d.total === 0 && (
                   <>
                     <p className="msg msg-info" style={{ margin: 12, fontSize: 13 }}>Aucune alerte levée dans les données lues : aucun score n’a franchi le seuil. Les domaines ci-dessous restent triés par score de priorité, à examiner.</p>
-                    {prioritaires?.alertes.length ? <TablePrioritaires lignes={prioritaires.alertes} onOuvrir={onOuvrir} avecS8={avecS8} />
+                    {prioritaires?.alertes.length ? <TablePrioritaires lignes={prioritaires.alertes} onOuvrir={onOuvrir} />
                       : prioritaires && <p style={{ margin: 0, padding: 16, color: 'var(--texte-3)', fontSize: 13 }}>Aucune alerte dans les données lues.</p>}
                   </>
                 )}
               </div>
-              {dossiersS8?.alertes.length > 0 && (
-                <div className="panneau" style={{ borderTop: '4px solid var(--bleu-moyen)' }}>
-                  <div className="panneau-tete">
-                    <h2>Dossiers S8 à approfondir <span className="panneau-sous" style={{ display: 'inline' }}>· second axe, expérimental</span></h2>
-                    <button type="button" className="lien-bouton sans-souligne" onClick={() => fileAvec({ dossiers_s8: true, tri: 'note_s8' })}>{d.kpi.dossiers_s8 > 1 ? `Voir les ${nombre(d.kpi.dossiers_s8)} dossiers` : 'Voir le dossier'} ›</button>
-                  </div>
-                  <TablePrioritaires lignes={dossiersS8.alertes} onOuvrir={onOuvrir} avecS8 />
-                  <p className="panneau-pied">Médias potentiellement inventés : distinct du score de priorité, ni une probabilité ni un verdict. {nombre(d.kpi.dossiers_s8_sans_alerte)} dossier(s) sans alerte levée.</p>
-                </div>
-              )}
               <div className="grille-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
                 <div className="panneau" style={{ padding: 'var(--e3) var(--e4)', display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div><h2>Domaines par statut de revue</h2><p className="panneau-sous">Catégories exclusives : un statut par domaine</p></div>
@@ -211,11 +178,11 @@ export default function VueEnsemble({ sante, santeErr, onOuvrir, fileAvec, reess
             </div>
 
             <div className="colonne">
-              <CouvertureModules indices={d.facettes.indices} total={tot} kpi={d.kpi} />
+              <CouvertureModules indices={d.facettes.indices} total={tot} />
               <div className="panneau">
                 <div className="panneau-tete"><h2>Surveillance et qualité des données</h2></div>
                 <dl style={{ margin: 0, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
-                  <div><dt>Origine</dt><dd>{origineTexte(sante?.origine, santeErr, sante?.provenances)}</dd></div>
+                  <div><dt>Origine</dt><dd>{origineTexte(sante, santeErr)}</dd></div>
                   <div><dt>Intégrité</dt><dd style={{ color: santeErr ? 'var(--rouge)' : pbs.length ? 'var(--ambre)' : 'var(--texte)' }}>{santeErr ? `! Serveur injoignable : ${neutraliserTexte(santeErr)}` : pbs.length ? `! ${pbs.length} problème(s) de données signalé(s)` : sante ? '✓ Aucun problème de données signalé' : '—'}</dd></div>
                   {pbs.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--ambre-fonce)' }}>{pbs.map((p, i) => <li key={i}>{neutraliserTexte(p)}</li>)}</ul>}
                   <div><dt>Enregistrements d’alerte lus</dt><dd className="mono">{sante ? nombre(sante.alertes) : '—'}</dd></div>

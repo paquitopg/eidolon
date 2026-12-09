@@ -1,9 +1,4 @@
-# Rend importables, sans rien déplacer :
-#   - eidolon    (src/eidolon/, le produit)
-#   - cppap_lib  (scripts/cppap_lib/, la bibliothèque des référentiels, utilisée telle quelle)
-#   - logos_lib  (scripts/logos_lib/, référentiel visuel A09)
-# Installation : pip install -e .
-# Les dépendances sont lues dans requirements*.txt, qui restent la seule liste à tenir à jour.
+# Rend importables eidolon (src/eidolon/) et cppap_lib (scripts/cppap_lib/). Installation : make installer.
 [build-system]
 requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
@@ -13,23 +8,27 @@ name = "eidolon"
 version = "0.0.1"
 description = "Détection précoce des sites qui usurpent l'identité de médias"
 requires-python = ">=3.12,<3.14"  # 3.12 : syntaxe de scripts/archiver_afnic.py ; <3.14 : pandas==2.2.3 absent en 3.14
-dynamic = ["dependencies", "optional-dependencies"]
+dependencies = [
+    "pandas==2.2.3",
+    "pyarrow==18.1.0",
+    "numpy>=1.26,<3",
+    "idna==3.10",
+    "rapidfuzz==3.10.1",
+    "websockets",          # scripts/enregistrer_certstream.py
+]
 
-[tool.setuptools.dynamic]
-dependencies = { file = ["requirements.txt", "requirements-referentiel.txt"] }
-# Interface analyste (app/) : pip install -e ".[app]" (fait par make installer). Les collecteurs n'en ont pas besoin.
-optional-dependencies.app = { file = ["requirements-app.txt"] }
-# Indice de contenu (B04) : pip install -e ".[contenu]". Sans lui, B04 est « en erreur » et ne compte pas.
-optional-dependencies.contenu = { file = ["requirements-contenu.txt"] }
-# Indice B05 (ressemblance visuelle) : pip install -e ".[visuel]", puis python -m playwright install chromium-headless-shell
-optional-dependencies.visuel = { file = ["requirements-visuel.txt"] }
-
-optional-dependencies.coordination = { file = ["requirements-coordination.txt"] }
+[project.optional-dependencies]
+# Interface analyste (app/) et tests : installé par make installer.
+app = ["fastapi==0.115.6", "uvicorn[standard]==0.34.0", "httpx==0.28.1", "pytest==8.3.4"]
+# Coordination et propagation Bluesky : installé par make installer.
+coordination = ["networkx>=3.2,<4", "httpx==0.28.1", "sentencepiece>=0.2,<1"]
+# Indice de contenu (B04), plongements multilingual-e5-base sur CPU : pip install -e ".[contenu]".
+# Sans lui, B04 est « en erreur » et ne compte pas. torch CPU : --extra-index-url https://download.pytorch.org/whl/cpu
+contenu = ["torch==2.14.1", "sentence-transformers==6.2.0", "transformers==5.22.1"]
 
 [tool.setuptools.packages.find]
 where = ["src", "scripts"]
-include = ["eidolon*", "cppap_lib*", "logos_lib*"]
+include = ["eidolon*", "cppap_lib*"]
 
 [tool.setuptools.package-data]
-eidolon = ["**/*.csv", "**/*.toml", "**/*.json"]
-logos_lib = ["review/*.csv"]  # décisions de revue A09 (groupes partagés, icônes génériques)  # json : B02 (b02_ressources : modèle, manifeste, parité)
+eidolon = ["**/*.csv", "**/*.toml", "**/*.json"]  # json : B02 (b02_ressources : modèle, manifeste, parité)
