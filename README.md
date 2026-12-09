@@ -37,6 +37,8 @@ Afnic, certstream → Candidate → B01 nom ──────┐
 
 Méthode détaillée, évaluation et conformité : [docs/methode.md](docs/methode.md).
 
+Diagramme interactif des briques, tel qu'au 3/12 pendant le hackathon : https://paquitopg.github.io/eidolon/architecture-interactive.html ([source](docs/architecture-interactive.html)).
+
 ## Commandes
 
 Il faut Python 3.12 ou 3.13. Node.js n'est pas nécessaire : `make app` en télécharge une version locale s'il manque.
@@ -94,7 +96,7 @@ app/web/             front React (Vite)
 scripts/             collecteurs, téléchargement des données, coordination ; cppap_lib/ (PSL, URL, lieux)
 evaluation/          rejeu, réglages et couverture ; seul endroit où la vérité terrain est lue
 tests/               pytest ; fixtures/ : petits jeux fictifs versionnés
-docs/                contrat.md, methode.md
+docs/                contrat.md, methode.md ; index.md et architecture-interactive.html (site GitHub Pages)
 ```
 
 ## Limites
